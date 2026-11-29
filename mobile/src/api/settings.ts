@@ -244,10 +244,21 @@ export async function getMyBirthDate(): Promise<string | null> {
 // The same, but a failed read throws instead of looking like "no birthday",
 // for the sign-in check that asks for a missing one (it must never ask just
 // because the network dropped).
+//
+// The server is asked who is signed in first. With an expired sign-in that
+// has not refreshed yet (a phone that was offline, or a flaky connection),
+// the table read runs as a guest and comes back empty WITHOUT an error,
+// which looked exactly like "no birthday": a person who had one was locked
+// on the birthday screen, where a wrong date can never be changed (Redmi,
+// 29 Nov). Now an unconfirmed sign-in throws, so nothing is asked.
 export async function fetchBirthDateStrict(): Promise<string | null> {
-  const me = await uid();
-  if (!me) return null;
-  const { data, error } = await supabase.from('user_private').select('birth_date').eq('user_id', me).maybeSingle();
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  if (authError || !auth.user) throw authError ?? new Error('birthday_check_no_session');
+  const { data, error } = await supabase
+    .from('user_private')
+    .select('birth_date')
+    .eq('user_id', auth.user.id)
+    .maybeSingle();
   if (error) throw error;
   return (data as { birth_date: string | null } | null)?.birth_date ?? null;
 }
