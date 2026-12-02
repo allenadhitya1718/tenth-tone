@@ -2,7 +2,8 @@ import { getRecordingPermissionsAsync, requestRecordingPermissionsAsync } from '
 import * as Haptics from 'expo-haptics';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Platform } from 'react-native';
+import { t as translate } from 'i18next';
+import { AppState } from 'react-native';
 import {
   AudienceLatencyLevelType,
   AudioProfileType,
@@ -30,6 +31,8 @@ import {
 import { agoraUidFor, AGORA_APP_ID } from '@/features/live/config';
 import { startAudioForeground } from '@/lib/audioForeground';
 
+import { talkingLine } from './WalkieBar';
+
 // Live push-to-talk in a chat thread (client note 26). See src/api/walkie.ts
 // for the channel and the shared-engine guard.
 //
@@ -37,11 +40,25 @@ import { startAudioForeground } from '@/lib/audioForeground';
 //   signal : realtime presence + 'talking' events, open whenever the thread
 //            is on screen (so the other side can see "X is talking" and
 //            offer to listen even with walkie off);
-//   audio  : the Agora channel, joined as audience only while walkie is on,
-//            the thread is focused and the app is in the foreground;
+//   audio  : the Agora channel, joined as audience only while walkie is on
+//            and the thread is the focused screen. It keeps playing when the
+//            app goes to the background (client request, 3 Dec 2026: "he can
+//            listen even if he closes the app"), like a real walkie-talkie;
 //   talk   : broadcaster only while the button is held (or latched).
-// Leaving the screen, backgrounding the app, or a live room / call claiming
-// the engine tears the audio down at once.
+// Leaving the thread, switching walkie off, the app being closed (swiped
+// away), or a live room / call claiming the engine tears the audio down.
+//
+// In the background:
+//   iOS     UIBackgroundModes 'audio' (app.json) lets an app that is already
+//           playing keep running; Agora's audio unit keeps the session
+//           active while joined, so the channel, the realtime signal and the
+//           JS that drives them stay alive. Live rooms rely on the same.
+//   Android a foreground service (lib/audioForeground, types microphone +
+//           mediaPlayback) with the ongoing "Walkie-talkie on" notification,
+//           whose line says who is talking.
+// Neither platform can start listening from a closed (swiped-away) app
+// without a new native build: Apple's Push to Talk framework on iOS, a
+// high-priority FCM data push that starts the foreground service on Android.
 
 export type WalkieStatus = 'off' | 'connecting' | 'connected' | 'reconnecting' | 'error';
 export type WalkieError = 'busy' | 'forbidden' | 'unavailable' | 'not_installed' | 'join_failed' | 'same_uid' | 'mic_denied';
@@ -158,10 +175,10 @@ export function useWalkie({ chatId, me, myName, others, allowed }: Options): Wal
   }, []);
 
   const visible = allowed && focused && appActive && !!me;
-  // On Android a walkie that is on keeps going when the app is minimised: a
-  // foreground service (lib/audioForeground) keeps the audio and the mic,
-  // and the signal stays open with it. Elsewhere backgrounding tears it down.
-  const audioOn = (Platform.OS === 'android' ? allowed && focused && !!me : visible) && on;
+  // A walkie that is on keeps going when the app is minimised or the screen
+  // locks (see the header), and the signal stays open with it. With walkie
+  // off the signal is only open while the thread is on screen.
+  const audioOn = allowed && focused && !!me && on;
   const signalOn = visible || audioOn;
   const agoraUid = useMemo(() => (me ? agoraUidFor(me) : 0), [me]);
 
@@ -462,13 +479,7 @@ export function useWalkie({ chatId, me, myName, others, allowed }: Options): Wal
     };
   }, [audioOn, agoraUid, chatId, attempt, pushSignal]);
 
-  // The ongoing "Walkie-talkie on" notification (Android foreground
-  // service), started when walkie comes on with the app in front.
   const setOnRef = useRef<(on: boolean) => void>(() => {});
-  useEffect(() => {
-    if (!audioOn) return;
-    return startAudioForeground('walkie', { onEnd: () => setOnRef.current(false) });
-  }, [audioOn]);
 
   // ---------- controls ----------
   const setOn = useCallback(
@@ -509,6 +520,37 @@ export function useWalkie({ chatId, me, myName, others, allowed }: Options): Wal
   }, [others, audioTalkers, presence, eventTalkers, me]);
 
   const listeners = useMemo(() => presence.filter((p) => p.on).length, [presence]);
+
+  // The ongoing "Walkie-talkie on" notification (Android foreground
+  // service; a no-op on iOS), started when walkie comes on with the app in
+  // front. While someone talks its line says who ("Sara is talking"), so a
+  // person with FLYP in the background sees who they are hearing. Only the
+  // 'talking' signal feeds it, not the level meter, which flickers.
+  const fgLine = useMemo(() => {
+    if (!audioOn) return null;
+    const ids = new Set<string>(Object.keys(eventTalkers));
+    for (const p of presence) if (p.talking) ids.add(p.user_id);
+    if (me) ids.delete(me);
+    if (!ids.size) return null;
+    const byId = new Map((others ?? []).map((o) => [o.id, o]));
+    const people = [...ids].map((id) => ({ name: byId.get(id)?.name || byId.get(id)?.handle || null }));
+    return talkingLine(people, translate);
+  }, [audioOn, eventTalkers, presence, me, others]);
+  const fgStop = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    if (!audioOn) return;
+    return () => {
+      fgStop.current?.();
+      fgStop.current = null;
+    };
+  }, [audioOn]);
+  useEffect(() => {
+    if (!audioOn) return;
+    // A new start replaces the running one in place (same service, new
+    // line); the previous stop becomes a no-op. Updating the line needs no
+    // app in front; the service itself was started when walkie came on.
+    fgStop.current = startAudioForeground('walkie', { onEnd: () => setOnRef.current(false), body: fgLine });
+  }, [audioOn, fgLine]);
 
   return useMemo(
     () => ({
