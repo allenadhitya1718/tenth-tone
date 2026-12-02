@@ -4,7 +4,8 @@ import type { Notification } from '@/api/notifications';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
-// What a row says: a translation key (under discover.notif.text), its
+// What a row says: a translation key (under discover.notif.text, unless it
+// names its own namespace with a dot, like 'repost.notifHighlight'), its
 // params, whether the actor's name leads the sentence, and a small badge
 // icon. Port of textFor() in V.notifications (web/js/views.js).
 export type Described = {
@@ -84,6 +85,17 @@ export function describe(n: Notification): Described {
     }
     case 'message':
       return { key: 'message', withActor: true, icon: 'chatbubbles' };
+    // 0176: { highlight_id, kind: 'live' | 'voice', title }.
+    case 'repost':
+      return { key: kind === 'voice' ? 'repost.notifVoice' : 'repost.notifHighlight', withActor: true, icon: 'repeat' };
+    // 0177: { highlight_id, kind, title } / { highlight_id, kind, comment_id, text, parent_id? }.
+    case 'clip_like':
+      return { key: kind === 'voice' ? 'clip.notifLikeVoice' : 'clip.notifLikeHighlight', withActor: true, icon: 'heart' };
+    case 'clip_comment': {
+      const text = short(p.text);
+      if (p.parent_id) return { key: 'replied', params: { text }, withActor: true, icon: 'chatbubble' };
+      return { key: kind === 'voice' ? 'clip.notifCommentVoice' : 'clip.notifCommentHighlight', params: { text }, withActor: true, icon: 'chatbubble' };
+    }
     case 'system':
       return describeSystem(p, kind);
     default:
@@ -219,6 +231,17 @@ export function destinationFor(n: Notification): string | null {
     // Straight to the decision, not to their profile.
     case 'follow_request':
       return '/follow-requests';
+    // Opens the clip (For You, pinned first).
+    case 'repost':
+    case 'clip_like': {
+      const h = str(p.highlight_id);
+      return h ? `/highlight/${enc(h)}` : null;
+    }
+    // Straight to the clip's comments.
+    case 'clip_comment': {
+      const h = str(p.highlight_id);
+      return h ? `/comments/${enc(h)}?k=clip` : null;
+    }
     // A live alert is only worth anything if it opens the broadcast.
     case 'live':
       return live ? `/live/${enc(live)}` : null;

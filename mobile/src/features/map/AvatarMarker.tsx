@@ -11,6 +11,9 @@ export const RING = {
   stale: '#8A8A8A',
 } as const;
 
+// Live location (0175): white text on this red clears 4.5:1.
+export const LIVE_RED = '#DC2626';
+
 type Props = {
   coordinate: LatLng;
   name: string;
@@ -22,6 +25,8 @@ type Props = {
   selected?: boolean;
   // 0154: their note, as a speech bubble above the name.
   note?: string | null;
+  // 0175: "Live" tag next to the name while they share live location.
+  liveLabel?: string | null;
   accessibilityLabel: string;
   // Lets the map's own onMarkerPress say which person was tapped.
   identifier?: string;
@@ -44,6 +49,7 @@ export const AvatarMarker = memo(function AvatarMarker({
   dimmed,
   selected,
   note,
+  liveLabel,
   accessibilityLabel,
   identifier,
   onPress,
@@ -56,7 +62,7 @@ export const AvatarMarker = memo(function AvatarMarker({
     setTracking(true);
     const t = setTimeout(settle, avatarUrl ? 1500 : 300);
     return () => clearTimeout(t);
-  }, [avatarUrl, ring, selected, dimmed, name, note]);
+  }, [avatarUrl, ring, selected, dimmed, name, note, liveLabel]);
 
   const size = isMe ? 56 : selected ? 56 : 50;
   const initial = (name || '?').trim().charAt(0).toUpperCase() || '?';
@@ -83,10 +89,20 @@ export const AvatarMarker = memo(function AvatarMarker({
             <View style={styles.noteTail} />
           </View>
         ) : null}
-        <View style={styles.label}>
-          <Text style={styles.labelText} numberOfLines={1} maxFontSizeMultiplier={1.2}>
-            {name}
-          </Text>
+        <View style={styles.labelRow}>
+          {liveLabel ? (
+            <View style={styles.live}>
+              <View style={styles.liveDot} />
+              <Text style={styles.liveText} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+                {liveLabel}
+              </Text>
+            </View>
+          ) : null}
+          <View style={styles.label}>
+            <Text style={styles.labelText} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+              {name}
+            </Text>
+          </View>
         </View>
         <View
           style={[
@@ -141,13 +157,24 @@ const styles = StyleSheet.create({
     borderTopColor: '#FFFFFF',
   },
   dimmed: { opacity: 0.6 },
+  labelRow: { flexDirection: 'row', alignItems: 'center', gap: 3, marginBottom: 3 },
+  live: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 10,
+    backgroundColor: LIVE_RED,
+  },
+  liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#fff' },
+  liveText: { color: '#fff', fontSize: 11, fontWeight: '800' },
   label: {
     maxWidth: 120,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 10,
     backgroundColor: 'rgba(0,4,33,0.82)',
-    marginBottom: 3,
   },
   labelText: { color: '#fff', fontSize: 11, fontWeight: '700' },
   ring: { padding: 3, alignItems: 'center', justifyContent: 'center' },

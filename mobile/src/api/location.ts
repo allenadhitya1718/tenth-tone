@@ -18,6 +18,7 @@
 //
 // ApiError codes introduced in this file:
 //   note_blocked, note_too_long, not_sharing (setLocationNote, 0154)
+//   not_sharing, live_unavailable (startLiveLocation, 0175)
 import type { PostgrestError, RealtimePostgresChangesPayload } from '@supabase/supabase-js';
 
 import { ApiError, must, requireUid, supabase, uid, listenerTopic } from './client';
@@ -48,6 +49,8 @@ export type UserLocationRow = {
   // 0154: a short note shown with the pin; null before 0154 is applied.
   note?: string | null;
   note_at?: Iso | null;
+  // 0175: live location ends at this time; null when not live.
+  live_until?: Iso | null;
 };
 
 type LocationPerson = Pick<UserSummary, 'id' | 'name' | 'handle' | 'avatar_url'>;
@@ -61,6 +64,7 @@ export type FriendLocation = {
   sharing_enabled: boolean;
   note?: string | null;
   note_at?: Iso | null;
+  live_until?: Iso | null;
   profiles: LocationPerson | null;
 };
 
@@ -71,6 +75,7 @@ export type TrackedLocation = {
   updated_at: Iso;
   note?: string | null;
   note_at?: Iso | null;
+  live_until?: Iso | null;
   profiles: LocationPerson | null;
 };
 
@@ -79,6 +84,7 @@ export type LocationSettings = {
   visibility: LocationVisibility;
   note?: string | null;
   note_at?: Iso | null;
+  live_until?: Iso | null;
 };
 
 /** How long a note shows on the map after it was set. */
@@ -91,15 +97,33 @@ export function liveNote(row: { note?: string | null; note_at?: Iso | null }): s
   return Date.now() - new Date(row.note_at).getTime() < LOCATION_NOTE_MAX_AGE_MS ? row.note : null;
 }
 
-// Until 0154 is applied the note columns do not exist (42703): read without
-// them, so the map keeps working on an older database.
-async function withNoteFallback<T>(
-  run: (withNote: boolean) => PromiseLike<{ data: T; error: PostgrestError | null }>,
+/** Live location (0175): the lengths someone can choose, in minutes. */
+export const LIVE_MINUTES = [15, 60, 480] as const;
+export type LiveMinutes = (typeof LIVE_MINUTES)[number];
+
+/** Whether a row is live right now. An ended period is just a past time. */
+export function isLiveUntil(liveUntil: Iso | null | undefined, now = Date.now()): boolean {
+  return !!liveUntil && new Date(liveUntil).getTime() > now;
+}
+
+// Columns newer migrations added, newest first. Until a migration is applied
+// its columns do not exist (42703): read without them, one step at a time, so
+// the map keeps working on an older database.
+const OPTIONAL_COLUMNS = ['note, note_at, live_until', 'note, note_at', ''] as const;
+
+async function withOptionalColumns<T>(
+  run: (extra: string) => PromiseLike<{ data: T; error: PostgrestError | null }>,
 ): Promise<{ data: T; error: PostgrestError | null }> {
-  const res = await run(true);
-  if (res.error?.code === '42703') return run(false);
+  let res = await run(OPTIONAL_COLUMNS[0]);
+  for (const extra of OPTIONAL_COLUMNS.slice(1)) {
+    if (res.error?.code !== '42703') break;
+    res = await run(extra);
+  }
   return res;
 }
+
+// ", note, note_at" for a select list, or nothing.
+const more = (extra: string) => (extra ? `, ${extra}` : '');
 
 export type PermitStatus = 'pending' | 'approved' | 'denied' | 'revoked';
 
@@ -158,12 +182,12 @@ export async function fetchMyLocationSettings(): Promise<LocationSettings> {
   // A failed read is not consent withdrawn. Collapsing the two meant a
   // transient error silently revoked sharing, so the error is thrown.
   const data = must(
-    await withNoteFallback((withNote) =>
+    await withOptionalColumns((extra) =>
       supabase
         .from('user_locations')
-        .select(withNote ? 'sharing_enabled, visibility, note, note_at' : 'sharing_enabled, visibility')
+        .select(`sharing_enabled, visibility${more(extra)}`)
         .eq('user_id', me)
-        .maybeSingle<Pick<UserLocationRow, 'sharing_enabled' | 'visibility' | 'note' | 'note_at'>>(),
+        .maybeSingle<Pick<UserLocationRow, 'sharing_enabled' | 'visibility' | 'note' | 'note_at' | 'live_until'>>(),
     ),
   );
   if (!data) return { sharing_enabled: false, visibility: 'friends' };
@@ -172,7 +196,28 @@ export async function fetchMyLocationSettings(): Promise<LocationSettings> {
     visibility: data.visibility || 'friends',
     note: data.note ?? null,
     note_at: data.note_at ?? null,
+    live_until: data.live_until ?? null,
   };
+}
+
+// 0175: share live for 15, 60 or 480 minutes. Only while sharing is on; the
+// server refuses otherwise (not_sharing). Returns when it ends.
+export async function startLiveLocation(minutes: LiveMinutes): Promise<Iso> {
+  await requireUid();
+  const { data, error } = await supabase.rpc('start_live_location', { p_minutes: minutes });
+  if (!error) return data as Iso;
+  const msg = error.message ?? '';
+  if (msg.includes('not_sharing')) throw new ApiError('not_sharing', msg);
+  // The function is not there yet (0175 not applied).
+  if (error.code === 'PGRST202' || error.code === '42883') throw new ApiError('live_unavailable', msg);
+  throw error;
+}
+
+// Ends live location now. Missing function (before 0175) means nothing to end.
+export async function stopLiveLocation(): Promise<void> {
+  if (!(await uid())) return;
+  const { error } = await supabase.rpc('stop_live_location');
+  if (error && error.code !== 'PGRST202' && error.code !== '42883') throw error;
 }
 
 // 0154: the note friends see with my pin. Empty clears it. The server trims
@@ -247,12 +292,12 @@ export async function fetchFriendLocations(): Promise<FriendLocation[]> {
   const ids = ((f ?? []) as { followed_id: Uuid }[]).map((r) => r.followed_id);
   if (!ids.length) return [];
   const data = must(
-    await withNoteFallback((withNote) =>
+    await withOptionalColumns((extra) =>
       supabase
         .from('user_locations')
         .select(
           `
-      user_id, lat, lng, updated_at, visibility, sharing_enabled,${withNote ? ' note, note_at,' : ''}
+      user_id, lat, lng, updated_at, visibility, sharing_enabled${more(extra)},
       profiles:profiles!user_locations_user_id_fkey ( id, name, handle, avatar_url )
     `,
         )
@@ -376,11 +421,11 @@ export async function fetchTrackedLocations(): Promise<TrackedLocation[]> {
   const ids = ((permits ?? []) as { target_id: Uuid }[]).map((p) => p.target_id);
   if (!ids.length) return [];
   const data = must(
-    await withNoteFallback((withNote) =>
+    await withOptionalColumns((extra) =>
       supabase
         .from('user_locations')
         .select(
-          `user_id, lat, lng, updated_at,${withNote ? ' note, note_at,' : ''} profiles:profiles!user_locations_user_id_fkey(id,name,handle,avatar_url)`,
+          `user_id, lat, lng, updated_at${more(extra)}, profiles:profiles!user_locations_user_id_fkey(id,name,handle,avatar_url)`,
         )
         .in('user_id', ids),
     ),

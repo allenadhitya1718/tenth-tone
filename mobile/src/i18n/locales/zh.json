@@ -256,7 +256,11 @@
     "tab_highlights": "精彩片段",
     "empty_highlights": "还没有精彩片段",
     "empty_highlights_me": "开播后，把最精彩的两分钟剪成精彩片段。",
-    "shareText": "{{name}}（{{handle}}）在 FLYP"
+    "shareText": "{{name}}（{{handle}}）在 FLYP",
+    "qrHint": "扫码在 FLYP 中打开此主页",
+    "shareLink": "分享链接",
+    "copyLink": "复制链接",
+    "linkCopied": "链接已复制"
   },
   "camera": {
     "permTitle": "允许访问相机和麦克风",

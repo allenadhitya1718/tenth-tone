@@ -271,7 +271,11 @@
     "tab_highlights": "المقاطع المميزة",
     "empty_highlights": "لا توجد مقاطع مميزة بعد",
     "empty_highlights_me": "ابدأ بثًا مباشرًا، ثم اقتطع أفضل دقيقتين منه كمقطع مميز.",
-    "shareText": "{{name}} ({{handle}}) على FLYP"
+    "shareText": "{{name}} ({{handle}}) على FLYP",
+    "qrHint": "امسح الرمز لفتح هذا الملف الشخصي في FLYP",
+    "shareLink": "مشاركة الرابط",
+    "copyLink": "نسخ الرابط",
+    "linkCopied": "تم نسخ الرابط"
   },
   "camera": {
     "permTitle": "اسمح بالوصول إلى الكاميرا والميكروفون",

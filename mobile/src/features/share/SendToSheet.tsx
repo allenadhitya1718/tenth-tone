@@ -24,11 +24,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { chatKeys, fetchChats } from '@/api/chat';
 import { ApiError } from '@/api/client';
-import { countShare, discoverKeys, fetchShareTargets, videoLink } from '@/api/discover';
+import { clipLink, countShare, discoverKeys, fetchShareTargets, videoLink } from '@/api/discover';
 import { normalizePeopleQuery, searchPeople, withoutBlocked } from '@/api/search';
 import { shareVideoToStory, storyKeys } from '@/api/stories';
 import type { Uuid } from '@/api/types';
-import { SEND_TO_MAX, type SendTarget, sendVideoToChats } from '@/api/videoShare';
+import { SEND_TO_MAX, type SendTarget, sendClipToChats, sendVideoToChats } from '@/api/videoShare';
 import { showToast } from '@/components/Toast';
 import { Avatar } from '@/features/chat/Avatar';
 import { translateTitle } from '@/features/chat/format';
@@ -60,13 +60,20 @@ type Target = {
 const COLUMNS = 4;
 const EMPTY: Target[] = [];
 
+// `clip`: a highlight or voice clip instead of a video (its feed card's Share
+// button). Chats get a text message with the clip's line and link; no "Add
+// to story", and nothing is counted.
+export type ClipShare = { id: Uuid; hostId: Uuid; text: string };
+
 export function SendToSheet({
   videoId,
+  clip,
   visible,
   onClose,
   onShared,
 }: {
   videoId: Uuid;
+  clip?: ClipShare;
   visible: boolean;
   onClose: () => void;
   // A completed share (in-app or to another app), already counted on the
@@ -185,7 +192,10 @@ export function SendToSheet({
 
   const send = useMutation({
     mutationFn: (targets: Target[]) =>
-      sendVideoToChats({ videoId, targets: targets.map((x) => x.send), note }).then((r) => ({ r, targets })),
+      (clip
+        ? sendClipToChats({ text: `${clip.text}\n${clipLink(clip.hostId, clip.id)}`, targets: targets.map((x) => x.send), note })
+        : sendVideoToChats({ videoId, targets: targets.map((x) => x.send), note })
+      ).then((r) => ({ r, targets })),
     onSuccess: ({ r, targets }) => {
       void qc.invalidateQueries({ queryKey: chatKeys.chats(), exact: true });
       r.chatIds.forEach((id) => void qc.invalidateQueries({ queryKey: chatKeys.messages(id) }));
@@ -215,7 +225,7 @@ export function SendToSheet({
     onError: () => setNotice({ text: `${t('sendTo.failed')} ${t('sendTo.failedBody')}`, error: true }),
   });
 
-  const link = videoLink(videoId);
+  const link = clip ? clipLink(clip.hostId, clip.id) : videoLink(videoId);
 
   // 0155: "Add to story", like Instagram. Not counted as a share: it is not
   // sent anywhere, and the story's own views show its reach.
@@ -263,10 +273,10 @@ export function SendToSheet({
       if (s === 'background' || s === 'inactive') wentAway = true;
     });
     try {
-      const res = await Share.share({ message: link });
+      const res = await Share.share({ message: clip ? `${clip.text}\n${link}` : link });
       const done = res.action === Share.sharedAction && (Platform.OS !== 'android' || wentAway);
       if (done) {
-        void countShare(videoId);
+        if (!clip) void countShare(videoId);
         onShared();
         onClose();
       }
@@ -275,7 +285,7 @@ export function SendToSheet({
     } finally {
       sub.remove();
     }
-  }, [link, onClose, onShared, videoId]);
+  }, [clip, link, onClose, onShared, videoId]);
 
   const selectedList = useMemo(() => Array.from(selected.values()), [selected]);
   const busy = send.isPending;
@@ -416,12 +426,14 @@ export function SendToSheet({
               </>
             ) : (
               <View style={styles.actions}>
-                <FooterAction
-                  icon="add-circle-outline"
-                  label={t('storyShare.add')}
-                  onPress={() => !toStory.isPending && toStory.mutate()}
-                  busy={toStory.isPending}
-                />
+                {clip ? null : (
+                  <FooterAction
+                    icon="add-circle-outline"
+                    label={t('storyShare.add')}
+                    onPress={() => !toStory.isPending && toStory.mutate()}
+                    busy={toStory.isPending}
+                  />
+                )}
                 <FooterAction icon="link" label={t('sendTo.copyLink')} onPress={() => void copyLink()} />
                 <FooterAction icon="share-social" label={t('sendTo.otherApps')} onPress={() => void shareOut()} />
               </View>

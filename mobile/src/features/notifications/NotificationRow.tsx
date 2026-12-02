@@ -34,7 +34,7 @@ export const NotificationRow = memo(function NotificationRow({
   const target = destinationFor(n);
   const avatarTarget = actorPath(n, d);
   const actorName = n.actor?.name || t('discover.notif.someone');
-  const sentence = t(`discover.notif.text.${d.key}`, d.params);
+  const sentence = t(d.key.includes('.') ? d.key : `discover.notif.text.${d.key}`, d.params);
   const when = timeAgo(n.created_at, t, i18n.language);
   const unread = !n.read_at;
 

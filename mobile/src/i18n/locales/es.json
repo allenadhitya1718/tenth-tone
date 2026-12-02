@@ -258,7 +258,11 @@
     "tab_highlights": "Destacados",
     "empty_highlights": "Aún no hay destacados",
     "empty_highlights_me": "Haz un directo y recorta tus 2 mejores minutos como destacado.",
-    "shareText": "{{name}} ({{handle}}) en FLYP"
+    "shareText": "{{name}} ({{handle}}) en FLYP",
+    "qrHint": "Escanea para abrir este perfil en FLYP",
+    "shareLink": "Compartir enlace",
+    "copyLink": "Copiar enlace",
+    "linkCopied": "Enlace copiado"
   },
   "camera": {
     "permTitle": "Permite el acceso a la cámara y al micrófono",

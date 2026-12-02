@@ -9,6 +9,7 @@ import { ShareIntentProvider } from 'expo-share-intent';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { bootQueryCache, queryClient } from '@/api/queryClient';
+import { useLiveLocationResume } from '@/features/map/live/useLiveLocationResume';
 import { useFollowRequestSync } from '@/features/notifications/useFollowRequestSync';
 import { usePushRegistration } from '@/features/notifications/push';
 import { usePresenceHeartbeat } from '@/features/presence/usePresence';
@@ -88,6 +89,8 @@ function RootNavigator() {
   useFollowRequestSync(session?.user.id);
   useRecordSession();
   usePresenceHeartbeat(!!session && ready && !recovering);
+  // Live location keeps running (or ends on time) whatever screen is open.
+  useLiveLocationResume(ready && !recovering ? !!session : null);
 
   const [splashDone, setSplashDone] = useState(false);
   const splash = splashDone ? null : (

@@ -19,7 +19,9 @@ import { useTheme } from '@/providers/ThemeProvider';
 import { RING } from './AvatarMarker';
 import { distanceMeters, formatDistance, type LatLng } from './geo';
 import { PersonAvatar } from './PersonAvatar';
-import { isStale, type Pin } from './usePins';
+import { liveLeft } from './live/format';
+import { LiveBadge } from './live/LiveBadge';
+import { isLive, isStale, type Pin } from './usePins';
 
 type Props = {
   pins: Pin[];
@@ -62,11 +64,12 @@ export function FriendsSheet({ pins, me, now, loading, error, expanded, bottomIn
     [expanded, toggle],
   );
 
+  // People sharing live come first, then nearest first.
   const rows = useMemo(() => {
-    const list = pins.map((p) => ({ pin: p, dist: me ? distanceMeters(me, p) : null }));
-    if (me) list.sort((a, b) => (a.dist ?? 0) - (b.dist ?? 0));
+    const list = pins.map((p) => ({ pin: p, dist: me ? distanceMeters(me, p) : null, live: isLive(p, now) }));
+    list.sort((a, b) => Number(b.live) - Number(a.live) || (me ? (a.dist ?? 0) - (b.dist ?? 0) : 0));
     return list;
-  }, [pins, me]);
+  }, [pins, me, now]);
 
   const title = loading
     ? t('map.loadingFriends')
@@ -75,12 +78,13 @@ export function FriendsSheet({ pins, me, now, loading, error, expanded, bottomIn
       : t('map.noFriends');
 
   const renderItem = useCallback(
-    ({ item }: { item: { pin: Pin; dist: number | null } }) => (
+    ({ item }: { item: { pin: Pin; dist: number | null; live: boolean } }) => (
       <FriendRow
         pin={item.pin}
         distance={item.dist != null ? formatDistance(item.dist, t, i18n.language) : null}
         ago={timeAgo(item.pin.updatedAt, t, i18n.language)}
         stale={isStale(item.pin, now)}
+        live={item.live ? t('map.live.friendBadge', { left: liveLeft(item.pin.liveUntil!, now, t, i18n.language) }) : null}
         onSelect={onSelect}
       />
     ),
@@ -152,12 +156,15 @@ const FriendRow = memo(function FriendRow({
   distance,
   ago,
   stale,
+  live,
   onSelect,
 }: {
   pin: Pin;
   distance: string | null;
   ago: string;
   stale: boolean;
+  // "Live · 42 min left", or null.
+  live: string | null;
   onSelect: (id: string) => void;
 }) {
   const { t } = useTranslation();
@@ -169,7 +176,7 @@ const FriendRow = memo(function FriendRow({
       onPress={() => onSelect(pin.id)}
       style={({ pressed }) => [styles.row, { borderTopColor: colors.border }, pressed && { backgroundColor: colors.bg2 }]}
       accessibilityRole="button"
-      accessibilityLabel={`${pin.name}, ${meta}`}
+      accessibilityLabel={[pin.name, live, meta].filter(Boolean).join(', ')}
       accessibilityHint={t('map.rowHint')}
     >
       <PersonAvatar uri={pin.avatar} name={pin.name} size={44} ring={ring} />
@@ -180,6 +187,7 @@ const FriendRow = memo(function FriendRow({
         <AppText variant="small" muted numberOfLines={1}>
           {meta}
         </AppText>
+        {live ? <LiveBadge text={live} /> : null}
       </View>
       {pin.tracked ? <Ionicons name="navigate-circle-outline" size={20} color={RING.tracked} /> : null}
     </Pressable>

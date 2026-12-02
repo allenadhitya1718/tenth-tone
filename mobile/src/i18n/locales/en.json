@@ -267,7 +267,11 @@
     "tab_highlights": "Highlights",
     "empty_highlights": "No highlights yet",
     "empty_highlights_me": "Go live, then trim your best 2 minutes into a highlight.",
-    "shareText": "{{name}} ({{handle}}) on FLYP"
+    "shareText": "{{name}} ({{handle}}) on FLYP",
+    "qrHint": "Scan to open this profile in FLYP",
+    "shareLink": "Share link",
+    "copyLink": "Copy link",
+    "linkCopied": "Link copied"
   },
   "camera": {
     "permTitle": "Allow camera and microphone",

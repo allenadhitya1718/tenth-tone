@@ -23,6 +23,10 @@ export const discoverKeys = {
 // hands to the app through the associated-domain / intent-filter setup.
 const LINK_ORIGIN = 'https://flyp-sa.com';
 export const videoLink = (id: Uuid) => `${LINK_ORIGIN}/v/${encodeURIComponent(id)}`;
+// A highlight or voice clip: the creator's profile link with ?h=<clip>. The
+// app (u/[id].tsx) opens the clip itself; the website shows the profile.
+export const clipLink = (hostId: Uuid, highlightId: Uuid) =>
+  `${LINK_ORIGIN}/u/${encodeURIComponent(hostId)}?h=${encodeURIComponent(highlightId)}`;
 export const profileLink = (id: Uuid) => `${LINK_ORIGIN}/u/${encodeURIComponent(id)}`;
 
 export type { PersonResult };

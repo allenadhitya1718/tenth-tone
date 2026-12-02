@@ -11,7 +11,6 @@ import {
   Linking,
   Pressable,
   RefreshControl,
-  Share,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -32,6 +31,7 @@ import {
   unfollow,
 } from '@/api/profiles';
 import { fetchSavedHighlights, fetchUserHighlights, highlightKeys, type LiveHighlight } from '@/api/highlights';
+import { fetchUserReposts, repostKeys } from '@/api/reposts';
 import { fetchDrafts, videoKeys, type VideoTile } from '@/api/videos';
 import { tagKeys } from '@/api/tags';
 import { showAlert } from '@/components/Dialog';
@@ -45,11 +45,12 @@ import { BottomSheet } from '@/features/safety/BottomSheet';
 import { ReportSheet } from '@/features/safety/ReportSheet';
 import { useBlock } from '@/features/safety/useBlock';
 import { useMuteRestrict } from '@/features/safety/useMuteRestrict';
+import { ProfileQrSheet } from './ProfileQrSheet';
 import { ProfileStoryAvatar } from '@/features/stories/ProfileStoryAvatar';
 import { atHandle } from '@/lib/handle';
 import { useTheme } from '@/providers/ThemeProvider';
 
-type Tab = 'highlights' | 'voice' | 'map' | 'saved' | 'drafts';
+type Tab = 'highlights' | 'voice' | 'reposts' | 'map' | 'saved' | 'drafts';
 
 // One screen for your own profile and everyone else's: highlights, places on
 // the map and (your own) saved highlights (0171). No Videos or Audio tab: there is no
@@ -78,9 +79,21 @@ export function ProfileView({ userId, isMe, pushed }: { userId: string; isMe: bo
   const liveClips = (highlights.data ?? []).filter((h) => h.kind !== 'voice');
   const voiceClips = (highlights.data ?? []).filter((h) => h.kind === 'voice');
   const showVoice = isMe || voiceClips.length > 0;
+  // Reposts (0176): clips by others this person passed on, newest first.
+  // The server only answers what the viewer may see (a private account you
+  // do not follow, a block, a deleted or hidden clip: nothing). The tab
+  // shows only when there is something in it; before the migration the
+  // query answers null and it never shows.
+  const reposts = useQuery({
+    queryKey: repostKeys.byUser(userId),
+    queryFn: () => fetchUserReposts(userId),
+    retry: false,
+  });
+  const showReposts = (reposts.data?.length ?? 0) > 0;
   const tabs: Tab[] = [
     'highlights',
     ...(showVoice ? (['voice'] as const) : []),
+    ...(showReposts || tab === 'reposts' ? (['reposts'] as const) : []),
     'map',
     ...(isMe ? (['saved'] as const) : []),
   ];
@@ -88,9 +101,10 @@ export function ProfileView({ userId, isMe, pushed }: { userId: string; isMe: bo
   const drafts = useQuery({ queryKey: videoKeys.drafts(), queryFn: fetchDrafts, enabled: isMe && tab === 'drafts' });
   // Saved: highlights you bookmarked in the feed (only on your own profile).
   const saved = useQuery({ queryKey: highlightKeys.saved(), queryFn: () => fetchSavedHighlights(), enabled: isMe && tab === 'saved' });
-  const hlList = tab === 'saved' ? saved : highlights;
-  const hlData = tab === 'saved' ? (saved.data ?? []) : tab === 'voice' ? voiceClips : liveClips;
-  const isHlTab = tab === 'highlights' || tab === 'voice' || tab === 'saved';
+  const hlList = tab === 'saved' ? saved : tab === 'reposts' ? reposts : highlights;
+  const hlData =
+    tab === 'saved' ? (saved.data ?? []) : tab === 'reposts' ? (reposts.data ?? []) : tab === 'voice' ? voiceClips : liveClips;
+  const isHlTab = tab === 'highlights' || tab === 'voice' || tab === 'saved' || tab === 'reposts';
 
   const grid = tab === 'drafts' ? drafts : null;
   const tile = Math.floor((width - 4) / 3);
@@ -100,7 +114,7 @@ export function ProfileView({ userId, isMe, pushed }: { userId: string; isMe: bo
     return <NotFoundState icon="person-outline" title={t('fix4.notFoundUserTitle')} body={t('fix4.notFoundUserBody')} />;
   }
 
-  const tabLabel = (k: Tab) => (k === 'voice' ? t('voice.tab') : t(`profile.tab_${k}`));
+  const tabLabel = (k: Tab) => (k === 'voice' ? t('voice.tab') : k === 'reposts' ? t('repost.tab') : t(`profile.tab_${k}`));
 
   const header = (
     <>
@@ -118,7 +132,12 @@ export function ProfileView({ userId, isMe, pushed }: { userId: string; isMe: bo
             <Ionicons name={TAB_ICON[k]} size={22} color={tab === k ? colors.text : colors.muted} />
             {/* A word under each icon: on the Redmi the mic icon alone did not
                 say "Highlights". */}
-            <Text style={[styles.tabLabel, { color: tab === k ? colors.text : colors.muted }]} numberOfLines={1}>
+            <Text
+              style={[styles.tabLabel, { color: tab === k ? colors.text : colors.muted }]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+            >
               {tabLabel(k)}
             </Text>
           </Pressable>
@@ -132,6 +151,7 @@ export function ProfileView({ userId, isMe, pushed }: { userId: string; isMe: bo
     void profile.refetch();
     if (grid) void grid.refetch();
     if (isHlTab) void hlList.refetch();
+    if (tab !== 'reposts') void reposts.refetch();
     if (tab === 'map') void qc.invalidateQueries({ queryKey: tagKeys.profilePlaces(userId) });
   };
 
@@ -156,6 +176,8 @@ export function ProfileView({ userId, isMe, pushed }: { userId: string; isMe: bo
                 text={
                   tab === 'saved'
                     ? t('live.highlight.savedEmpty')
+                    : tab === 'reposts'
+                      ? t(isMe ? 'repost.emptyMe' : 'repost.empty')
                     : tab === 'voice'
                       ? t(isMe ? 'voice.profileEmptyMe' : 'voice.profileEmpty')
                       : t(`profile.empty_highlights${isMe ? '_me' : ''}`)
@@ -220,6 +242,7 @@ export function ProfileView({ userId, isMe, pushed }: { userId: string; isMe: bo
 const TAB_ICON: Record<Tab, keyof typeof Ionicons.glyphMap> = {
   highlights: 'radio-outline',
   voice: 'mic-outline',
+  reposts: 'repeat-outline',
   map: 'map-outline',
   saved: 'bookmark-outline',
   drafts: 'document-text-outline',
@@ -241,12 +264,10 @@ function ProfileHeader({
   const { t } = useTranslation();
   const { colors } = useTheme();
 
+  // One share, the icon at the top: a sheet with a QR code (client, 3 Dec 2026).
+  const [qrOpen, setQrOpen] = useState(false);
   const share = () => {
-    // Who it is, not only a bare link (client, 3 Dec 2026).
-    if (!profile?.handle) return;
-    const handle = atHandle(profile.handle);
-    const who = profile.name ? t('profile.shareText', { name: profile.name, handle }) : handle;
-    void Share.share({ message: `${who}\n${profileLink(profile.handle)}` });
+    if (profile?.handle) setQrOpen(true);
   };
   // Report and block live behind a "more" button on other people's profiles.
   const [menuOpen, setMenuOpen] = useState(false);
@@ -288,6 +309,17 @@ function ProfileHeader({
           ) : null}
         </View>
       </View>
+
+      {profile?.handle ? (
+        <ProfileQrSheet
+          visible={qrOpen}
+          onClose={() => setQrOpen(false)}
+          link={profileLink(profile.handle)}
+          name={profile.name ?? null}
+          handle={profile.handle}
+          avatar={profile.avatar_url ?? null}
+        />
+      ) : null}
 
       {!isMe ? (
         <>
@@ -381,10 +413,10 @@ function ProfileHeader({
           </Text>
         ) : null}
 
+        {/* One share: the icon at the top (client, 3 Dec 2026). */}
         {isMe ? (
           <View style={styles.actions}>
             <Button title={t('profile.edit')} variant="secondary" style={styles.action} onPress={() => router.push('/profile/edit')} />
-            <Button title={t('profile.share')} variant="secondary" style={styles.action} onPress={share} />
           </View>
         ) : profile ? (
           <OtherActions profile={profile} />

@@ -25,6 +25,18 @@ function secureStore(): SecureStoreModule | null {
   return secure;
 }
 
+// The key must stay readable while the phone is locked: live location
+// (features/map/liveLocation) sends fixes from the background, and when the
+// access token has expired supabase-js refreshes it and writes the new session
+// right then. With the default (WHEN_UNLOCKED) iOS refuses both the read and
+// the write on a locked phone, and a refresh token that was used but never
+// saved signs the person out. AFTER_FIRST_UNLOCK is still encrypted by the
+// device and unreadable until the phone has been unlocked once since it was
+// turned on. Android's Keystore has no such lock state; the option is ignored.
+function keyOptions(store: SecureStoreModule) {
+  return { keychainAccessible: store.AFTER_FIRST_UNLOCK };
+}
+
 const hex = aesjs.utils.hex;
 const utf8 = aesjs.utils.utf8;
 
@@ -32,7 +44,7 @@ async function encrypt(key: string, value: string, store: SecureStoreModule) {
   const keyBytes = Crypto.getRandomBytes(32);
   const cipher = new aesjs.ModeOfOperation.ctr(keyBytes, new aesjs.Counter(1));
   const encrypted = cipher.encrypt(utf8.toBytes(value));
-  await store.setItemAsync(key, hex.fromBytes(keyBytes));
+  await store.setItemAsync(key, hex.fromBytes(keyBytes), keyOptions(store));
   return hex.fromBytes(encrypted);
 }
 
@@ -60,6 +72,19 @@ export const largeSecureStorage = {
   async setItem(key: string, value: string) {
     const store = secureStore();
     await AsyncStorage.setItem(key, store ? await encrypt(key, value, store) : value);
+  },
+  // Rewrites a stored key with the accessibility above, so a session saved
+  // by an older version (WHEN_UNLOCKED) can be read in the background from
+  // now on, not only after its next refresh. Call while the phone is unlocked.
+  async keepReadableWhenLocked(key: string) {
+    const store = secureStore();
+    if (!store) return;
+    try {
+      const value = await store.getItemAsync(key);
+      if (value) await store.setItemAsync(key, value, keyOptions(store));
+    } catch {
+      // Best effort: the next token refresh rewrites it anyway.
+    }
   },
   async removeItem(key: string) {
     await AsyncStorage.removeItem(key);

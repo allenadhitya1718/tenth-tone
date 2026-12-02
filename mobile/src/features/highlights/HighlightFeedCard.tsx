@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -7,28 +6,17 @@ import { memo, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Animated, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import {
-  countHighlightPlay,
-  deleteHighlight,
-  fetchSavedHighlightIds,
-  highlightKeys,
-  type LiveHighlight,
-  saveHighlight,
-  unsaveHighlight,
-} from '@/api/highlights';
-import { showAlert } from '@/components/Dialog';
-import { showToast } from '@/components/Toast';
-import { go, isImageUrl, userPath } from '@/features/discover/nav';
+import { countHighlightPlay, type LiveHighlight } from '@/api/highlights';
+import type { RepostedBy } from '@/api/reposts';
+import { go, userPath } from '@/features/discover/nav';
 import { formatClock } from '@/features/stories/SoundPicker';
 import { pauseIfPlaying, voiceSessionActive } from '@/lib/audioSession';
-import { useAuth } from '@/providers/AuthProvider';
 
+import { ClipActionRail } from './ClipActionRail';
 import { clipByKey, coverArtSize, coverFitOf, HighlightCover, highlightCoverUri } from './HighlightCover';
 
-// Highlights deleted in this session: a pinned one (opened from the profile)
-// is then dropped and the feed shows, instead of "this highlight is gone".
-const deletedIds = new Set<string>();
-export const highlightDeletedHere = (id: string) => deletedIds.has(id);
+// Deleting happens in the action column; FeedList asks here.
+export { highlightDeletedHere } from './ClipActionRail';
 
 type Props = {
   item: LiveHighlight;
@@ -39,14 +27,19 @@ type Props = {
   near: boolean;
   muted: boolean;
   onToggleMute: () => void;
+  // Shown here because someone you follow reposted it (0176): a
+  // "<name> reposted" line above the creator.
+  repostedBy?: RepostedBy | null;
 };
 
 // A live highlight as one page of the Home feed (For You, Following), in the
 // same frame as a video: the live's cover blurred behind, the cover in the
 // middle, the host and title at the bottom, and the minute playing while the
 // page is on screen. Tap to pause; with sound off, a tap turns it on.
-// Anyone can save it (the profile's Saved tab); the host can delete their own.
-export const HighlightFeedCard = memo(function HighlightFeedCard({ item, height, active, near, muted, onToggleMute }: Props) {
+// The action column (creator, like, comment, save, repost, share, delete)
+// is ClipActionRail. A clip shown because someone you follow reposted it
+// carries "<name> reposted" above the creator (0176).
+export const HighlightFeedCard = memo(function HighlightFeedCard({ item, height, active, near, muted, onToggleMute, repostedBy }: Props) {
   const { t } = useTranslation();
   const host = item.host?.name || item.host?.handle || '';
   const cover = highlightCoverUri(item.cover_url, item.host?.avatar_url);
@@ -56,50 +49,8 @@ export const HighlightFeedCard = memo(function HighlightFeedCard({ item, height,
   const full = fit === 'full';
   const { width: pageW } = useWindowDimensions();
   const artSize = coverArtSize(fit, pageW, height);
-  const avatar = isImageUrl(item.host?.avatar_url) ? item.host!.avatar_url : null;
   const [paused, setPaused] = useState(false);
-  const qc = useQueryClient();
-  const { session } = useAuth();
-  const isMine = session?.user.id === item.host_id;
-  // One shared list of saved ids for every card. Before 0171 is applied the
-  // query fails and the bookmark stays hidden.
-  const savedIds = useQuery({ queryKey: highlightKeys.savedIds(), queryFn: fetchSavedHighlightIds, staleTime: 60_000, retry: false });
-  const saved = savedIds.data?.has(item.id) ?? false;
-  const saveM = useMutation({
-    mutationFn: (next: boolean) => (next ? saveHighlight(item.id) : unsaveHighlight(item.id)),
-    onMutate: (next) => {
-      qc.setQueryData<Set<string>>(highlightKeys.savedIds(), (old) => {
-        const ids = new Set(old);
-        if (next) ids.add(item.id);
-        else ids.delete(item.id);
-        return ids;
-      });
-    },
-    // Say what happened and where it went (it was only a colour change).
-    onSuccess: (_d, next) => showToast(t(next ? 'live.highlight.savedToast' : 'live.highlight.unsavedToast'), next ? 'bookmark' : 'bookmark-outline'),
-    onError: () => {
-      void qc.invalidateQueries({ queryKey: highlightKeys.savedIds() });
-      showAlert(t('live.errors.title'), t('live.errors.generic'));
-    },
-    onSettled: () => void qc.invalidateQueries({ queryKey: highlightKeys.saved(), exact: true }),
-  });
-  const remove = () =>
-    showAlert(t('live.highlight.deleteTitle'), t('live.highlight.deleteBody'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      {
-        text: t('live.highlight.delete'),
-        style: 'destructive',
-        onPress: () => {
-          deleteHighlight(item.id)
-            .then(() => {
-              deletedIds.add(item.id);
-              void qc.invalidateQueries({ queryKey: highlightKeys.all });
-              showToast(t('live.highlight.deleted'));
-            })
-            .catch(() => showAlert(t('live.errors.title'), t('live.errors.generic')));
-        },
-      },
-    ]);
+  const reposter = repostedBy ? repostedBy.name || repostedBy.handle || '' : '';
   // Leaving the page forgets a pause, as videos do.
   const [wasActive, setWasActive] = useState(active);
   if (wasActive !== active) {
@@ -130,7 +81,7 @@ export const HighlightFeedCard = memo(function HighlightFeedCard({ item, height,
       onPress={onPress}
       style={[styles.card, { height }]}
       accessibilityRole="button"
-      accessibilityLabel={`${item.title || t(clipByKey(item.kind), { name: host })}, ${formatClock(item.duration_ms / 1000)}`}
+      accessibilityLabel={`${reposter ? `${t('repost.byLine', { name: reposter })}, ` : ''}${item.title || t(clipByKey(item.kind), { name: host })}, ${formatClock(item.duration_ms / 1000)}`}
       accessibilityHint={muted ? t('feed.tapForSound') : undefined}
     >
       {full ? (
@@ -163,14 +114,15 @@ export const HighlightFeedCard = memo(function HighlightFeedCard({ item, height,
       ) : null}
 
       <View style={styles.caption} pointerEvents="box-none">
+        {repostedBy && reposter ? (
+          <Pressable onPress={() => go(userPath(repostedBy.id))} style={styles.repostLine} accessibilityRole="link" hitSlop={6}>
+            <Ionicons name="repeat" size={14} color="rgba(255,255,255,0.9)" />
+            <Text style={styles.repostText} numberOfLines={1}>
+              {t('repost.byLine', { name: reposter })}
+            </Text>
+          </Pressable>
+        ) : null}
         <Pressable onPress={() => go(userPath(item.host_id))} style={styles.who} accessibilityRole="link" hitSlop={6}>
-          {avatar ? (
-            <Image source={{ uri: avatar }} style={styles.whoAvatar} />
-          ) : (
-            <View style={[styles.whoAvatar, styles.avatarEmpty]}>
-              <Text style={styles.whoLetter}>{(host[0] ?? '?').toUpperCase()}</Text>
-            </View>
-          )}
           <Text style={styles.handle} numberOfLines={1}>
             {host}
           </Text>
@@ -184,25 +136,7 @@ export const HighlightFeedCard = memo(function HighlightFeedCard({ item, height,
         </View>
       </View>
 
-      <View style={styles.side} pointerEvents="box-none">
-        {savedIds.isSuccess ? (
-          <Pressable
-            onPress={() => saveM.mutate(!saved)}
-            style={styles.sideBtn}
-            hitSlop={10}
-            accessibilityRole="button"
-            accessibilityState={{ selected: saved }}
-            accessibilityLabel={t(saved ? 'feed.unsave' : 'feed.save')}
-          >
-            <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={22} color={saved ? '#ffc83d' : '#fff'} />
-          </Pressable>
-        ) : null}
-        {isMine ? (
-          <Pressable onPress={remove} style={styles.sideBtn} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('live.highlight.delete')}>
-            <Ionicons name="trash-outline" size={22} color="#fff" />
-          </Pressable>
-        ) : null}
-      </View>
+      <ClipActionRail item={item} />
 
       {near ? <Sound item={item} active={active && !paused} muted={muted} /> : null}
     </Pressable>
@@ -300,23 +234,14 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   mutedText: { color: '#fff', fontSize: 12, fontWeight: '600' },
-  caption: { position: 'absolute', start: 12, end: 56, bottom: 22, gap: 4 },
-  side: { position: 'absolute', end: 12, bottom: 22, gap: 14, alignItems: 'center' },
-  sideBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: 'rgba(0,0,0,0.35)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  // Clear of the action column on the trailing edge.
+  caption: { position: 'absolute', start: 12, end: 76, bottom: 22, gap: 4 },
   who: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', maxWidth: '100%' },
-  whoAvatar: { width: 30, height: 30, borderRadius: 15, borderWidth: 1.5, borderColor: '#fff' },
-  avatarEmpty: { backgroundColor: '#1e56d6', alignItems: 'center', justifyContent: 'center' },
-  whoLetter: { color: '#fff', fontWeight: '800', fontSize: 13 },
   handle: { flexShrink: 1, color: '#fff', fontWeight: '800', fontSize: 15, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 4 },
   title: { color: '#fff', fontSize: 15, lineHeight: 21, fontWeight: '600', textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 4 },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  repostLine: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', maxWidth: '100%' },
+  repostText: { flexShrink: 1, color: 'rgba(255,255,255,0.9)', fontSize: 13, fontWeight: '700', textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 4 },
   meta: { color: 'rgba(255,255,255,0.85)', fontSize: 13 },
   track: { direction: 'ltr', position: 'absolute', start: 0, end: 0, bottom: 0, height: 3, backgroundColor: 'rgba(255,255,255,0.2)' },
   fill: { height: 3, backgroundColor: '#fff' },

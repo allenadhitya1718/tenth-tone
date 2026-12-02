@@ -222,6 +222,18 @@ function socialKey(n: Row): SocialKey | null {
       return { key: 'follows', type: 'follow', match: {} };
     case 'follow_request':
       return { key: 'follow_reqs', type: 'follow_request', match: {} };
+    // 0177: likes of one clip share a key; comments of one clip (or replies
+    // under one comment) share another.
+    case 'clip_like':
+      return p.highlight_id ? { key: `clip_like_${p.highlight_id}`, type: 'clip_like', match: { highlight_id: String(p.highlight_id) } } : null;
+    case 'clip_comment':
+      if (p.parent_id) return { key: `clip_reply_${p.parent_id}`, type: 'clip_comment', match: { parent_id: String(p.parent_id) } };
+      return p.highlight_id
+        ? { key: `clip_cmt_${p.highlight_id}`, type: 'clip_comment', match: { highlight_id: String(p.highlight_id) }, topLevel: true }
+        : null;
+    // 0176: reposts of one highlight / voice clip share a key.
+    case 'repost':
+      return p.highlight_id ? { key: `repost_${p.highlight_id}`, type: 'repost', match: { highlight_id: String(p.highlight_id) } } : null;
   }
   return null;
 }
@@ -256,7 +268,7 @@ async function socialRecent(db: Db, n: Row, k: SocialKey): Promise<{ ids: string
 const SETTING_FOR: Record<string, string> = {
   message: 'notif_messages', follow: 'notif_follows', follow_request: 'notif_follows',
   like: 'notif_likes', comment: 'notif_comments', mention: 'notif_comments', live: 'notif_live',
-  gift: 'notif_gifts',
+  gift: 'notif_gifts', repost: 'notif_likes', clip_like: 'notif_likes', clip_comment: 'notif_comments',
 };
 
 const short = (s: unknown) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 120);
@@ -288,7 +300,7 @@ const KIND_LABEL: Record<string, keyof Strings> = {
 
 // iOS stacks the social groups per kind (all likes together, all comments
 // together), WhatsApp-style, while each key still replaces its own push.
-const SOCIAL_THREAD: Record<string, string> = { like: 'likes', comment: 'comments', follow: 'follows', follow_request: 'follows' };
+const SOCIAL_THREAD: Record<string, string> = { like: 'likes', comment: 'comments', follow: 'follows', follow_request: 'follows', repost: 'reposts', clip_like: 'likes', clip_comment: 'comments' };
 
 type ChatInfo = { title: string; group: boolean };
 
@@ -350,6 +362,36 @@ function compose(
         route: video ? `/comments/${video}` : '/notifications',
         channel: 'social',
       });
+    case 'repost': {
+      // 0176: { highlight_id, kind: 'live' | 'voice', title }. Opens the clip.
+      const voice = p.kind === 'voice';
+      return grouped({
+        title: voice ? t('repostVoice', 'repostVoiceN') : t('repostHighlight', 'repostHighlightN'),
+        body: short(p.title),
+        route: p.highlight_id ? `/highlight/${p.highlight_id}` : '/notifications',
+        channel: 'social',
+      });
+    }
+    // 0177: { highlight_id, kind, title } / { highlight_id, kind, comment_id, text, parent_id? }.
+    // Both open the clip (older app versions know /highlight/<id> too).
+    case 'clip_like': {
+      const voice = p.kind === 'voice';
+      return grouped({
+        title: voice ? t('clipLikeVoice', 'clipLikeVoiceN') : t('clipLike', 'clipLikeN'),
+        body: short(p.title),
+        route: p.highlight_id ? `/highlight/${p.highlight_id}` : '/notifications',
+        channel: 'social',
+      });
+    }
+    case 'clip_comment': {
+      const voice = p.kind === 'voice';
+      return grouped({
+        title: p.parent_id ? t('reply', 'replyN') : voice ? t('clipCommentVoice', 'clipCommentVoiceN') : t('clipComment', 'clipCommentN'),
+        body: short(p.text),
+        route: p.highlight_id ? `/highlight/${p.highlight_id}` : '/notifications',
+        channel: 'social',
+      });
+    }
     case 'mention':
       // 0101: being tagged in a post is a mention with kind 'tag'.
       return {

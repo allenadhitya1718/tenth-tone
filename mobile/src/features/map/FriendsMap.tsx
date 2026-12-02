@@ -28,17 +28,20 @@ import { AppText, Button } from '@/components/ui';
 import { useAuth } from '@/providers/AuthProvider';
 import { useTheme } from '@/providers/ThemeProvider';
 
-import { AvatarMarker, RING } from './AvatarMarker';
+import { AvatarMarker, LIVE_RED, RING } from './AvatarMarker';
 import { locationErrorKey } from './errors';
 import { FriendCard } from './FriendCard';
 import { FriendsSheet } from './FriendsSheet';
 import { DEFAULT_REGION, regionAround, type LatLng } from './geo';
+import { LiveBanner } from './live/LiveBanner';
+import { LiveShareSheet } from './live/LiveShareSheet';
+import { useLiveLocation } from './live/useLiveLocation';
 import { LocationConsent } from './LocationConsent';
 import { LocationNoteSheet } from './LocationNoteSheet';
 import { MapErrorBoundary, MapUnavailable } from './MapFallback';
 import { DARK_MAP_STYLE, MAP_PROVIDER, MAPS_AVAILABLE } from './mapConfig';
 import { MapSettingsSheet } from './MapSettingsSheet';
-import { isStale, usePins, type Pin } from './usePins';
+import { isLive, isStale, usePins, type Pin } from './usePins';
 import { useLocationWatcher } from './useLocationWatcher';
 
 // A map that never reports ready in this long is treated as failed (for
@@ -184,9 +187,14 @@ function MapScreen({
   const [sheetOpen, setSheetOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
+  const [liveOpen, setLiveOpen] = useState(false);
   const myNote = settingsData ? liveNote(settingsData) : null;
-  // Room for the note chip under the status pill while sharing.
-  const noteOffset = sharing ? 46 : 0;
+  // My live location (0175): this phone's, else the server's.
+  const { live: myLive, now: liveNow, stop: stopLive } = useLiveLocation(settingsData?.live_until);
+  // Room under the status pill for the chip row (note / Share live), and
+  // for the live banner below it while live.
+  const liveBannerH = myLive ? (myLive.mode === 'foreground' ? 70 : 56) : 0;
+  const noteOffset = 46 + liveBannerH;
   const [mapState, setMapState] = useState<'loading' | 'ready' | 'failed'>(MAPS_AVAILABLE ? 'loading' : 'failed');
 
   const selected = useMemo(() => pins.find((p) => p.id === selectedId) ?? null, [pins, selectedId]);
@@ -308,6 +316,7 @@ function MapScreen({
                   ring={RING.me}
                   isMe
                   note={sharing ? myNote : null}
+                  liveLabel={myLive ? t('map.live.label') : null}
                   accessibilityLabel={t('map.youAreHere')}
                 />
               ) : null}
@@ -357,20 +366,38 @@ function MapScreen({
         </View>
       </View>
 
-      {sharing ? (
-        <Pressable
-          onPress={() => setNoteOpen(true)}
-          style={[styles.noteChip, { top: insets.top + 60, backgroundColor: colors.bg }]}
-          accessibilityRole="button"
-          accessibilityLabel={myNote ? t('map.noteEditA11y', { note: myNote }) : t('map.noteAdd')}
-        >
-          <Ionicons name={myNote ? 'chatbubble-ellipses' : 'add-circle-outline'} size={16} color={colors.primary2} />
-          <AppText variant="small" style={{ fontWeight: '700', flexShrink: 1 }} numberOfLines={1}>
-            {myNote ?? t('map.noteAdd')}
-          </AppText>
-          {myNote ? <Ionicons name="pencil" size={13} color={colors.muted} /> : null}
-        </Pressable>
-      ) : null}
+      <View style={[styles.chipRow, { top: insets.top + 60 }]} pointerEvents="box-none">
+        {sharing ? (
+          <Pressable
+            onPress={() => setNoteOpen(true)}
+            style={[styles.noteChip, { backgroundColor: colors.bg }]}
+            accessibilityRole="button"
+            accessibilityLabel={myNote ? t('map.noteEditA11y', { note: myNote }) : t('map.noteAdd')}
+          >
+            <Ionicons name={myNote ? 'chatbubble-ellipses' : 'add-circle-outline'} size={16} color={colors.primary2} />
+            <AppText variant="small" style={{ fontWeight: '700', flexShrink: 1 }} numberOfLines={1}>
+              {myNote ?? t('map.noteAdd')}
+            </AppText>
+            {myNote ? <Ionicons name="pencil" size={13} color={colors.muted} /> : null}
+          </Pressable>
+        ) : null}
+        {!myLive ? (
+          <Pressable
+            onPress={() => setLiveOpen(true)}
+            style={[styles.noteChip, { backgroundColor: colors.bg }]}
+            accessibilityRole="button"
+            accessibilityLabel={t('map.live.title')}
+            accessibilityHint={t('map.live.lead')}
+          >
+            <View style={[styles.liveDot, { backgroundColor: LIVE_RED }]} />
+            <AppText variant="small" style={{ fontWeight: '700', flexShrink: 1 }} numberOfLines={1}>
+              {t('map.live.chip')}
+            </AppText>
+          </Pressable>
+        ) : null}
+      </View>
+
+      {myLive ? <LiveBanner live={myLive} now={liveNow} onStop={stopLive} style={{ top: insets.top + 106 }} /> : null}
 
       {permission === 'denied' && sharing ? (
         <Pressable
@@ -457,6 +484,12 @@ function MapScreen({
         onTurnOn={onTurnOn}
       />
       <LocationNoteSheet visible={noteOpen} current={myNote} onClose={() => setNoteOpen(false)} />
+      <LiveShareSheet
+        visible={liveOpen}
+        sharing={sharing}
+        visibility={settingsData?.visibility}
+        onClose={() => setLiveOpen(false)}
+      />
     </View>
   );
 }
@@ -474,15 +507,17 @@ const FriendPin = memo(function FriendPin({
 }) {
   const { t } = useTranslation();
   const stale = isStale(pin, now);
+  const live = isLive(pin, now);
   return (
     <AvatarMarker
       coordinate={pin}
       name={pin.name}
       avatarUrl={pin.avatar}
       ring={stale ? RING.stale : pin.tracked ? RING.tracked : RING.friend}
-      dimmed={stale}
+      dimmed={stale && !live}
       selected={selected}
-      accessibilityLabel={t('map.pinA11y', { name: pin.name })}
+      liveLabel={live ? t('map.live.label') : null}
+      accessibilityLabel={t(live ? 'map.live.pinA11y' : 'map.pinA11y', { name: pin.name })}
       identifier={pin.id}
       onPress={() => onSelect(pin.id)}
     />
@@ -574,13 +609,20 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
   fabs: { position: 'absolute', end: 14, gap: 10 },
-  noteChip: {
+  chipRow: {
     position: 'absolute',
-    alignSelf: 'center',
+    start: 14,
+    end: 14,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  liveDot: { width: 10, height: 10, borderRadius: 5 },
+  noteChip: {
+    flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    maxWidth: '78%',
     minHeight: 36,
     paddingHorizontal: 14,
     borderRadius: 18,

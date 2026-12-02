@@ -9,7 +9,6 @@ import {
   FlatList,
   I18nManager,
   Keyboard,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -33,6 +32,7 @@ import {
   unlikeComment,
 } from '@/api/comments';
 import { ApiError } from '@/api/client';
+import { clipCommentKeys, deleteClipComment, fetchClipComments, fetchClipCommentsAccess, postClipComment } from '@/api/clipComments';
 import { type Gif, gifStoredUrl, parseGifUrl } from '@/api/gifs';
 import { videoKeys } from '@/api/videos';
 import { showAlert } from '@/components/Dialog';
@@ -41,6 +41,7 @@ import { EmojiGifPanel } from '@/components/emoji/EmojiGifPanel';
 import { KlipyWatermark } from '@/components/emoji/KlipyBrand';
 import { QuickEmojis } from '@/components/emoji/EmojiPanel';
 import { patchVideoEverywhere } from '@/features/feed/cache';
+import { bumpHighlightCount } from '@/features/highlights/cache';
 import { formatCount } from '@/features/feed/format';
 import { ReportSheet } from '@/features/safety/ReportSheet';
 import { commentRefusalKey } from '@/lib/serverError';
@@ -90,7 +91,11 @@ function mentionToken(text: string, cursor: number) {
   return m ? { prefix: m[2], start: cursor - m[2].length - 1, end: cursor } : null;
 }
 
-export function CommentsSheet({ videoId }: { videoId: string }) {
+// `kind` 'clip': the comments of a highlight or voice clip (0177), in the
+// same sheet. Those have no likes and no Report (the creator can delete any
+// comment on their clip instead).
+export function CommentsSheet({ videoId, kind = 'video' }: { videoId: string; kind?: 'video' | 'clip' }) {
+  const clip = kind === 'clip';
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
   const { height } = useWindowDimensions();
@@ -119,14 +124,28 @@ export function CommentsSheet({ videoId }: { videoId: string }) {
     setGifSearching(focused);
   };
 
-  const key = commentKeys.thread(videoId);
-  const q = useQuery({ queryKey: key, queryFn: () => fetchComments(videoId) });
+  const key = clip ? clipCommentKeys.thread(videoId) : commentKeys.thread(videoId);
   // COMMENTS-08: the owner can switch comments off. null (unknown) is treated
   // as on; the server still has the final say.
-  const access = useQuery({ queryKey: commentKeys.allowed(videoId), queryFn: () => fetchCommentsAccess(videoId) });
+  const access = useQuery({
+    queryKey: clip ? clipCommentKeys.access(videoId) : commentKeys.allowed(videoId),
+    queryFn: async () => {
+      if (!clip) return fetchCommentsAccess(videoId);
+      const a = await fetchClipCommentsAccess(videoId);
+      return a ? { exists: a.exists, allowed: a.available, hostId: a.hostId } : null;
+    },
+  });
+  const q = useQuery({
+    queryKey: key,
+    queryFn: () => (clip ? fetchClipComments(videoId) : fetchComments(videoId)),
+    // A clip's comments before 0177: nothing to ask for.
+    enabled: !clip || access.data?.allowed === true,
+  });
   const off = access.data?.exists === true && !access.data.allowed;
   // A link to a video that is gone: say so instead of an empty sheet.
   const missing = access.data?.exists === false;
+  // The clip's creator may delete any comment on it.
+  const hostId = access.data && 'hostId' in access.data ? access.data.hostId : null;
 
   // @mentions: debounce the typed prefix, then ask search_handles.
   const token = mentionToken(text, cursor);
@@ -166,7 +185,8 @@ export function CommentsSheet({ videoId }: { videoId: string }) {
   }
 
   function bumpCount(delta: number) {
-    patchVideoEverywhere(qc, videoId, (v) => ({ ...v, comments_count: Math.max(0, (v.comments_count ?? 0) + delta) }));
+    if (clip) bumpHighlightCount(qc, videoId, 'comments_count', delta);
+    else patchVideoEverywhere(qc, videoId, (v) => ({ ...v, comments_count: Math.max(0, (v.comments_count ?? 0) + delta) }));
   }
 
   // Note 29: the emoji panel gives way to the keyboard.
@@ -186,7 +206,7 @@ export function CommentsSheet({ videoId }: { videoId: string }) {
 
   const send = useMutation({
     mutationFn: ({ body, parentId, gifUrl }: { body: string; parentId: string | null; gifUrl?: string | null }) =>
-      postComment(
+      (clip ? postClipComment : postComment)(
         videoId,
         body,
         (id) => {
@@ -205,7 +225,7 @@ export function CommentsSheet({ videoId }: { videoId: string }) {
       if (!comment.hiddenForMe) qc.setQueryData<Comment[]>(key, (list) => [comment, ...(list ?? [])]);
       // The feed's counter would otherwise stay behind until the next refetch.
       bumpCount(1);
-      void qc.invalidateQueries({ queryKey: videoKeys.video(videoId) });
+      if (!clip) void qc.invalidateQueries({ queryKey: videoKeys.video(videoId) });
     },
     onError: (e, { body }) => {
       // COMMENTS-09: refused by the server's word filter (0135). Say why, in
@@ -277,7 +297,7 @@ export function CommentsSheet({ videoId }: { videoId: string }) {
     }
   }
 
-  const comments = q.data ?? [];
+  const comments = useMemo(() => q.data ?? [], [q.data]);
   const rows = useMemo(() => buildRows(comments, expanded), [comments, expanded]);
 
   if (missing) {
@@ -285,7 +305,11 @@ export function CommentsSheet({ videoId }: { videoId: string }) {
       <View style={styles.backdrop}>
         <Pressable style={{ flex: 1 }} onPress={goBackOrHome} accessibilityLabel={t('legal.close')} />
         <SafeAreaView style={[styles.panel, { height: height * 0.5, backgroundColor: colors.bg }]} edges={['bottom']}>
-          <NotFoundState embedded title={t('fix4.notFoundVideoTitle')} body={t('fix4.notFoundVideoBody')} />
+          {clip ? (
+            <NotFoundState embedded icon="mic-off-outline" title={t('live.highlight.gone')} />
+          ) : (
+            <NotFoundState embedded title={t('fix4.notFoundVideoTitle')} body={t('fix4.notFoundVideoBody')} />
+          )}
         </SafeAreaView>
       </View>
     );
@@ -368,7 +392,8 @@ export function CommentsSheet({ videoId }: { videoId: string }) {
                   comment={item.comment}
                   reply={item.reply}
                   videoId={videoId}
-                  mine={item.comment.user?.id === me}
+                  clip={clip}
+                  canDelete={item.comment.user?.id === me || (clip && !!me && hostId === me)}
                   locale={i18n.language}
                   onReply={() => startReply(item.comment)}
                   onReport={() => setReporting(item.comment.id)}
@@ -382,7 +407,7 @@ export function CommentsSheet({ videoId }: { videoId: string }) {
         {off ? (
           <View style={[styles.off, { borderTopColor: colors.border, backgroundColor: colors.bg }]}>
             <Ionicons name="chatbubble-ellipses-outline" size={20} color={colors.muted} />
-            <Text style={[styles.offText, { color: colors.muted }]}>{t('ugc.commentsOff')}</Text>
+            <Text style={[styles.offText, { color: colors.muted }]}>{t(clip ? 'clip.commentsSoon' : 'ugc.commentsOff')}</Text>
           </View>
         ) : (
           <>
@@ -472,7 +497,9 @@ export function CommentsSheet({ videoId }: { videoId: string }) {
         ) : null}
       </View>
     </SafeAreaView>
-    <ReportSheet visible={!!reporting} onClose={() => setReporting(null)} targetType="comment" targetId={reporting ?? ''} />
+    {clip ? null : (
+      <ReportSheet visible={!!reporting} onClose={() => setReporting(null)} targetType="comment" targetId={reporting ?? ''} />
+    )}
     </View>
   );
 }
@@ -481,7 +508,8 @@ function CommentRow({
   comment,
   reply,
   videoId,
-  mine,
+  clip,
+  canDelete,
   locale,
   onReply,
   onReport,
@@ -490,7 +518,8 @@ function CommentRow({
   comment: Comment;
   reply: boolean;
   videoId: string;
-  mine: boolean;
+  clip: boolean;
+  canDelete: boolean;
   locale: string;
   onReply: () => void;
   onReport: () => void;
@@ -499,7 +528,7 @@ function CommentRow({
   const { t } = useTranslation();
   const { colors } = useTheme();
   const qc = useQueryClient();
-  const key = commentKeys.thread(videoId);
+  const key = clip ? clipCommentKeys.thread(videoId) : commentKeys.thread(videoId);
 
   const likeM = useMutation({
     mutationFn: (next: boolean) => (next ? likeComment(comment.id) : unlikeComment(comment.id)),
@@ -525,7 +554,7 @@ function CommentRow({
           qc.setQueryData<Comment[]>(key, (list) => list?.filter((c) => c.id !== comment.id && c.parent_id !== comment.id));
           onDeleted(removed);
           try {
-            await deleteComment(comment.id);
+            await (clip ? deleteClipComment : deleteComment)(comment.id);
           } catch {
             void qc.invalidateQueries({ queryKey: key });
           }
@@ -537,7 +566,7 @@ function CommentRow({
   const name = comment.user?.name ?? comment.user?.handle ?? '';
   const gif = parseGifUrl(comment.gif_url);
   return (
-    <Pressable onLongPress={mine ? confirmDelete : undefined} style={[styles.row, reply && styles.replyRow]}>
+    <Pressable onLongPress={canDelete ? confirmDelete : undefined} style={[styles.row, reply && styles.replyRow]}>
       <Pressable onPress={() => comment.user?.id && router.push(`/user/${comment.user.id}`)}>
         {comment.user?.avatar_url ? (
           <Image source={{ uri: comment.user.avatar_url }} style={reply ? styles.avatarSm : styles.avatar} />
@@ -583,17 +612,18 @@ function CommentRow({
           <Pressable onPress={onReply} hitSlop={8} accessibilityRole="button">
             <Text style={[styles.action, { color: colors.muted }]}>{t('ugc.reply')}</Text>
           </Pressable>
-          {mine ? (
+          {canDelete ? (
             <Pressable onPress={confirmDelete} hitSlop={8} accessibilityRole="button">
               <Text style={[styles.action, { color: colors.muted }]}>{t('comments.delete')}</Text>
             </Pressable>
-          ) : (
+          ) : clip ? null : (
             <Pressable onPress={onReport} hitSlop={8} accessibilityRole="button">
               <Text style={[styles.action, { color: colors.muted }]}>{t('ugc.report')}</Text>
             </Pressable>
           )}
         </View>
       </View>
+      {clip ? null : (
       <Pressable
         onPress={() => likeM.mutate(!comment.liked)}
         hitSlop={8}
@@ -604,6 +634,7 @@ function CommentRow({
         <Ionicons name={comment.liked ? 'heart' : 'heart-outline'} size={18} color={comment.liked ? '#ff2d55' : colors.muted} />
         <Text style={[styles.likeN, { color: colors.muted }]}>{formatCount(comment.likes_count)}</Text>
       </Pressable>
+      )}
     </Pressable>
   );
 }

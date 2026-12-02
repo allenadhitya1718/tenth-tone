@@ -256,7 +256,11 @@
     "tab_highlights": "हाइलाइट",
     "empty_highlights": "अभी कोई हाइलाइट नहीं",
     "empty_highlights_me": "लाइव जाएँ, फिर अपने सबसे अच्छे 2 मिनट हाइलाइट बनाएँ।",
-    "shareText": "FLYP पर {{name}} ({{handle}})"
+    "shareText": "FLYP पर {{name}} ({{handle}})",
+    "qrHint": "FLYP में यह प्रोफ़ाइल खोलने के लिए स्कैन करें",
+    "shareLink": "लिंक शेयर करें",
+    "copyLink": "लिंक कॉपी करें",
+    "linkCopied": "लिंक कॉपी हो गया"
   },
   "camera": {
     "permTitle": "कैमरा और माइक्रोफ़ोन की अनुमति दें",

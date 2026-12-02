@@ -20,7 +20,9 @@ import { RING } from './AvatarMarker';
 import { locationErrorKey } from './errors';
 import { distanceMeters, formatDistance, openDirections, type LatLng } from './geo';
 import { PersonAvatar } from './PersonAvatar';
-import { isStale, type Pin } from './usePins';
+import { liveLeft } from './live/format';
+import { LiveBadge } from './live/LiveBadge';
+import { isLive, isStale, type Pin } from './usePins';
 import { atHandle } from '@/lib/handle';
 
 type Props = {
@@ -113,6 +115,9 @@ export function FriendCard({ pin, me, now, following, bottomInset, onFollow, onC
             <AppText variant="small" muted numberOfLines={1}>
               {meta}
             </AppText>
+            {isLive(pin, now) ? (
+              <LiveBadge text={t('map.live.friendBadge', { left: liveLeft(pin.liveUntil!, now, t, i18n.language) })} />
+            ) : null}
             {pin.note ? (
               <AppText variant="small" numberOfLines={3} style={[styles.note, { backgroundColor: colors.bg2 }]}>
                 {pin.note}

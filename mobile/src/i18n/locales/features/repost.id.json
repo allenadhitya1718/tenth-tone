@@ -1,0 +1,29 @@
+{
+  "repost": {
+    "action": "Posting ulang",
+    "remove": "Hapus posting ulang",
+    "done": "Diposting ulang",
+    "undo": "Urungkan",
+    "removed": "Posting ulang dihapus",
+    "byLine": "{{name}} memposting ulang",
+    "tab": "Posting ulang",
+    "emptyMe": "Sorotan dan klip suara yang kamu posting ulang muncul di sini. Ketuk ↻ di Untuk Anda untuk membagikannya ke pengikutmu.",
+    "empty": "Belum ada posting ulang.",
+    "tooMany": "Kamu memposting ulang terlalu banyak dalam waktu singkat. Tunggu sebentar lalu coba lagi.",
+    "notAllowed": "Klip ini tidak bisa diposting ulang. Mungkin sudah dihapus atau dijadikan privat.",
+    "notifHighlight": "memposting ulang sorotanmu",
+    "notifVoice": "memposting ulang klip suaramu"
+  },
+  "clip": {
+    "followed": "Kamu mengikuti {{name}}",
+    "requested": "Permintaan mengikuti dikirim ke {{name}}",
+    "followA11y": "Ikuti {{name}}",
+    "profileA11y": "Profil {{name}}",
+    "shareText": "Dengarkan {{name}} di FLYP: {{title}}",
+    "commentsSoon": "Komentar di klip akan segera hadir.",
+    "notifLikeHighlight": "menyukai sorotanmu",
+    "notifLikeVoice": "menyukai klip suaramu",
+    "notifCommentHighlight": "mengomentari sorotanmu: \"{{text}}\"",
+    "notifCommentVoice": "mengomentari klip suaramu: \"{{text}}\""
+  }
+}

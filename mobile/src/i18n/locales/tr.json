@@ -256,7 +256,11 @@
     "tab_highlights": "Öne çıkanlar",
     "empty_highlights": "Henüz öne çıkan an yok",
     "empty_highlights_me": "Canlı yayın yap, sonra en iyi 2 dakikanı öne çıkan an yap.",
-    "shareText": "FLYP'ta {{name}} ({{handle}})"
+    "shareText": "FLYP'ta {{name}} ({{handle}})",
+    "qrHint": "Bu profili FLYP'ta açmak için tara",
+    "shareLink": "Bağlantıyı paylaş",
+    "copyLink": "Bağlantıyı kopyala",
+    "linkCopied": "Bağlantı kopyalandı"
   },
   "camera": {
     "permTitle": "Kamera ve mikrofona izin ver",

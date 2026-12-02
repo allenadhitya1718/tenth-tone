@@ -1,0 +1,29 @@
+{
+  "repost": {
+    "action": "Yeniden paylaş",
+    "remove": "Yeniden paylaşımı kaldır",
+    "done": "Yeniden paylaşıldı",
+    "undo": "Geri al",
+    "removed": "Yeniden paylaşım kaldırıldı",
+    "byLine": "{{name}} yeniden paylaştı",
+    "tab": "Yeniden paylaşım",
+    "emptyMe": "Yeniden paylaştığın öne çıkanlar ve ses klipleri burada görünür. Takipçilerinle paylaşmak için Sana Özel'de birine ↻ dokun.",
+    "empty": "Henüz yeniden paylaşım yok.",
+    "tooMany": "Kısa sürede çok fazla yeniden paylaşım yaptın. Biraz bekleyip tekrar dene.",
+    "notAllowed": "Bu klip yeniden paylaşılamaz. Kaldırılmış veya gizli yapılmış olabilir.",
+    "notifHighlight": "öne çıkanını yeniden paylaştı",
+    "notifVoice": "ses klibini yeniden paylaştı"
+  },
+  "clip": {
+    "followed": "Artık {{name}} kişisini takip ediyorsun",
+    "requested": "{{name}} kişisine takip isteği gönderildi",
+    "followA11y": "{{name}} kişisini takip et",
+    "profileA11y": "{{name}} profili",
+    "shareText": "{{name}} FLYP'ta: {{title}}",
+    "commentsSoon": "Kliplere yorum yakında geliyor.",
+    "notifLikeHighlight": "öne çıkanını beğendi",
+    "notifLikeVoice": "ses klibini beğendi",
+    "notifCommentHighlight": "öne çıkanına yorum yaptı: \"{{text}}\"",
+    "notifCommentVoice": "ses klibine yorum yaptı: \"{{text}}\""
+  }
+}

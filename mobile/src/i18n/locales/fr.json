@@ -256,7 +256,11 @@
     "tab_highlights": "Extraits",
     "empty_highlights": "Pas encore d'extraits",
     "empty_highlights_me": "Lancez un live, puis gardez vos 2 meilleures minutes en extrait.",
-    "shareText": "{{name}} ({{handle}}) sur FLYP"
+    "shareText": "{{name}} ({{handle}}) sur FLYP",
+    "qrHint": "Scannez pour ouvrir ce profil dans FLYP",
+    "shareLink": "Partager le lien",
+    "copyLink": "Copier le lien",
+    "linkCopied": "Lien copié"
   },
   "camera": {
     "permTitle": "Autoriser la caméra et le micro",

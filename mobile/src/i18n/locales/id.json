@@ -256,7 +256,11 @@
     "tab_highlights": "Sorotan",
     "empty_highlights": "Belum ada sorotan",
     "empty_highlights_me": "Mulai live, lalu potong 2 menit terbaikmu jadi sorotan.",
-    "shareText": "{{name}} ({{handle}}) di FLYP"
+    "shareText": "{{name}} ({{handle}}) di FLYP",
+    "qrHint": "Pindai untuk membuka profil ini di FLYP",
+    "shareLink": "Bagikan tautan",
+    "copyLink": "Salin tautan",
+    "linkCopied": "Tautan disalin"
   },
   "camera": {
     "permTitle": "Izinkan kamera dan mikrofon",

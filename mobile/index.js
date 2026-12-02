@@ -8,4 +8,7 @@ import './src/features/call/background';
 // heard when the app is minimised: its runner and the notification's
 // buttons must exist in a headless runtime too (src/lib/audioForeground.ts).
 import './src/lib/audioForeground';
+// Live location (features/map/live): iOS relaunches the app in the background
+// to deliver location updates, and the task must be defined before then.
+import './src/features/map/live/liveTask';
 import 'expo-router/entry';

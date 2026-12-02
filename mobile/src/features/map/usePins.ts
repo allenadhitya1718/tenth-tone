@@ -5,6 +5,7 @@ import { AppState } from 'react-native';
 import {
   fetchFriendLocations,
   fetchTrackedLocations,
+  isLiveUntil,
   liveNote,
   locationKeys,
   subscribeToFriendLocations,
@@ -25,12 +26,26 @@ export type Pin = {
   tracked: boolean;
   // 0154: their note ("At the beach, come join!"), for a day after it was set.
   note: string | null;
+  // 0175: sharing live location until this time; null when not. Compare
+  // with the clock (isLive) - an ended period stays here as a past time.
+  liveUntil: string | null;
 };
 
 const STALE_MS = 60 * 60 * 1000;
 export const isStale = (p: Pin, now: number) => now - new Date(p.updatedAt).getTime() > STALE_MS;
+export const isLive = (p: Pin, now: number) => isLiveUntil(p.liveUntil, now);
 
-type Row = { user_id: string; lat: number | null; lng: number | null; updated_at: string; note?: string | null; note_at?: string | null };
+type Row = {
+  user_id: string;
+  lat: number | null;
+  lng: number | null;
+  updated_at: string;
+  note?: string | null;
+  note_at?: string | null;
+  live_until?: string | null;
+};
+
+const has = (list: Row[] | undefined, id: string | undefined) => !!id && !!list?.some((r) => r.user_id === id);
 
 // Applies one realtime row to a cached list straight away, so a followed
 // friend's pin moves without waiting for a refetch. A row whose coordinates
@@ -47,6 +62,8 @@ function patch<T extends Row>(list: T[] | undefined, row: Partial<UserLocationRo
           updated_at: row.updated_at ?? r.updated_at,
           // Present only once 0154 is applied; a note change moves nothing.
           ...('note' in row ? { note: row.note ?? null, note_at: row.note_at ?? null } : null),
+          // Present only once 0175 is applied: live starts and ends at once.
+          ...('live_until' in row ? { live_until: row.live_until ?? null } : null),
         }
       : r,
   );
@@ -74,9 +91,17 @@ export function usePins(live: boolean) {
       const row = (payload.new ?? {}) as Partial<UserLocationRow>;
       const gone = (payload.old ?? {}) as Partial<UserLocationRow>;
       const changed = row.user_id ? row : { ...gone, lat: null, lng: null };
+      // Every fix is applied as it arrives (no throttle), so a live friend's
+      // pin, and the Follow camera, move with each update.
       qc.setQueryData<FriendLocation[]>(locationKeys.friends(), (old) => patch(old, changed));
       qc.setQueryData<TrackedLocation[]>(locationKeys.tracked(), (old) => patch(old, changed));
       // Someone new starting to share needs their profile: refetch, batched.
+      // A move by someone already on the map needs nothing more; refetching
+      // on every live fix kept restarting this timer and the network.
+      const known =
+        has(qc.getQueryData<FriendLocation[]>(locationKeys.friends()), changed.user_id) ||
+        has(qc.getQueryData<TrackedLocation[]>(locationKeys.tracked()), changed.user_id);
+      if (known && changed.lat != null) return;
       clearTimeout(timer);
       timer = setTimeout(() => {
         void qc.invalidateQueries({ queryKey: locationKeys.friends() });
@@ -111,6 +136,7 @@ export function usePins(live: boolean) {
         updatedAt: l.updated_at,
         tracked: true,
         note: liveNote(l),
+        liveUntil: l.live_until ?? null,
       });
     }
     for (const l of friends.data ?? []) {
@@ -125,6 +151,7 @@ export function usePins(live: boolean) {
         updatedAt: l.updated_at,
         tracked: false,
         note: liveNote(l),
+        liveUntil: l.live_until ?? null,
       });
     }
     return [...out.values()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));

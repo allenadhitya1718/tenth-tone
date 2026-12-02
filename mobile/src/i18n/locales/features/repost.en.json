@@ -1,0 +1,29 @@
+{
+  "repost": {
+    "action": "Repost",
+    "remove": "Remove repost",
+    "done": "Reposted",
+    "undo": "Undo",
+    "removed": "Repost removed",
+    "byLine": "{{name}} reposted",
+    "tab": "Reposts",
+    "emptyMe": "Highlights and voice clips you repost show here. Tap ↻ on one in For You to share it with your followers.",
+    "empty": "No reposts yet.",
+    "tooMany": "You've reposted a lot in a short time. Wait a little and try again.",
+    "notAllowed": "This clip can't be reposted. It may have been removed or made private.",
+    "notifHighlight": "reposted your highlight",
+    "notifVoice": "reposted your voice clip"
+  },
+  "clip": {
+    "followed": "You're following {{name}}",
+    "requested": "Follow request sent to {{name}}",
+    "followA11y": "Follow {{name}}",
+    "profileA11y": "{{name}}'s profile",
+    "shareText": "Listen to {{name}} on FLYP: {{title}}",
+    "commentsSoon": "Comments on highlights are coming soon.",
+    "notifLikeHighlight": "liked your highlight",
+    "notifLikeVoice": "liked your voice clip",
+    "notifCommentHighlight": "commented on your highlight: \"{{text}}\"",
+    "notifCommentVoice": "commented on your voice clip: \"{{text}}\""
+  }
+}

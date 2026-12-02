@@ -1,0 +1,29 @@
+{
+  "repost": {
+    "action": "Republicar",
+    "remove": "Quitar republicación",
+    "done": "Republicado",
+    "undo": "Deshacer",
+    "removed": "Republicación quitada",
+    "byLine": "{{name}} republicó",
+    "tab": "Republicados",
+    "emptyMe": "Aquí aparecen los momentos y clips de voz que republicas. Toca ↻ en uno en Para ti para compartirlo con tus seguidores.",
+    "empty": "Aún no hay republicaciones.",
+    "tooMany": "Has republicado mucho en poco tiempo. Espera un poco e inténtalo de nuevo.",
+    "notAllowed": "Este clip no se puede republicar. Puede que lo hayan quitado o sea privado.",
+    "notifHighlight": "republicó tu momento del directo",
+    "notifVoice": "republicó tu clip de voz"
+  },
+  "clip": {
+    "followed": "Ahora sigues a {{name}}",
+    "requested": "Solicitud de seguimiento enviada a {{name}}",
+    "followA11y": "Seguir a {{name}}",
+    "profileA11y": "Perfil de {{name}}",
+    "shareText": "Escucha a {{name}} en FLYP: {{title}}",
+    "commentsSoon": "Los comentarios en los clips llegarán pronto.",
+    "notifLikeHighlight": "le gustó tu momento del directo",
+    "notifLikeVoice": "le gustó tu clip de voz",
+    "notifCommentHighlight": "comentó tu momento del directo: \"{{text}}\"",
+    "notifCommentVoice": "comentó tu clip de voz: \"{{text}}\""
+  }
+}

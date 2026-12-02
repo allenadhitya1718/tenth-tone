@@ -351,6 +351,9 @@ export function appPathFor(route: unknown): string {
       return id ? `/live/${seg}` : '/';
     case 'comments':
       return id ? `/comments/${seg}` : '/notifications';
+    // A highlight or voice clip (a repost, 0176): opens in For You.
+    case 'highlight':
+      return id ? `/highlight/${seg}` : '/notifications';
     case 'tag':
       return id ? `/tag/${seg}` : '/discover';
     case 'inbox':

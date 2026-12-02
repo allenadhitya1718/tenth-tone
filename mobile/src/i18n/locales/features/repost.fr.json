@@ -1,0 +1,29 @@
+{
+  "repost": {
+    "action": "Republier",
+    "remove": "Retirer la republication",
+    "done": "Republié",
+    "undo": "Annuler",
+    "removed": "Republication retirée",
+    "byLine": "{{name}} a republié",
+    "tab": "Republiés",
+    "emptyMe": "Les extraits et clips vocaux que vous republiez apparaissent ici. Touchez ↻ sur l'un d'eux dans « Pour toi » pour le partager avec vos abonnés.",
+    "empty": "Aucune republication pour l'instant.",
+    "tooMany": "Vous avez beaucoup republié en peu de temps. Patientez un peu puis réessayez.",
+    "notAllowed": "Ce clip ne peut pas être republié. Il a peut-être été supprimé ou rendu privé.",
+    "notifHighlight": "a republié votre moment fort",
+    "notifVoice": "a republié votre clip vocal"
+  },
+  "clip": {
+    "followed": "Vous suivez {{name}}",
+    "requested": "Demande d'abonnement envoyée à {{name}}",
+    "followA11y": "Suivre {{name}}",
+    "profileA11y": "Profil de {{name}}",
+    "shareText": "Écoutez {{name}} sur FLYP : {{title}}",
+    "commentsSoon": "Les commentaires sur les extraits arrivent bientôt.",
+    "notifLikeHighlight": "a aimé votre moment fort",
+    "notifLikeVoice": "a aimé votre clip vocal",
+    "notifCommentHighlight": "a commenté votre moment fort : « {{text}} »",
+    "notifCommentVoice": "a commenté votre clip vocal : « {{text}} »"
+  }
+}

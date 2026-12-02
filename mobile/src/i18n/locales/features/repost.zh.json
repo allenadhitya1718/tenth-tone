@@ -1,0 +1,29 @@
+{
+  "repost": {
+    "action": "转发",
+    "remove": "取消转发",
+    "done": "已转发",
+    "undo": "撤销",
+    "removed": "已取消转发",
+    "byLine": "{{name}} 转发了",
+    "tab": "转发",
+    "emptyMe": "你转发的精彩片段和语音片段会显示在这里。在「推荐」中点按 ↻ 即可分享给你的粉丝。",
+    "empty": "还没有转发。",
+    "tooMany": "你在短时间内转发太多了。请稍等片刻再试。",
+    "notAllowed": "此片段无法转发，可能已被删除或设为私密。",
+    "notifHighlight": "转发了你的精彩片段",
+    "notifVoice": "转发了你的语音片段"
+  },
+  "clip": {
+    "followed": "你已关注 {{name}}",
+    "requested": "已向 {{name}} 发送关注请求",
+    "followA11y": "关注 {{name}}",
+    "profileA11y": "{{name}} 的主页",
+    "shareText": "在 FLYP 收听 {{name}}：{{title}}",
+    "commentsSoon": "片段评论即将上线。",
+    "notifLikeHighlight": "赞了你的精彩片段",
+    "notifLikeVoice": "赞了你的语音片段",
+    "notifCommentHighlight": "评论了你的精彩片段：“{{text}}”",
+    "notifCommentVoice": "评论了你的语音片段：“{{text}}”"
+  }
+}

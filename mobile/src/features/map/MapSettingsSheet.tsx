@@ -19,6 +19,7 @@ import { AppText, Button } from '@/components/ui';
 import { useTheme } from '@/providers/ThemeProvider';
 
 import { locationErrorKey } from './errors';
+import { endLive } from './live/liveControl';
 import { PersonAvatar } from './PersonAvatar';
 
 type Props = {
@@ -52,7 +53,12 @@ export function MapSettingsSheet({ visible, settings, onClose, onTurnOn }: Props
     onError: fail,
   });
   const stop = useMutation({
-    mutationFn: stopSharingLocation,
+    mutationFn: async () => {
+      await stopSharingLocation();
+      // Stopping sharing ends live location too (the server clears it); stop
+      // the GPS on this phone at once rather than at its next fix.
+      await endLive({ tellServer: false });
+    },
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: locationKeys.settings() });
       onClose();

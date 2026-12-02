@@ -26,8 +26,14 @@ export type LiveHighlight = {
   cover_fit?: 'square' | 'tall' | 'wide' | 'full';
   duration_ms: number;
   plays_count: number;
+  /** Counters (0176 reposts, 0177 the rest). Absent before the migration:
+   *  the feed card then shows no number, or no button. */
+  likes_count?: number;
+  comments_count?: number;
+  saves_count?: number;
+  reposts_count?: number;
   created_at: Iso;
-  host: Pick<UserSummary, 'id' | 'name' | 'handle' | 'avatar_url'> | null;
+  host: (Pick<UserSummary, 'id' | 'name' | 'handle' | 'avatar_url'> & { is_private?: boolean | null }) | null;
 };
 
 export const highlightKeys = {
@@ -41,8 +47,10 @@ export const highlightKeys = {
 };
 
 // Every column (so `kind` comes along once 0170 adds it, and nothing breaks
-// before), plus the host.
-const COLS = '*, host:profiles!live_highlights_host_id_fkey (id, name, handle, avatar_url)';
+// before), plus the host. is_private: a private account's clip cannot be
+// reposted (0176), so the feed card hides the Repost button for it.
+export const HIGHLIGHT_COLS = '*, host:profiles!live_highlights_host_id_fkey (id, name, handle, avatar_url, is_private)';
+const COLS = HIGHLIGHT_COLS;
 
 const KNOWN = new Set([
   'not_host',

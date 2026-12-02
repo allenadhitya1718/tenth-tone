@@ -17,8 +17,21 @@ export const notificationKeys = {
 // its own unread mark, and repeating it here buried the one-off events under
 // chatter (Instagram draws the same line). 'live' is a one-off event and
 // belongs. 'follow_request' was once missing from this list, so every
-// request was written (0053) but never fetched or counted.
-export const ACTIVITY_TYPES = ['like', 'comment', 'follow', 'mention', 'system', 'live', 'follow_request', 'gift'] as const;
+// request was written (0053) but never fetched or counted. 'repost' (0176),
+// 'clip_like' and 'clip_comment' (0177): about your highlight or voice clip.
+export const ACTIVITY_TYPES = [
+  'like',
+  'comment',
+  'follow',
+  'mention',
+  'system',
+  'live',
+  'follow_request',
+  'gift',
+  'repost',
+  'clip_like',
+  'clip_comment',
+] as const;
 
 export type NotificationType = (typeof ACTIVITY_TYPES)[number];
 

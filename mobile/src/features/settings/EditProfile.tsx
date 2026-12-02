@@ -37,7 +37,9 @@ import { pickAvatar } from './avatarImage';
 import { Avatar, confirm, ErrorView, errorText, Group, InlineError, LoadingView, pgCode, RadioRow, Row } from './components';
 
 const LIMITS = { name: 50, handle: 30, bio: 150, link: 200 } as const;
-const GENDERS: Gender[] = ['male', 'female', 'other', 'undisclosed'];
+// Three choices (client, 3 Dec 2026). Someone who chose 'other' before still
+// sees it shown, and can change it; it is just no longer offered.
+const GENDERS: Gender[] = ['male', 'female', 'undisclosed'];
 // Same list as the web app; names come from src/lib/countryNames.ts.
 const COUNTRY_CODES = [
   'SA', 'AE', 'EG', 'QA', 'KW', 'BH', 'OM', 'JO', 'LB', 'IQ', 'SY', 'YE', 'PS', 'SD', 'LY', 'TN', 'DZ', 'MA', 'MR', 'SO', 'DJ', 'KM',

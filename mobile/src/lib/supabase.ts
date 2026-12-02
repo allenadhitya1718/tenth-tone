@@ -4,12 +4,15 @@ import { AppState, Platform } from 'react-native';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from './config';
 import { largeSecureStorage } from './secureStorage';
 
+// Where the session is stored (encrypted, see secureStorage.ts).
+export const AUTH_STORAGE_KEY = 'tt-auth';
+
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {
     // Encrypted at rest on the phone (see secureStorage.ts). On web there is
     // no keychain; supabase-js falls back to localStorage.
     storage: Platform.OS === 'web' ? undefined : largeSecureStorage,
-    storageKey: 'tt-auth',
+    storageKey: AUTH_STORAGE_KEY,
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,

@@ -256,7 +256,11 @@
     "tab_highlights": "ہائی لائٹس",
     "empty_highlights": "ابھی کوئی ہائی لائٹ نہیں",
     "empty_highlights_me": "لائیو جائیں، پھر اپنے بہترین 2 منٹ ہائی لائٹ بنائیں۔",
-    "shareText": "FLYP پر {{name}} ({{handle}})"
+    "shareText": "FLYP پر {{name}} ({{handle}})",
+    "qrHint": "FLYP میں یہ پروفائل کھولنے کے لیے اسکین کریں",
+    "shareLink": "لنک شیئر کریں",
+    "copyLink": "لنک کاپی کریں",
+    "linkCopied": "لنک کاپی ہو گیا"
   },
   "camera": {
     "permTitle": "کیمرا اور مائیکروفون کی اجازت دیں",

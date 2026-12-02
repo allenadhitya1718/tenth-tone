@@ -1,13 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/providers/ThemeProvider';
 
-type Toast = { id: number; text: string; icon: keyof typeof Ionicons.glyphMap };
+// An optional button on the toast ("Undo" after a repost). The toast then
+// stays longer and can be tapped; without one it lets every touch through.
+export type ToastAction = { label: string; onPress: () => void };
+type Toast = { id: number; text: string; icon: keyof typeof Ionicons.glyphMap; action?: ToastAction };
 
 // A short confirmation that slides in under the status bar and leaves on
 // its own, in place of the system alert box ("Posted" / OK) that looked out
@@ -15,11 +18,13 @@ type Toast = { id: number; text: string; icon: keyof typeof Ionicons.glyphMap };
 let push: ((t: Toast) => void) | null = null;
 let nextId = 1;
 
-export function showToast(text: string, icon: Toast['icon'] = 'checkmark-circle') {
-  push?.({ id: nextId++, text, icon });
+export function showToast(text: string, icon: Toast['icon'] = 'checkmark-circle', action?: ToastAction) {
+  push?.({ id: nextId++, text, icon, action });
 }
 
 const VISIBLE_MS = 2200;
+// Long enough to read the text and reach the button.
+const VISIBLE_WITH_ACTION_MS = 4500;
 
 export function ToastHost() {
   const { colors } = useTheme();
@@ -41,22 +46,24 @@ export function ToastHost() {
   useEffect(() => {
     if (!toast) return;
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    AccessibilityInfo.announceForAccessibility(toast.text);
+    AccessibilityInfo.announceForAccessibility(toast.action ? `${toast.text}. ${toast.action.label}` : toast.text);
+    const visible = toast.action ? VISIBLE_WITH_ACTION_MS : VISIBLE_MS;
     shown.set(
       withSequence(
         withTiming(0, { duration: 0 }),
         withSpring(1, { damping: 18, stiffness: 220 }),
-        withDelay(VISIBLE_MS, withTiming(0, { duration: 220 })),
+        withDelay(visible, withTiming(0, { duration: 220 })),
       ),
     );
     // Unmount once the fade-out is over; a newer toast restarts this.
-    const done = setTimeout(() => setToast(null), VISIBLE_MS + 700);
+    const done = setTimeout(() => setToast(null), visible + 700);
     return () => clearTimeout(done);
   }, [toast, shown]);
 
   if (!toast) return null;
+  const action = toast.action;
   return (
-    <View pointerEvents="none" style={[styles.wrap, { top: insets.top + 10 }]}>
+    <View pointerEvents={action ? 'box-none' : 'none'} style={[styles.wrap, { top: insets.top + 10 }]}>
       <Animated.View
         style={[
           styles.pill,
@@ -68,6 +75,20 @@ export function ToastHost() {
         <Text style={[styles.text, { color: colors.text }]} numberOfLines={2}>
           {toast.text}
         </Text>
+        {action ? (
+          <Pressable
+            onPress={() => {
+              setToast(null);
+              action.onPress();
+            }}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={action.label}
+            style={styles.action}
+          >
+            <Text style={[styles.actionText, { color: colors.primary2 }]}>{action.label}</Text>
+          </Pressable>
+        ) : null}
       </Animated.View>
     </View>
   );
@@ -91,4 +112,6 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   text: { fontSize: 15, fontWeight: '600', flexShrink: 1 },
+  action: { paddingStart: 6, paddingVertical: 2 },
+  actionText: { fontSize: 15, fontWeight: '800' },
 });

@@ -120,3 +120,41 @@ export async function sendVideoToChats({
   if (!chatIds.length && error && isTypeRefusal(error)) error = new ApiError('video_share_unsupported');
   return { sent: chatIds.length, failed: list.length - chatIds.length, chatIds, ok, error };
 }
+
+// A highlight or voice clip sent from its feed card (0177's Share button).
+// There is no chat card for clips yet, so it goes as a text message: the
+// clip's line and its link (clipLink), then the note. Not counted anywhere.
+export async function sendClipToChats({
+  text,
+  targets,
+  note,
+}: {
+  text: string;
+  targets: SendTarget[];
+  note: string;
+}): Promise<SendResult> {
+  const extra = note.trim();
+  const list = targets.slice(0, SEND_TO_MAX);
+  const results = await Promise.allSettled(
+    list.map(async (target) => {
+      const chatId = 'chatId' in target ? target.chatId : await openOrCreateDm(target.userId);
+      await sendMessage({ chatId, text });
+      if (extra) {
+        try {
+          await sendMessage({ chatId, text: extra });
+        } catch (e) {
+          console.warn('send-to: note failed in', chatId, (e as Error)?.message ?? e);
+        }
+      }
+      return chatId;
+    }),
+  );
+  const chatIds: Uuid[] = [];
+  const ok = results.map((r) => r.status === 'fulfilled');
+  let error: unknown = null;
+  for (const r of results) {
+    if (r.status === 'fulfilled') chatIds.push(r.value);
+    else error ??= r.reason;
+  }
+  return { sent: chatIds.length, failed: list.length - chatIds.length, chatIds, ok, error };
+}
