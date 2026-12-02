@@ -18,6 +18,7 @@ import { type CoverFit, CoverFitPicker, HighlightCover } from '@/features/highli
 import { isImageUrl } from '@/features/discover/nav';
 import { formatClock } from '@/features/stories/SoundPicker';
 import { aacDurationMs, NotAacError, trimAac } from '@/lib/aacTrim';
+import { pauseIfPlaying } from '@/lib/audioSession';
 import { reportError } from '@/lib/errorReport';
 import { useLeaveGuard } from '@/lib/useLeaveGuard';
 import { useAuth } from '@/providers/AuthProvider';
@@ -99,7 +100,7 @@ export function HighlightMaker({ liveId }: { liveId: string }) {
 
   const clamp = (s: number) => Math.max(0, Math.min(maxStart, s));
   const stop = () => {
-    preview.pause();
+    pauseIfPlaying(preview);
     setPreviewing(false);
   };
   const playMinute = async () => {
@@ -159,7 +160,7 @@ export function HighlightMaker({ liveId }: { liveId: string }) {
     const max = Math.max(...out);
     return out.map((v, i) => ({ i, h: v / max, x: (i * per * BUCKET_S) / total, w: (per * BUCKET_S) / total }));
   }, [moments, total]);
-  useEffect(() => () => preview.pause(), [preview]);
+  useEffect(() => () => pauseIfPlaying(preview), [preview]);
   // Old preview files out of the cache when the screen closes.
   useEffect(
     () => () => {

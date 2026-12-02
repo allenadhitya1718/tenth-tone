@@ -18,6 +18,7 @@ import { isImageUrl } from '@/features/discover/nav';
 import { useCoverEditing } from '@/features/highlights/CoverEditor';
 import { type CoverFit, CoverFitPicker, HighlightCover } from '@/features/highlights/HighlightCover';
 import { formatClock } from '@/features/stories/SoundPicker';
+import { pauseIfPlaying, voiceSessionActive } from '@/lib/audioSession';
 import { reportError } from '@/lib/errorReport';
 import { useLeaveGuard } from '@/lib/useLeaveGuard';
 import { useAuth } from '@/providers/AuthProvider';
@@ -91,6 +92,7 @@ export function VoiceClipMaker() {
           },
         ]),
       onError: () => showAlert(t('voice.errorTitle'), t('voice.recordFailed')),
+      onBusy: () => showToast(t('call.audioBusy'), 'mic-off-outline'),
     },
     VOICE_CLIP_PRESET,
   );
@@ -105,10 +107,14 @@ export function VoiceClipMaker() {
   // Listening back to the recording.
   const player = useAudioPlayer(clip ? { uri: clip.media.uri } : null);
   const status = useAudioPlayerStatus(player);
-  useEffect(() => () => player.pause(), [player]);
+  useEffect(() => () => pauseIfPlaying(player), [player]);
   const togglePlay = () => {
     if (status.playing) {
       player.pause();
+      return;
+    }
+    if (voiceSessionActive()) {
+      showToast(t('call.audioBusy'), 'mic-off-outline');
       return;
     }
     if (status.duration > 0 && status.currentTime >= status.duration - 0.25) void player.seekTo(0);
@@ -122,7 +128,7 @@ export function VoiceClipMaker() {
         text: t('voice.again'),
         style: 'destructive',
         onPress: () => {
-          player.pause();
+          pauseIfPlaying(player);
           setClip(null);
         },
       },
@@ -131,7 +137,7 @@ export function VoiceClipMaker() {
   async function post() {
     if (!clip || busy) return;
     setBusy(true);
-    player.pause();
+    pauseIfPlaying(player);
     setProgress(0);
     try {
       const posted = await postVoiceClip({ audio: clip.media, durationMs: clip.ms, title, cover: ce.cover, coverFit }, setProgress);
@@ -159,7 +165,7 @@ export function VoiceClipMaker() {
 
   // Back, the arrow or a swipe asks first while there is something to lose.
   useLeaveGuard(!!(clip || rec.recording || ce.cover || title.trim()) && !busy && !postedId, t('voice.leaveTitle'), t('voice.leaveBody'), t('voice.discard'), () =>
-    player.pause(),
+    pauseIfPlaying(player),
   );
 
   const shownCover = ce.shownUri;

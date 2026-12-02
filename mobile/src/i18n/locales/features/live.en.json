@@ -240,7 +240,9 @@
       "same_uid_login": "This live is open on another device with your account.",
       "not_connected": "You can only invite people you follow or who follow you.",
       "cannot_see_live": "This person can't open your LIVE (friends only).",
-      "invite_limit": "Too many invites. Wait a few minutes."
+      "invite_limit": "Too many invites. Wait a few minutes.",
+      "agora_busy": "You're on a call. The live audio starts when the call ends.",
+      "mic_failed": "Your microphone stopped. Turn the mic off and on, or leave and join again."
     },
     "wallet": {
       "title": "Wallet",

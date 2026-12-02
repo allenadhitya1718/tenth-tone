@@ -20,6 +20,7 @@ import { showAlert } from '@/components/Dialog';
 import { showToast } from '@/components/Toast';
 import { go, isImageUrl, userPath } from '@/features/discover/nav';
 import { formatClock } from '@/features/stories/SoundPicker';
+import { pauseIfPlaying, voiceSessionActive } from '@/lib/audioSession';
 import { useAuth } from '@/providers/AuthProvider';
 
 import { clipByKey, coverArtSize, coverFitOf, HighlightCover, highlightCoverUri } from './HighlightCover';
@@ -225,14 +226,15 @@ function Sound({ item, active, muted }: { item: LiveHighlight; active: boolean; 
     player.muted = muted;
   }, [player, muted]);
   useEffect(() => {
-    if (active) {
+    // Silent during a call, live stage or walkie-talkie (lib/audioSession).
+    if (active && !voiceSessionActive()) {
       player.play();
       if (!counted.current) {
         counted.current = true;
         countHighlightPlay(item.id);
       }
     } else {
-      player.pause();
+      pauseIfPlaying(player);
     }
   }, [player, active, item.id]);
   // Off screen: back to the start for the next visit.

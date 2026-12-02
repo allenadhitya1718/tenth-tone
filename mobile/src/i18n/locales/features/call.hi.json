@@ -54,6 +54,7 @@
     },
     "endReason": {
       "declined": "कॉल अस्वीकार की गई",
+      "busy": "दूसरी कॉल पर हैं",
       "declined_by_me": "आपने कॉल अस्वीकार की",
       "no_answer": "कोई जवाब नहीं",
       "missed": "मिस्ड कॉल",
@@ -139,6 +140,7 @@
     "outBluetooth": "ब्लूटूथ",
     "outHeadset": "हेडफ़ोन",
     "outSpeaker": "स्पीकर",
-    "outPhone": "फ़ोन"
+    "outPhone": "फ़ोन",
+    "audioBusy": "कॉल, लाइव या वॉकी-टॉकी के दौरान उपलब्ध नहीं"
   }
 }

@@ -11,6 +11,7 @@ import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { LocalMedia } from '@/api/upload';
+import { setPlaybackMode, voiceSessionActive } from '@/lib/audioSession';
 
 // Same limits as the web app's voice notes.
 const MAX_MS = 5 * 60 * 1000; // stops itself after five minutes
@@ -31,6 +32,8 @@ export type RecorderEvents = {
   onPermissionDenied: () => void;
   onPermissionAsked: () => void;
   onError: () => void;
+  /** A call, live room or walkie-talkie has the microphone (lib/audioSession). */
+  onBusy?: () => void;
 };
 
 // Hold-to-record. begin() on press, finish() on release, cancel() when the
@@ -59,7 +62,7 @@ export function useVoiceRecorder(events: RecorderEvents, preset: RecordingOption
     } catch {}
     setRecording(false);
     // Hand the session back for playback through the speaker.
-    void setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
+    void setPlaybackMode();
     phase.current = 'idle';
     const uri = recorder.uri;
     if (cancelled.current) return;
@@ -75,6 +78,13 @@ export function useVoiceRecorder(events: RecorderEvents, preset: RecordingOption
     phase.current = 'starting';
     released.current = false;
     cancelled.current = false;
+    // Recording now would take the session away from the call or live stage
+    // and leave its microphone silent afterwards.
+    if (voiceSessionActive()) {
+      phase.current = 'idle';
+      (ev.current.onBusy ?? ev.current.onError)();
+      return;
+    }
     try {
       let perm = await getRecordingPermissionsAsync();
       if (!perm.granted) {
@@ -95,7 +105,7 @@ export function useVoiceRecorder(events: RecorderEvents, preset: RecordingOption
       await recorder.prepareToRecordAsync();
       if (released.current || cancelled.current) {
         phase.current = 'idle';
-        void setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
+        void setPlaybackMode();
         if (released.current && !cancelled.current) ev.current.onTooShort();
         return;
       }
@@ -138,7 +148,7 @@ export function useVoiceRecorder(events: RecorderEvents, preset: RecordingOption
         try {
           void recorder.stop().catch(() => {});
         } catch {}
-        void setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
+        void setPlaybackMode();
       }
     },
     [recorder],

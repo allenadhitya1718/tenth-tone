@@ -28,6 +28,7 @@ import { showAlert } from '@/components/Dialog';
 import { showToast } from '@/components/Toast';
 import { AppText, Button, TopBar } from '@/components/ui';
 import { SuggestedHashtags } from '@/features/publish/PublishScreen';
+import { pauseIfPlaying, voiceSessionActive } from '@/lib/audioSession';
 import { launchCameraFor, takeRecoveredCamera } from '@/lib/pendingCamera';
 import { useAuth } from '@/providers/AuthProvider';
 import { useTheme } from '@/providers/ThemeProvider';
@@ -183,7 +184,7 @@ export function StoryComposer() {
   const audioStatus = useAudioPlayerStatus(audio);
   const [previewing, setPreviewing] = useState(false);
   useEffect(() => {
-    audio.pause();
+    pauseIfPlaying(audio);
     if (sound?.audio_url) audio.replace({ uri: sound.audio_url });
   }, [audio, sound?.audio_url]);
   const chooseSound = (s: Sound | null) => {
@@ -192,9 +193,10 @@ export function StoryComposer() {
     setStartS(0);
   };
   useEffect(() => {
-    if (previewing && audioStatus.isLoaded) {
+    // No preview during a call, live stage or walkie-talkie (lib/audioSession).
+    if (previewing && audioStatus.isLoaded && !voiceSessionActive()) {
       void audio.seekTo(startS).then(() => audio.play()).catch(() => {});
-    } else audio.pause();
+    } else pauseIfPlaying(audio);
   }, [audio, previewing, audioStatus.isLoaded, startS]);
   // Leaving the screen stops the preview.
   useFocusEffect(

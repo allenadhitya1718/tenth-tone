@@ -103,6 +103,7 @@ export const Composer = memo(function Composer({
           { text: t('chat.openSettings'), onPress: () => void Linking.openSettings() },
         ]),
       onError: () => flash(t('chat.recordFailed')),
+      onBusy: () => flash(t('call.audioBusy')),
     }),
     [onSendVoice, flash, t],
   );

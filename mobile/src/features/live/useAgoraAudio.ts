@@ -12,6 +12,8 @@ import {
   ConnectionStateType,
   createAgoraRtcEngine,
   ErrorCodeType,
+  LocalAudioStreamReason,
+  LocalAudioStreamState,
   RemoteAudioStateReason,
   type IRtcEngine,
   type IRtcEngineEventHandler,
@@ -20,8 +22,10 @@ import {
 import { fetchAgoraToken, type AgoraRole } from '@/api/agora';
 import { ApiError } from '@/api/client';
 import type { ErrorMsg } from '@/components/ui';
-import { claimAgora } from '@/api/walkie';
+import { agoraBusy, claimAgora } from '@/api/walkie';
 import { startAudioForeground } from '@/lib/audioForeground';
+import { restartMic } from '@/lib/audioSession';
+import { reportError } from '@/lib/errorReport';
 
 import { AGORA_APP_ID } from './config';
 import { liveError } from './errors';
@@ -72,6 +76,11 @@ type Options = {
 // Volume is 0-255. Below this is breathing and room noise.
 const SPEAKING_VOLUME = 18;
 
+// The microphone failing on its own (iOS took the audio session away) is
+// restarted this many times per room, a little apart, then reported.
+const MIC_RESTARTS = 3;
+const MIC_RESTART_GAP_MS = 1500;
+
 async function micAllowed(): Promise<boolean> {
   try {
     const now = await getRecordingPermissionsAsync();
@@ -93,6 +102,11 @@ export function useAgoraAudio({ channel, uid, role, enabled, speaking, onLeave, 
   // Agora uids of speakers who muted their own mic, so every listener sees
   // the muted badge, not only the person who muted (client, 3 Dec 2026).
   const [remoteMuted, setRemoteMuted] = useState<number[]>([]);
+  // Waiting for a call to stop holding the engine, and bumped to try
+  // joining again once it has (kept apart from the error, which can be
+  // dismissed while still waiting).
+  const [engineWait, setEngineWait] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   const engineRef = useRef<IRtcEngine | null>(null);
   const joinedRole = useRef<AgoraRole | null>(null);
@@ -113,6 +127,21 @@ export function useAgoraAudio({ channel, uid, role, enabled, speaking, onLeave, 
     const recordLive = recordLiveId ?? null;
     const seqRef = switchSeq;
     let engine: IRtcEngine;
+    // A call (or another room) already has the one shared engine. Setting it
+    // up again here would take it over: the call's microphone goes silent
+    // while its screen still says connected, and leaving the room would
+    // release the engine under the call. Wait for it instead (see below).
+    if (agoraBusy()) {
+      void Promise.resolve().then(() => {
+        if (cancelled) return;
+        setStatus('error');
+        setError({ key: 'live.errors.agora_busy' });
+        setEngineWait(true);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
     // Stops a running walkie-talkie first: the engine is one shared object.
     const releaseClaim = claimAgora('live') ?? (() => {});
     try {
@@ -202,6 +231,8 @@ export function useAgoraAudio({ channel, uid, role, enabled, speaking, onLeave, 
     // Ejected because the same account joined elsewhere: the Failed state
     // that follows must not overwrite that explanation.
     let kicked = false;
+    let micRestarts = 0;
+    let lastMicRestart = 0;
     const markMuted = (remoteUid: number, isMuted: boolean) =>
       setRemoteMuted((list) => {
         const has = list.includes(remoteUid);
@@ -260,6 +291,28 @@ export function useAgoraAudio({ channel, uid, role, enabled, speaking, onLeave, 
             .map((s) => s.uid as number);
         }
         publishSpeaking();
+      },
+      // The microphone stopped by itself (iOS took the audio session away,
+      // e.g. other audio in the app, or a route change). Without this the
+      // speaker's mic stays dead while the button still says unmuted.
+      onLocalAudioStateChanged: (_c, state, reason) => {
+        if (cancelled || joinedRole.current !== 'host' || state !== LocalAudioStreamState.LocalAudioStreamStateFailed) return;
+        void reportError('handled', new Error(`live mic failed: reason ${reason}`), true, 'live');
+        if (reason === LocalAudioStreamReason.LocalAudioStreamReasonDeviceNoPermission) {
+          setError({ key: 'live.errors.mic_denied' });
+          return;
+        }
+        const now = Date.now();
+        if (micRestarts >= MIC_RESTARTS || now - lastMicRestart < MIC_RESTART_GAP_MS) {
+          if (micRestarts >= MIC_RESTARTS) setError({ key: 'live.errors.mic_failed' });
+          return;
+        }
+        micRestarts++;
+        lastMicRestart = now;
+        // Not from inside the engine's own callback.
+        setTimeout(() => {
+          if (!cancelled && engineRef.current === engine) restartMic(engine);
+        }, 0);
       },
       onTokenPrivilegeWillExpire: () => {
         if (joinedRole.current) renew(joinedRole.current);
@@ -341,7 +394,20 @@ export function useAgoraAudio({ channel, uid, role, enabled, speaking, onLeave, 
       setMutedState(false);
       setStatus('idle');
     };
-  }, [channel, uid, enabled, speaking, recordLiveId]);
+  }, [channel, uid, enabled, speaking, recordLiveId, attempt]);
+
+  // Joined while a call held the engine: try again once it is free, so the
+  // room's audio starts by itself when the call ends.
+  useEffect(() => {
+    if (!engineWait) return;
+    const timer = setInterval(() => {
+      if (agoraBusy()) return;
+      setEngineWait(false);
+      setError((e) => (e?.key === 'live.errors.agora_busy' ? null : e));
+      setAttempt((n) => n + 1);
+    }, 2000);
+    return () => clearInterval(timer);
+  }, [engineWait]);
 
   // ---------- role switching (guests, client note 6) ----------
   useEffect(() => {
@@ -400,6 +466,9 @@ export function useAgoraAudio({ channel, uid, role, enabled, speaking, onLeave, 
   const setMuted = useCallback((next: boolean) => {
     const engine = engineRef.current;
     if (!engine || joinedRole.current !== 'host') return;
+    // Unmuting also reopens the capture device, so turning the mic off and
+    // on is a way back when iOS stopped it without telling the engine.
+    if (!next) restartMic(engine);
     engine.muteLocalAudioStream(next);
     setMutedState(next);
   }, []);

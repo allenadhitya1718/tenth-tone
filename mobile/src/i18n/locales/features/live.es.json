@@ -244,7 +244,9 @@
       "same_uid_login": "Este directo está abierto en otro dispositivo con tu cuenta.",
       "not_connected": "Solo puedes invitar a quien sigues o te sigue.",
       "cannot_see_live": "Esta persona no puede abrir tu LIVE (solo amigos).",
-      "invite_limit": "Demasiadas invitaciones. Espera unos minutos."
+      "invite_limit": "Demasiadas invitaciones. Espera unos minutos.",
+      "agora_busy": "Estás en una llamada. El audio del directo empezará cuando termine.",
+      "mic_failed": "Tu micrófono se detuvo. Apágalo y vuelve a encenderlo, o sal y vuelve a entrar."
     },
     "wallet": {
       "title": "Billetera",

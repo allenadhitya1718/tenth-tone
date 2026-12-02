@@ -54,6 +54,7 @@
     },
     "endReason": {
       "declined": "Panggilan ditolak",
+      "busy": "Sedang dalam panggilan lain",
       "declined_by_me": "Kamu menolak panggilan",
       "no_answer": "Tidak dijawab",
       "missed": "Panggilan tak terjawab",
@@ -139,6 +140,7 @@
     "outBluetooth": "Bluetooth",
     "outHeadset": "Headphone",
     "outSpeaker": "Speaker",
-    "outPhone": "Ponsel"
+    "outPhone": "Ponsel",
+    "audioBusy": "Tidak tersedia saat panggilan, live, atau walkie-talkie"
   }
 }

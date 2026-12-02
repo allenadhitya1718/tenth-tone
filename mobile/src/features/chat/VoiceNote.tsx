@@ -1,8 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
-import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
+import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { memo, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { showToast } from '@/components/Toast';
+import { pauseIfPlaying, setPlaybackMode, voiceSessionActive } from '@/lib/audioSession';
 
 import { formatDuration } from './format';
 
@@ -40,19 +43,21 @@ function ActiveVoiceNote({ uri, tone }: { uri: string; tone: Tone }) {
   const status = useAudioPlayerStatus(player);
 
   // Stable, so the module-level "now playing" slot can be compared to it.
-  const pause = useCallback(() => {
-    try {
-      player.pause();
-    } catch {}
-  }, [player]);
+  const pause = useCallback(() => pauseIfPlaying(player), [player]);
 
   const start = useCallback(() => {
+    // Playing now would cut the microphone of the running call, live stage
+    // or walkie-talkie (lib/audioSession), so the note waits for it to end.
+    if (voiceSessionActive()) {
+      showToast(t('call.audioBusy'), 'mic-off-outline');
+      return;
+    }
     if (stopCurrent && stopCurrent !== pause) stopCurrent();
     stopCurrent = pause;
     // Recording leaves iOS routing to the earpiece; playback goes to the speaker.
-    void setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false }).catch(() => {});
+    void setPlaybackMode();
     player.play();
-  }, [player, pause]);
+  }, [player, pause, t]);
 
   // Mounted by the first tap, so it starts playing straight away. Both
   // callbacks are stable for the life of the player, so this runs once.

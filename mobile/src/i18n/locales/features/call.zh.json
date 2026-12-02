@@ -54,6 +54,7 @@
     },
     "endReason": {
       "declined": "对方已拒绝",
+      "busy": "对方正在通话中",
       "declined_by_me": "你已拒绝通话",
       "no_answer": "无人接听",
       "missed": "未接来电",
@@ -139,6 +140,7 @@
     "outBluetooth": "蓝牙",
     "outHeadset": "耳机",
     "outSpeaker": "扬声器",
-    "outPhone": "听筒"
+    "outPhone": "听筒",
+    "audioBusy": "通话、直播或对讲期间无法使用"
   }
 }

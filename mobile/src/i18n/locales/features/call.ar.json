@@ -54,6 +54,7 @@
     },
     "endReason": {
       "declined": "تم رفض المكالمة",
+      "busy": "في مكالمة أخرى",
       "declined_by_me": "رفضت المكالمة",
       "no_answer": "لم يتم الرد",
       "missed": "مكالمة فائتة",
@@ -139,6 +140,7 @@
     "outBluetooth": "بلوتوث",
     "outHeadset": "سماعات الرأس",
     "outSpeaker": "مكبر الصوت",
-    "outPhone": "الهاتف"
+    "outPhone": "الهاتف",
+    "audioBusy": "غير متاح أثناء مكالمة أو بث مباشر أو اللاسلكي"
   }
 }

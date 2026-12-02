@@ -54,6 +54,7 @@
     },
     "endReason": {
       "declined": "Arama reddedildi",
+      "busy": "Başka bir görüşmede",
       "declined_by_me": "Aramayı reddettin",
       "no_answer": "Yanıt yok",
       "missed": "Cevapsız arama",
@@ -139,6 +140,7 @@
     "outBluetooth": "Bluetooth",
     "outHeadset": "Kulaklık",
     "outSpeaker": "Hoparlör",
-    "outPhone": "Telefon"
+    "outPhone": "Telefon",
+    "audioBusy": "Arama, canlı yayın veya telsiz sırasında kullanılamaz"
   }
 }

@@ -8,7 +8,9 @@ import { ActivityIndicator, FlatList, I18nManager, Modal, Pressable, StyleSheet,
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fetchSounds, soundKeys, type Sound } from '@/api/sounds';
+import { showToast } from '@/components/Toast';
 import { AppText } from '@/components/ui';
+import { pauseIfPlaying, voiceSessionActive } from '@/lib/audioSession';
 import { useTheme } from '@/providers/ThemeProvider';
 
 export const formatClock = (sec: number) => {
@@ -37,7 +39,7 @@ export function SoundPicker({
   const player = useAudioPlayer(null);
   const status = useAudioPlayerStatus(player);
   const close = useCallback(() => {
-    player.pause();
+    pauseIfPlaying(player);
     setPreviewId(null);
     onClose();
   }, [player, onClose]);
@@ -45,16 +47,21 @@ export function SoundPicker({
   const toggle = useCallback(
     (s: Sound) => {
       if (previewId === s.id) {
-        player.pause();
+        pauseIfPlaying(player);
         setPreviewId(null);
         return;
       }
       if (!s.audio_url) return;
+      // No preview during a call, live stage or walkie-talkie (lib/audioSession).
+      if (voiceSessionActive()) {
+        showToast(t('call.audioBusy'), 'mic-off-outline');
+        return;
+      }
       player.replace({ uri: s.audio_url });
       player.play();
       setPreviewId(s.id);
     },
-    [player, previewId],
+    [player, previewId, t],
   );
 
   const list = useMemo(() => {
@@ -66,7 +73,7 @@ export function SoundPicker({
 
   const choose = useCallback(
     (s: Sound) => {
-      player.pause();
+      pauseIfPlaying(player);
       setPreviewId(null);
       onPick(s);
     },

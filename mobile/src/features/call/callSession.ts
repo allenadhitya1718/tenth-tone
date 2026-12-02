@@ -26,6 +26,8 @@ import {
   ConnectionStateType,
   createAgoraRtcEngine,
   ErrorCodeType,
+  LocalAudioStreamReason,
+  LocalAudioStreamState,
   RemoteAudioStateReason,
   RemoteVideoState,
   UserOfflineReasonType,
@@ -62,6 +64,8 @@ import { type AudioOutput, hasAudioRouteModule, readAudioRoute, setNativeAudioOu
 import type { ErrorMsg } from '@/components/ui';
 import { AGORA_APP_ID, agoraUidFor } from '@/features/live/config';
 import { startAudioForeground, stopAudioForeground } from '@/lib/audioForeground';
+import { restartMic } from '@/lib/audioSession';
+import { reportError } from '@/lib/errorReport';
 
 import { otherAgoraSessionActive } from './agoraGuard';
 import { dismissIncomingCall, markCallOver } from './callNotification';
@@ -98,6 +102,7 @@ export type CallPhase =
 
 export type EndReason =
   | 'declined' // the other person declined
+  | 'busy' // the other person was already in a call (their phone declined it)
   | 'declined_by_me'
   | 'no_answer' // I called, nobody answered
   | 'missed' // I was called and did not answer
@@ -565,7 +570,7 @@ export async function openCall(callId: Uuid): Promise<void> {
 
     if (TERMINAL.has(root.status) || TERMINAL.has(row.status)) {
       const status = TERMINAL.has(row.status) ? row.status : root.status;
-      finish(reasonFor(status, isCaller, false));
+      finish(reasonFor(status, isCaller, false, TERMINAL.has(row.status) ? row : root));
       return;
     }
 
@@ -748,6 +753,9 @@ export function dismissEnded() {
 export function toggleMute() {
   const next = !state.muted;
   try {
+    // Unmuting also reopens the capture device, so turning the mic off and
+    // on is a way back when iOS stopped it without telling the engine.
+    if (!next && engine) restartMic(engine);
     engine?.muteLocalAudioStream(next);
   } catch {}
   set({ muted: next });
@@ -906,8 +914,15 @@ export async function invitePerson(userId: Uuid, inCall: number): Promise<Invite
 
 // ---------- Rows ----------
 
-function reasonFor(status: CallStatus, isCaller: boolean, wasRingingHere: boolean): EndReason {
-  if (status === 'declined') return isCaller ? 'declined' : 'declined_by_me';
+// A decline this soon after the ring started was the other phone saying
+// "already in a call" (useIncomingCalls declines those at once), not a person.
+// The caller saw "Call declined" for it (client, 3 Dec 2026).
+const BUSY_WITHIN_MS = 3_000;
+const wasBusy = (r?: Pick<Call, 'created_at' | 'ended_at'> | null) =>
+  !!r?.ended_at && Date.parse(r.ended_at) - Date.parse(r.created_at) < BUSY_WITHIN_MS;
+
+function reasonFor(status: CallStatus, isCaller: boolean, wasRingingHere: boolean, r?: Call | null): EndReason {
+  if (status === 'declined') return isCaller ? (wasBusy(r) ? 'busy' : 'declined') : 'declined_by_me';
   if (status === 'missed') return isCaller ? 'no_answer' : 'missed';
   // 'ended' while my phone was still ringing: the caller gave up.
   if (wasRingingHere) return 'cancelled';
@@ -932,7 +947,7 @@ function onRow(r: Call, g: number) {
   if (TERMINAL.has(r.status)) {
     // My invite row ending does not end the root for anyone else, but it does
     // end it for me; the root ending ends it for everyone.
-    finish(reasonFor(r.status, state.isCaller, state.phase === 'incoming'));
+    finish(reasonFor(r.status, state.isCaller, state.phase === 'incoming', r));
     return;
   }
 
@@ -1015,7 +1030,28 @@ async function joinMedia(g: number) {
       .catch((err) => console.warn('call: token renew:', errorText(err)));
   };
 
+  // The microphone failing on its own (iOS took the audio session away) is
+  // restarted a few times, a little apart, and reported.
+  let micRestarts = 0;
+  let lastMicRestart = 0;
+
   const h: IRtcEngineEventHandler = {
+    onLocalAudioStateChanged: (_c, st, reason) => {
+      if (g !== gen || st !== LocalAudioStreamState.LocalAudioStreamStateFailed) return;
+      void reportError('handled', new Error(`call mic failed: reason ${reason}`), true, 'call');
+      if (reason === LocalAudioStreamReason.LocalAudioStreamReasonDeviceNoPermission) {
+        set({ error: { key: 'call.errors.mic_denied' } });
+        return;
+      }
+      const now = Date.now();
+      if (micRestarts >= MIC_RESTARTS || now - lastMicRestart < MIC_RESTART_GAP_MS) return;
+      micRestarts++;
+      lastMicRestart = now;
+      // Not from inside the engine's own callback.
+      setTimeout(() => {
+        if (g === gen && engine === e) restartMic(e);
+      }, 0);
+    },
     onJoinChannelSuccess: () => {
       if (g !== gen) return;
       set({ media: 'joined' });
@@ -1216,6 +1252,10 @@ async function joinMedia(g: number) {
 
 // Agora volume runs 0-255; below this is breathing and room noise.
 const SPEAKING_VOLUME = 28;
+
+// How often a microphone that failed by itself is restarted per call.
+const MIC_RESTARTS = 3;
+const MIC_RESTART_GAP_MS = 1500;
 
 function setRemoteMuted(remoteUid: number, muted: boolean) {
   const r = state.remotes[remoteUid];

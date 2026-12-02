@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
+import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
@@ -44,6 +44,7 @@ import {
 import { fetchProfile, profileKeys } from '@/api/profiles';
 import { showAlert } from '@/components/Dialog';
 import { showToast } from '@/components/Toast';
+import { pauseIfPlaying, setPlaybackMode, voiceSessionActive } from '@/lib/audioSession';
 import { timeAgo } from '@/lib/timeAgo';
 import { useAuth } from '@/providers/AuthProvider';
 
@@ -203,10 +204,10 @@ export function StoryViewer({ userId }: { userId: string }) {
   const audioStatus = useAudioPlayerStatus(audio);
   const seekedFor = useRef<string | null>(null);
   useEffect(() => {
-    void setAudioModeAsync({ playsInSilentMode: true }).catch(() => {});
+    void setPlaybackMode();
   }, []);
   useEffect(() => {
-    audio.pause();
+    pauseIfPlaying(audio);
     seekedFor.current = null;
     if (hasSound && story?.sound_audio_url) audio.replace({ uri: story.sound_audio_url });
   }, [audio, hasSound, story?.id, story?.sound_audio_url]);
@@ -216,8 +217,9 @@ export function StoryViewer({ userId }: { userId: string }) {
     void audio.seekTo((story.sound_start_ms || 0) / 1000).catch(() => {});
   }, [audio, hasSound, story, audioStatus.isLoaded]);
   useEffect(() => {
-    if (hasSound && ready && !paused && audioStatus.isLoaded) audio.play();
-    else audio.pause();
+    // No song during a call, live stage or walkie-talkie (lib/audioSession).
+    if (hasSound && ready && !paused && audioStatus.isLoaded && !voiceSessionActive()) audio.play();
+    else pauseIfPlaying(audio);
   }, [audio, hasSound, ready, paused, audioStatus.isLoaded]);
 
   // ---------- seen ----------

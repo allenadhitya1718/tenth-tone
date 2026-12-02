@@ -54,6 +54,7 @@
     },
     "endReason": {
       "declined": "کال مسترد کر دی گئی",
+      "busy": "دوسری کال پر ہیں",
       "declined_by_me": "آپ نے کال مسترد کر دی",
       "no_answer": "کوئی جواب نہیں",
       "missed": "مس کال",
@@ -139,6 +140,7 @@
     "outBluetooth": "بلوٹوتھ",
     "outHeadset": "ہیڈ فون",
     "outSpeaker": "اسپیکر",
-    "outPhone": "فون"
+    "outPhone": "فون",
+    "audioBusy": "کال، لائیو یا واکی ٹاکی کے دوران دستیاب نہیں"
   }
 }

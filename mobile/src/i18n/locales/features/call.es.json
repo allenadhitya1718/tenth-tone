@@ -54,6 +54,7 @@
     },
     "endReason": {
       "declined": "Llamada rechazada",
+      "busy": "En otra llamada",
       "declined_by_me": "Rechazaste la llamada",
       "no_answer": "Sin respuesta",
       "missed": "Llamada perdida",
@@ -139,6 +140,7 @@
     "outBluetooth": "Bluetooth",
     "outHeadset": "Auriculares",
     "outSpeaker": "Altavoz",
-    "outPhone": "Teléfono"
+    "outPhone": "Teléfono",
+    "audioBusy": "No disponible durante una llamada, un directo o el walkie-talkie"
   }
 }

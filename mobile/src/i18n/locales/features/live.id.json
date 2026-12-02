@@ -236,7 +236,9 @@
       "same_uid_login": "LIVE ini sedang dibuka di perangkat lain dengan akunmu.",
       "not_connected": "Kamu hanya bisa mengundang orang yang kamu ikuti atau yang mengikutimu.",
       "cannot_see_live": "Orang ini tidak bisa membuka LIVE kamu (khusus teman).",
-      "invite_limit": "Terlalu banyak undangan. Tunggu beberapa menit."
+      "invite_limit": "Terlalu banyak undangan. Tunggu beberapa menit.",
+      "agora_busy": "Kamu sedang dalam panggilan. Audio live dimulai saat panggilan selesai.",
+      "mic_failed": "Mikrofonmu berhenti. Matikan lalu nyalakan lagi, atau keluar dan gabung lagi."
     },
     "wallet": {
       "title": "Dompet",
