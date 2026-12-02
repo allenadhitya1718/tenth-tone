@@ -242,7 +242,11 @@ function ProfileHeader({
   const { colors } = useTheme();
 
   const share = () => {
-    if (profile?.handle) void Share.share({ message: profileLink(profile.handle) });
+    // Who it is, not only a bare link (client, 3 Dec 2026).
+    if (!profile?.handle) return;
+    const handle = atHandle(profile.handle);
+    const who = profile.name ? t('profile.shareText', { name: profile.name, handle }) : handle;
+    void Share.share({ message: `${who}\n${profileLink(profile.handle)}` });
   };
   // Report and block live behind a "more" button on other people's profiles.
   const [menuOpen, setMenuOpen] = useState(false);
@@ -275,7 +279,7 @@ function ProfileHeader({
         </Text>
         <View style={styles.topRight}>
           <Pressable onPress={share} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('profile.share')}>
-            <Ionicons name="share-social-outline" size={24} color={colors.text} />
+            <Ionicons name="arrow-redo-outline" size={24} color={colors.text} style={I18nManager.isRTL ? { transform: [{ scaleX: -1 }] } : undefined} />
           </Pressable>
           {!isMe && profile ? (
             <Pressable onPress={() => setMenuOpen(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('ugc.moreOptions')}>

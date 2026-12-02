@@ -255,7 +255,8 @@
     "empty_drafts_me": "Les clips enregistrés en brouillon apparaissent ici avant leur publication.",
     "tab_highlights": "Extraits",
     "empty_highlights": "Pas encore d'extraits",
-    "empty_highlights_me": "Lancez un live, puis gardez vos 2 meilleures minutes en extrait."
+    "empty_highlights_me": "Lancez un live, puis gardez vos 2 meilleures minutes en extrait.",
+    "shareText": "{{name}} ({{handle}}) sur FLYP"
   },
   "camera": {
     "permTitle": "Autoriser la caméra et le micro",

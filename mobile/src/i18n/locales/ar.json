@@ -270,7 +270,8 @@
     "soundUses_other": "استُخدم {{count}} مرة",
     "tab_highlights": "المقاطع المميزة",
     "empty_highlights": "لا توجد مقاطع مميزة بعد",
-    "empty_highlights_me": "ابدأ بثًا مباشرًا، ثم اقتطع أفضل دقيقتين منه كمقطع مميز."
+    "empty_highlights_me": "ابدأ بثًا مباشرًا، ثم اقتطع أفضل دقيقتين منه كمقطع مميز.",
+    "shareText": "{{name}} ({{handle}}) على FLYP"
   },
   "camera": {
     "permTitle": "اسمح بالوصول إلى الكاميرا والميكروفون",
