@@ -35,6 +35,7 @@ import {
 } from '@/api/chat';
 import { ApiError } from '@/api/client';
 import { type Gif, gifStoredUrl } from '@/api/gifs';
+import type { PollMeta } from '@/api/polls';
 import type { LocalMedia } from '@/api/upload';
 import { showAlert } from '@/components/Dialog';
 import { showToast as showAppToast } from '@/components/Toast';
@@ -45,6 +46,14 @@ import { useAuth } from '@/providers/AuthProvider';
 import { useTheme } from '@/providers/ThemeProvider';
 
 import { AttachSheet, type AttachKind } from './AttachSheet';
+import {
+  contactMeta,
+  contactsAvailable,
+  documentsAvailable,
+  pickContact,
+  pickDocument,
+  PickerError,
+} from './attachPickers';
 import { Avatar } from './Avatar';
 import { ChatBackground } from './ChatBackground';
 import { ChatThemeContext, themeChips } from './chatThemeContext';
@@ -56,6 +65,8 @@ import { themeFor } from './themes';
 import { DaySeparator, MessageBubble } from './MessageBubble';
 import { MessageInfoSheet } from './MessageInfoSheet';
 import { MessageMenu } from './MessageMenu';
+import { PollComposer } from './PollComposer';
+import { useChatExtrasSupport, usePollLive } from './useChatExtras';
 import { useGroupLive } from './useGroupLive';
 import { type ThreadMessage, useThread } from './useThread';
 import { useWalkie } from './walkie/useWalkie';
@@ -252,8 +263,24 @@ export function ChatThread({ chatId }: { chatId: string }) {
   const onSendGif = useCallback((gif: Gif) => void sendGif(gif), [sendGif]);
 
   // ---------- The "+" sheet: camera, photos, video, location ----------
+  // (0178) and document, contact, poll: offered once the server has 0178,
+  // and the two pickers only in a build that has their native modules.
   const [attachOpen, setAttachOpen] = useState(false);
   const [placeOpen, setPlaceOpen] = useState(false);
+  const [pollOpen, setPollOpen] = useState(false);
+  const extras = useChatExtrasSupport();
+  usePollLive(chatId, extras);
+  const hiddenAttach = useMemo(() => {
+    const h = new Set<AttachKind>();
+    if (!extras) {
+      h.add('poll');
+      h.add('contact');
+      h.add('document');
+    }
+    if (!contactsAvailable()) h.add('contact');
+    if (!documentsAvailable()) h.add('document');
+    return h;
+  }, [extras]);
   const openAttach = useCallback(() => {
     setEmojiOpen(false);
     setAttachOpen(true);
@@ -277,10 +304,76 @@ export function ChatThread({ chatId }: { chatId: string }) {
     [sendMedia, t],
   );
 
+  // A poll, contact card or document send. The server's own refusals of
+  // their content (0178 guard_message_meta) get a sentence of their own.
+  const sendExtra = useCallback(
+    async (input: { text: string; type: 'poll' | 'contact' | 'file'; meta: Record<string, unknown>; media?: LocalMedia }) => {
+      const reply = replyTo;
+      setReplyTo(null);
+      try {
+        await send({ ...input, replyTo: reply });
+      } catch (e) {
+        const msg = String((e as Error)?.message ?? '');
+        if (/file_too_large|exceeded the maximum allowed size|Payload too large/i.test(msg)) {
+          showAlert(t('attach.docs.tooBig'));
+          return;
+        }
+        if (/file_type_not_allowed/.test(msg)) {
+          showAlert(t('attach.docs.badType'));
+          return;
+        }
+        if (/messages_type_check|poll_|contact_|file_invalid/.test(msg)) {
+          showAlert(t('chat.sendFailed'), t('attach.notReady'));
+          return;
+        }
+        failSend(e);
+      }
+    },
+    [send, replyTo, failSend, t],
+  );
+
+  const sendPoll = useCallback(
+    (poll: PollMeta) => void sendExtra({ text: poll.question, type: 'poll', meta: poll }),
+    [sendExtra],
+  );
+
+  const pickerFailed = useCallback(
+    (e: unknown) => {
+      const code = e instanceof PickerError ? e.code : null;
+      if (code === 'contacts_denied') showAlert(t('attach.contacts.denied'));
+      else if (code === 'contact_empty') showAlert(t('attach.contacts.empty'));
+      else if (code === 'file_too_large') showAlert(t('attach.docs.tooBig'));
+      else if (code === 'file_type') showAlert(t('attach.docs.badType'));
+      else showToast(t('chat.pickFailed'));
+    },
+    [showToast, t],
+  );
+
   const onAttach = useCallback(
     async (kind: AttachKind) => {
       if (kind === 'location') {
         setPlaceOpen(true);
+        return;
+      }
+      if (kind === 'poll') {
+        setPollOpen(true);
+        return;
+      }
+      if (kind === 'contact' || kind === 'document') {
+        // Let the sheet finish closing: iOS will not present the system
+        // picker over a modal that is still going away.
+        await new Promise((r) => setTimeout(r, Platform.OS === 'ios' ? 450 : 0));
+        try {
+          if (kind === 'contact') {
+            const c = await pickContact();
+            if (c) await sendExtra({ text: c.name, type: 'contact', meta: contactMeta(c) });
+          } else {
+            const d = await pickDocument();
+            if (d) await sendExtra({ text: d.meta.name, type: 'file', meta: d.meta, media: d.media });
+          }
+        } catch (e) {
+          pickerFailed(e);
+        }
         return;
       }
       try {
@@ -305,7 +398,7 @@ export function ChatThread({ chatId }: { chatId: string }) {
         showToast(t('chat.pickFailed'));
       }
     },
-    [sendAsset, showToast, t, chatId],
+    [sendAsset, showToast, t, chatId, sendExtra, pickerFailed],
   );
 
   // Android killed the app while the camera was open: the photo taken then
@@ -446,9 +539,10 @@ export function ChatThread({ chatId }: { chatId: string }) {
           onOpenImage={setViewing}
           onQuotePress={scrollToMessage}
           onReply={isRequest ? undefined : swipeReply}
+          isGroup={isGroup}
         />
       ),
-    [me, openMenu, scrollToMessage, isRequest, swipeReply],
+    [me, openMenu, scrollToMessage, isRequest, swipeReply, isGroup],
   );
 
   const replyName = replyTo
@@ -649,7 +743,13 @@ export function ChatThread({ chatId }: { chatId: string }) {
         onClose={() => setInfoFor(null)}
       />
       <ImageViewer uri={viewing} onClose={() => setViewing(null)} />
-      <AttachSheet open={attachOpen} onClose={() => setAttachOpen(false)} onPick={(k) => void onAttach(k)} />
+      <AttachSheet
+        open={attachOpen}
+        onClose={() => setAttachOpen(false)}
+        onPick={(k) => void onAttach(k)}
+        hidden={hiddenAttach}
+      />
+      <PollComposer open={pollOpen} onClose={() => setPollOpen(false)} onSend={sendPoll} />
       <PlacePicker precise open={placeOpen} onClose={() => setPlaceOpen(false)} onPick={(p) => void sendLocation(p)} />
     </SafeAreaView>
     </ChatThemeContext.Provider>

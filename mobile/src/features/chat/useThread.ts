@@ -11,6 +11,7 @@ import {
   markChatDelivered,
   markChatRead,
   type Message,
+  type MessageMeta,
   type MessageRow,
   type MessageType,
   type Receipt,
@@ -157,6 +158,7 @@ export function useThread(chatId: string, me: string | undefined, info: ChatInfo
           reply_to: parent ? toReplyTarget(parent) : null,
           reactions: [],
           from: author ? { id: author.id, name: author.name, avatar_url: author.avatar_url } : null,
+          meta: row.meta ?? null,
         };
         return [...list, msg];
       });
@@ -215,6 +217,8 @@ export function useThread(chatId: string, me: string | undefined, info: ChatInfo
       media?: LocalMedia | null;
       attachmentUrl?: string | null;
       replyTo?: Message | null;
+      // 0178: a poll, contact card or document's structured part.
+      meta?: MessageMeta | null;
     }) => {
       if (!me) return false;
       const type = input.type ?? 'text';
@@ -232,6 +236,7 @@ export function useThread(chatId: string, me: string | undefined, info: ChatInfo
         reply_to: input.replyTo ? toReplyTarget(input.replyTo) : null,
         reactions: [],
         from: null,
+        meta: input.meta ?? null,
       };
       qc.setQueryData<ThreadMessage[]>(key, (list = []) => [...list, optimistic]);
       try {
@@ -242,6 +247,7 @@ export function useThread(chatId: string, me: string | undefined, info: ChatInfo
           media: input.media ?? null,
           attachmentUrl: input.attachmentUrl ?? null,
           replyToId: input.replyTo?.id ?? null,
+          meta: input.meta ?? null,
         });
         qc.setQueryData<ThreadMessage[]>(key, (list = []) => {
           const i = list.findIndex((m) => m.localId === localId);
@@ -251,7 +257,7 @@ export function useThread(chatId: string, me: string | undefined, info: ChatInfo
           const next = list.slice();
           // The local file stays as the source for this session: swapping to
           // the signed URL would reload an image that is already on screen.
-          next[i] = { ...next[i], id: row.id, created_at: row.created_at, pending: false };
+          next[i] = { ...next[i], id: row.id, created_at: row.created_at, pending: false, meta: row.meta ?? next[i].meta };
           return next;
         });
         patchChatPreview(qc, row, me, chatId);

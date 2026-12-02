@@ -126,6 +126,9 @@ export function previewText(
   // 0151: a story reply's text is the reply itself.
   if (kind === 'story_reply') return t('storyReply.preview', { text: (m.text || '').replace(/\s+/g, ' ').trim().slice(0, 60) });
   if (kind === 'file') return `📎 ${m.text || t('chat.file')}`;
+  // 0178: a poll's text is its question, a contact card's the person's name.
+  if (kind === 'poll') return `📊 ${t('attach.polls.preview', { question: (m.text || '').replace(/\s+/g, ' ').trim().slice(0, 70) })}`;
+  if (kind === 'contact') return `👤 ${(m.text || '').replace(/\s+/g, ' ').trim().slice(0, 70) || t('attach.contacts.title')}`;
   if (kind === 'call') {
     const info = parseCall(m.text);
     return `${info.kind === 'video' ? '📹' : '📞'} ${callLabel(info, t)}`;

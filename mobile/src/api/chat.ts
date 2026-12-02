@@ -57,7 +57,17 @@ export type MessageType =
   | 'video_share'
   // 0151: a reply to a story. attachment_url is the story's picture (set by
   // the server, reply_to_story), text is the reply.
-  | 'story_reply';
+  | 'story_reply'
+  // 0178: a poll (meta: question, options, multi; text: the question) and a
+  // contact card (meta: name, phones, emails; text: the name). A document
+  // is a 'file' with meta (name, size, mime) and its signed URL.
+  | 'poll'
+  | 'contact';
+
+// 0178: the structured part of a poll, contact or document message. Parsed
+// by api/polls.ts (parsePollMeta, parseContactMeta, parseFileMeta); absent
+// before 0178 and on every other type.
+export type MessageMeta = Record<string, unknown>;
 
 export type Chat = {
   id: Uuid;
@@ -139,6 +149,7 @@ export type Message = {
   from: MessageAuthor | null;
   reply_to?: ReplyTarget | null;
   reactions?: Reaction[];
+  meta?: MessageMeta | null;
 };
 
 // A raw messages row: what an insert returns and what realtime delivers.
@@ -151,6 +162,7 @@ export type MessageRow = {
   attachment_url: string | null;
   reply_to_id?: Uuid | null;
   created_at: Iso;
+  meta?: MessageMeta | null;
 };
 
 // Another member's read state in one chat, for the ticks. A null stamp means
@@ -683,7 +695,7 @@ export async function removeGroupMember(chatId: Uuid, userId: Uuid): Promise<voi
 // constraint name failed every fetch and silently fell back to the basic
 // select, so replies and reactions did nothing.
 const MSG_SELECT_FULL = `
-    id, type, text, attachment_url, from_user_id, created_at, reply_to_id,
+    id, type, text, attachment_url, from_user_id, created_at, reply_to_id, meta,
     from:profiles!messages_from_user_id_fkey ( id, name, avatar_url ),
     reply_to:reply_to_id (
       id, type, text, attachment_url, from_user_id,
@@ -704,11 +716,23 @@ const MSG_SELECT_BASIC = `
 // the notification and the inbox preview but not in the thread. The chat
 // screen's catch-up after a dropped websocket also calls this, and was
 // re-reading the same old page and finding nothing new.
+// 0178 adds messages.meta. Until it is applied the column is missing (42703)
+// and the full select is retried without it; remembered for the session so
+// each load does not pay for the failed attempt again.
+let metaColumn: boolean | null = null;
+
 export async function fetchMessages(chatId: Uuid, limit = 100): Promise<Message[]> {
   const q = (sel: string) =>
     supabase.from('messages').select(sel).eq('chat_id', chatId).order('created_at', { ascending: false }).limit(limit);
 
-  let { data, error } = await q(MSG_SELECT_FULL);
+  const full = metaColumn === false ? MSG_SELECT_FULL.replace(' meta,', '') : MSG_SELECT_FULL;
+  let { data, error } = await q(full);
+  if (error && metaColumn !== false && (error.code === '42703' || /meta/.test(error.message ?? ''))) {
+    metaColumn = false;
+    ({ data, error } = await q(MSG_SELECT_FULL.replace(' meta,', '')));
+  } else if (!error) {
+    metaColumn = metaColumn ?? full.includes(' meta,');
+  }
   if (error) {
     // Without 0042 the reply column and reactions table do not exist. The
     // thread still loads, just without replies or reactions.
@@ -826,6 +850,7 @@ export async function sendMessage({
   media = null,
   attachmentUrl = null,
   replyToId = null,
+  meta = null,
 }: {
   chatId: Uuid;
   text: string;
@@ -834,6 +859,8 @@ export async function sendMessage({
   // An attachment that is already hosted (a KLIPY GIF): stored as is, no upload.
   attachmentUrl?: string | null;
   replyToId?: Uuid | null;
+  // 0178: a poll, contact card or document's structured part.
+  meta?: MessageMeta | null;
 }): Promise<MessageRow> {
   const me = await requireUid();
 
@@ -844,7 +871,9 @@ export async function sendMessage({
     text: string;
     reply_to_id?: Uuid;
     attachment_url?: string;
+    meta?: MessageMeta;
   } = { chat_id: chatId, from_user_id: me, type, text };
+  if (meta) row.meta = meta;
   // Only sent when set, so a database without 0042 still accepts messages.
   if (replyToId) row.reply_to_id = replyToId;
   if (media) row.attachment_url = await uploadChatAttachment(chatId, media);

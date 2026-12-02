@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { memo, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,12 +6,15 @@ import { type AccessibilityActionEvent, type AccessibilityActionInfo, Pressable,
 
 import type { Tick } from '@/api/chat';
 import { parseGifUrl } from '@/api/gifs';
+import { type FileMeta, parseContactMeta, parseFileMeta, parsePollMeta } from '@/api/polls';
 import { KlipyWatermark } from '@/components/emoji/KlipyBrand';
 import { useTheme } from '@/providers/ThemeProvider';
 import { light } from '@/theme/colors';
 
+import { ContactMessage, DocumentMessage } from './ChatCards';
 import { LocationMessage, VideoMessage } from './ChatMedia';
 import { LoadingMedia } from './LoadingMedia';
+import { PollMessage } from './PollMessage';
 import { themeChips, useChatTheme } from './chatThemeContext';
 import { callLabel, clockTime, formatDuration, isMissedCall, parseCall, previewText, systemLabel } from './format';
 import type { ThreadMessage } from './useThread';
@@ -40,6 +42,8 @@ type Props = {
   // Swipe-to-reply and the "Reply" accessibility action. Absent where a
   // reply is not possible (a message request, a bubble still sending).
   onReply?: (m: ThreadMessage) => void;
+  // A group chat: a poll offers "View votes" (who voted for what).
+  isGroup?: boolean;
 };
 
 export const MessageBubble = memo(function MessageBubble({
@@ -52,6 +56,7 @@ export const MessageBubble = memo(function MessageBubble({
   onOpenImage,
   onQuotePress,
   onReply,
+  isGroup = false,
 }: Props) {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
@@ -85,6 +90,17 @@ export const MessageBubble = memo(function MessageBubble({
   }, [mine, colors, chatTheme]);
   const chip = chatTheme ? themeChips(chatTheme) : null;
   const voiceTone = useMemo(() => ({ fg: tone.fg, track: tone.track }), [tone]);
+  // 0178: polls, contact cards and documents. On my (brand blue) bubble the
+  // accent is the bubble's own text colour so it stays readable.
+  const cardTone = useMemo(
+    () => ({
+      fg: tone.fg,
+      sub: tone.sub,
+      track: tone.track,
+      accent: mine ? tone.fg : chatTheme ? chatTheme.accent : colors.primary2,
+    }),
+    [tone, mine, chatTheme, colors.primary2],
+  );
 
   // Swiping is not available to a screen reader, so "Reply" is also an
   // accessibility action next to the menu (long press).
@@ -131,11 +147,19 @@ export const MessageBubble = memo(function MessageBubble({
   const isVideoShare = item.type === 'video_share';
   // A story reply with its picture is framed like a photo (owner request).
   const isStoryReply = item.type === 'story_reply' && !!item.attachment_url;
+  // 0178. A 'file' without meta (the web app's) is still drawn as a document.
+  const poll = item.type === 'poll' ? parsePollMeta(item.meta) : null;
+  const contact = item.type === 'contact' ? parseContactMeta(item.meta) : null;
+  const doc: FileMeta | null =
+    item.type === 'file'
+      ? parseFileMeta(item.meta) ?? (item.attachment_url ? { name: item.text || t('chat.file'), size: 0, mime: '' } : null)
+      : null;
+  const isCard = !!poll || !!contact || !!doc;
   const isMedia = isImage || isVideo || !!gif || isVideoShare || isStoryReply;
   // WhatsApp look: a photo or GIF with no caption carries its time and ticks
   // on the picture itself, over a soft shade, inside a thin bubble frame.
   const timeOnMedia = !!gif || (isImage && !item.text);
-  const hasInteractive = isMedia || isVoice || !!item.reply_to;
+  const hasInteractive = isMedia || isVoice || isCard || !!item.reply_to;
   const gifLabel = item.text ? t('gif.a11y', { description: item.text }) : t('gif.a11yPlain');
 
   const tickLabel =
@@ -298,7 +322,41 @@ export const MessageBubble = memo(function MessageBubble({
 
         {isVoice && item.attachment_url ? <VoiceNote uri={item.attachment_url} tone={voiceTone} /> : null}
 
-        {item.text && item.type !== 'voice' && item.type !== 'location' && item.type !== 'gif' && !isVideoShare ? (
+        {poll ? (
+          <PollMessage
+            messageId={item.id}
+            poll={poll}
+            pending={!!item.pending}
+            myId={myId}
+            isGroup={isGroup}
+            tone={cardTone}
+            a11yPrefix={[who, time].filter(Boolean).join(', ')}
+            onLongPress={() => onMenu(item)}
+          />
+        ) : null}
+
+        {contact ? (
+          <ContactMessage
+            contact={contact}
+            tone={cardTone}
+            a11yPrefix={[who, time, status].filter(Boolean).join(', ')}
+            onLongPress={() => onMenu(item)}
+          />
+        ) : null}
+
+        {doc ? (
+          <DocumentMessage
+            file={doc}
+            url={item.attachment_url}
+            pending={!!item.pending}
+            cacheKey={item.id}
+            tone={cardTone}
+            a11yPrefix={[who, time, status].filter(Boolean).join(', ')}
+            onLongPress={() => onMenu(item)}
+          />
+        ) : null}
+
+        {item.text && item.type !== 'voice' && item.type !== 'location' && item.type !== 'gif' && !isVideoShare && !isCard ? (
           <Text style={[styles.text, { color: tone.fg }, (isImage || isStoryReply) && styles.captionPad]} selectable={false}>
             {item.text}
           </Text>
