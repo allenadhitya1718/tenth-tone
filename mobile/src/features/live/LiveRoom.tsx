@@ -110,6 +110,15 @@ export function LiveRoom({ liveId, hostHint }: { liveId: string; hostHint: boole
   const insets = useSafeAreaInsets();
   const [iosKeyboard, setIosKeyboard] = useState(0);
   const [typing, setTyping] = useState(false);
+  // Closing the keyboard (Android back, iPhone swipe) leaves the box focused,
+  // which kept the buttons hidden: the keyboard going away ends typing.
+  useEffect(() => {
+    const sub = Keyboard.addListener('keyboardDidHide', () => {
+      setTyping(false);
+      input.current?.blur();
+    });
+    return () => sub.remove();
+  }, []);
   useEffect(() => {
     if (Platform.OS !== 'ios') return;
     const show = Keyboard.addListener('keyboardWillChangeFrame', (e) => {
