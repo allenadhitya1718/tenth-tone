@@ -35,7 +35,9 @@
       "reply": "جواب دیں",
       "send": "بھیجیں",
       "replyPlaceholder": "جواب لکھیں",
-      "markRead": "پڑھا ہوا نشان زد کریں"
+      "markRead": "پڑھا ہوا نشان زد کریں",
+      "newMessages": "{{n}} نئے پیغامات",
+      "summary": "{{c}} چیٹس سے {{n}} پیغامات"
     },
     "missed": {
       "callBack": "واپس کال کریں",

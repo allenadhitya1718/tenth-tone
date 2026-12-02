@@ -43,7 +43,14 @@ import { go } from '@/features/discover/nav';
 import { useAuth } from '@/providers/AuthProvider';
 
 import { getActiveChatId, setActiveChatId } from './activeChat';
-import { CHAT_ACTION_READ, CHAT_ACTION_REPLY, clearChatNotification, handleChatAction, IOS_CHAT_CATEGORY } from './chatNotification';
+import {
+  CHAT_ACTION_READ,
+  CHAT_ACTION_REPLY,
+  clearChatNotification,
+  handleChatAction,
+  IOS_CHAT_CATEGORY,
+  saveChatLabels,
+} from './chatNotification';
 
 // Channel ids send-push puts in android.notification.channel_id (messages,
 // social, live; 'default' for the push test). An incoming call is not a
@@ -250,6 +257,9 @@ async function register(t: TFunction, lang: string): Promise<boolean> {
   await ensureCallCategory(t);
   await ensureChatCategory(t);
   await ensureMissedCategory(t);
+  // "3 new messages" / "5 messages from 2 chats" on the WhatsApp-style chat
+  // notifications, which the background task draws without i18n.
+  await saveChatLabels(t('notify.chat.newMessages', { n: '{n}' }), t('notify.chat.summary', { n: '{n}', c: '{c}' }));
   if (!(await allowed())) return true;
   const ok = await fetchAndSaveToken(lang);
   // Android 14+: the ringing call can only take over a locked screen with

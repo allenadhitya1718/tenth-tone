@@ -35,7 +35,9 @@
       "reply": "जवाब दें",
       "send": "भेजें",
       "replyPlaceholder": "जवाब लिखें",
-      "markRead": "पढ़ा हुआ मार्क करें"
+      "markRead": "पढ़ा हुआ मार्क करें",
+      "newMessages": "{{n}} नए मैसेज",
+      "summary": "{{c}} चैट से {{n}} संदेश"
     },
     "missed": {
       "callBack": "वापस कॉल करें",

@@ -35,7 +35,9 @@
       "reply": "Balas",
       "send": "Kirim",
       "replyPlaceholder": "Tulis balasan",
-      "markRead": "Tandai sudah dibaca"
+      "markRead": "Tandai sudah dibaca",
+      "newMessages": "{{n}} pesan baru",
+      "summary": "{{n}} pesan dari {{c}} obrolan"
     },
     "missed": {
       "callBack": "Telepon balik",

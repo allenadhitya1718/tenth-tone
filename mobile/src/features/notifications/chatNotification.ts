@@ -39,8 +39,11 @@ export const chatNotificationId = (chatId: string) => `chat_${chatId}`;
 const GROUP_ID = 'flyp_chats';
 const SUMMARY_ID = 'chat_summary';
 const OPEN_KEY = 'tt-chat-notif-open';
-// send-push's "{n} messages from {c} chats" in the app's language.
+// "{n} messages from {c} chats" and "{n} new messages" in the app's
+// language: written by the running app (saveChatLabels, from i18n) and by
+// send-push's data, read here where i18n is not loaded (headless task).
 const SUMMARY_LABEL_KEY = 'tt-chat-summary-label';
+const COUNT_LABEL_KEY = 'tt-chat-count-label';
 
 type Line = { text: string; at: number; mine: boolean; senderId?: string; name?: string; avatar?: string; notificationId?: string };
 
@@ -59,6 +62,9 @@ export type ChatPush = {
   readLabel: string;
   youLabel: string;
   summaryLabel?: string;
+  countLabel?: string;
+  // Unread messages in this chat by the server's count (0 = not sent).
+  unread: number;
 };
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
@@ -82,8 +88,21 @@ export function parseChatPush(d: Record<string, unknown>): ChatPush | null {
     readLabel: str(d.read_label) || 'Mark as read',
     youLabel: str(d.you_label) || 'You',
     summaryLabel: str(d.summary_label),
+    countLabel: str(d.count_label),
+    unread: Number(d.unread_count) || 0,
   };
 }
+
+/** The running app stores the two bundle labels in its language (push.ts). */
+export async function saveChatLabels(count: string, summary: string): Promise<void> {
+  const pairs: [string, string][] = [];
+  if (count.includes('{n}')) pairs.push([COUNT_LABEL_KEY, count]);
+  if (summary.includes('{n}')) pairs.push([SUMMARY_LABEL_KEY, summary]);
+  if (pairs.length) await AsyncStorage.multiSet(pairs).catch(() => {});
+}
+
+const label = async (key: string, fallback: string) => (await AsyncStorage.getItem(key).catch(() => null)) || fallback;
+const fillIn = (template: string, n: number, c = 0) => template.replace('{n}', String(n)).replace('{c}', String(c));
 
 async function readHistory(chatId: string): Promise<Line[]> {
   try {
@@ -99,13 +118,16 @@ const writeHistory = (chatId: string, lines: Line[]) =>
   AsyncStorage.setItem(historyKey(chatId), JSON.stringify(lines.slice(-HISTORY))).catch(() => {});
 
 // The data a conversation notification carries, kept so a reply can redraw it.
-type Meta = Omit<ChatPush, 'text' | 'senderId' | 'senderName' | 'senderAvatar' | 'notificationId' | 'sentAt'> & {
+type Meta = Omit<ChatPush, 'text' | 'senderId' | 'senderName' | 'senderAvatar' | 'notificationId' | 'sentAt' | 'unread'> & {
   senderName: string;
   senderAvatar: string;
 };
 
-async function draw(meta: Meta, lines: Line[], quiet: boolean) {
+// `unread`: how many of this chat's messages are new; 2 or more reads
+// "3 new messages" under the name, as WhatsApp shows.
+async function draw(meta: Meta, lines: Line[], quiet: boolean, unread: number) {
   const last = lines[lines.length - 1];
+  const countLine = unread > 1 ? fillIn(await label(COUNT_LABEL_KEY, '{n} new messages'), unread) : '';
   const messages: AndroidMessagingStyleMessage[] = lines.map((l) => ({
     text: esc(l.text),
     timestamp: l.at,
@@ -116,6 +138,8 @@ async function draw(meta: Meta, lines: Line[], quiet: boolean) {
   const n: KitNotification = {
     id: chatNotificationId(meta.chatId),
     title: esc(title),
+    // Android shows it next to the app name: "FLYP · 3 new messages".
+    ...(countLine ? { subtitle: esc(countLine) } : {}),
     body: esc(last ? (meta.isGroup && !last.mine ? `${last.name}: ${last.text}` : last.text) : ''),
     data: {
       kind: 'chat_message',
@@ -158,14 +182,21 @@ async function draw(meta: Meta, lines: Line[], quiet: boolean) {
     },
   };
   await notifee.displayNotification(n);
-  await trackOpen(meta.chatId, true);
+  await trackOpen(meta.chatId, {
+    title: title || meta.senderName,
+    count: unread,
+    last: last ? (meta.isGroup && !last.mine && last.name ? `${last.name}: ${last.text}` : last.text) : '',
+    at: last?.at ?? Date.now(),
+  });
   if (meta.summaryLabel) await AsyncStorage.setItem(SUMMARY_LABEL_KEY, meta.summaryLabel).catch(() => {});
   await drawSummary();
 }
 
 // ---------- the bundle summary ----------
 
-type OpenChat = { chatId: string; title: string; count: number };
+// One per chat with a notification in the shade: its name, unread count
+// (not capped by the HISTORY lines kept), its last line and when.
+type OpenChat = { chatId: string; title: string; count: number; last?: string; at?: number };
 
 async function readOpen(): Promise<OpenChat[]> {
   try {
@@ -177,16 +208,13 @@ async function readOpen(): Promise<OpenChat[]> {
   }
 }
 
-async function trackOpen(chatId: string, open: boolean) {
+async function trackOpen(chatId: string, entry: Omit<OpenChat, 'chatId'> | null) {
   const list = (await readOpen()).filter((c) => c.chatId !== chatId);
-  if (open) {
-    const lines = await readHistory(chatId);
-    const theirs = lines.filter((l) => !l.mine);
-    const last = theirs[theirs.length - 1];
-    list.push({ chatId, title: last?.name || '', count: theirs.length });
-  }
+  if (entry) list.push({ chatId, ...entry });
   await AsyncStorage.setItem(OPEN_KEY, JSON.stringify(list.slice(-20))).catch(() => {});
 }
+
+const unreadIn = async (chatId: string) => (await readOpen()).find((c) => c.chatId === chatId)?.count ?? 0;
 
 // Two or more chats with notifications: one summary on top of them, as
 // WhatsApp shows. One chat: no summary.
@@ -196,9 +224,10 @@ async function drawSummary() {
     await notifee.cancelNotification(SUMMARY_ID).catch(() => {});
     return;
   }
-  const messages = open.reduce((n, c) => n + c.count, 0);
-  const label = (await AsyncStorage.getItem(SUMMARY_LABEL_KEY).catch(() => null)) || '{n} messages from {c} chats';
-  const text = label.replace('{n}', String(messages)).replace('{c}', String(open.length));
+  // Newest chat first; a chat already answered from the shade still counts once.
+  const chats = [...open].sort((a, b) => (b.at ?? 0) - (a.at ?? 0));
+  const messages = chats.reduce((n, c) => n + Math.max(c.count, 1), 0);
+  const text = fillIn(await label(SUMMARY_LABEL_KEY, '{n} messages from {c} chats'), messages, chats.length);
   await notifee.displayNotification({
     id: SUMMARY_ID,
     title: 'FLYP',
@@ -209,8 +238,16 @@ async function drawSummary() {
       groupSummary: true,
       onlyAlertOnce: true,
       autoCancel: true,
+      visibility: AndroidVisibility.PRIVATE,
+      showTimestamp: true,
+      timestamp: chats[0]?.at ?? Date.now(),
       pressAction: { id: 'default', launchActivity: 'default' },
-      style: { type: AndroidStyle.INBOX, lines: open.map((c) => esc(`${c.title}: ${c.count}`)), summary: esc(text) },
+      // Shown where the bundle is collapsed: "Sara: see you at 8".
+      style: {
+        type: AndroidStyle.INBOX,
+        lines: chats.slice(0, 6).map((c) => esc(c.last ? `${c.title}: ${c.last}` : c.title)),
+        summary: esc(text),
+      },
     },
     data: { kind: 'chat_message', route: '/inbox' },
   });
@@ -232,7 +269,11 @@ export async function showChatMessage(c: ChatPush): Promise<void> {
     notificationId: c.notificationId,
   });
   await writeHistory(c.chatId, lines);
-  await draw(c, lines.slice(-HISTORY), false);
+  // The server's count when it sent one (it knows about messages this phone
+  // never got a push for), else one more than this notification already said.
+  const unread = Math.max(c.unread, (await unreadIn(c.chatId)) + 1);
+  if (c.countLabel) await AsyncStorage.setItem(COUNT_LABEL_KEY, c.countLabel).catch(() => {});
+  await draw(c, lines.slice(-HISTORY), false, unread);
 }
 
 /**
@@ -246,7 +287,7 @@ export async function clearChatNotification(chatId: string): Promise<void> {
   } catch {}
   await AsyncStorage.removeItem(historyKey(chatId)).catch(() => {});
   if (Platform.OS === 'android') {
-    await trackOpen(chatId, false);
+    await trackOpen(chatId, null);
     await drawSummary().catch(() => {});
   }
   try {
@@ -308,7 +349,7 @@ export async function handleChatAction(action: string, data: Record<string, unkn
   } catch (e) {
     console.warn('chat reply from notification failed:', (e as Error)?.message);
     // Leave the conversation as it was, so the message can be retried.
-    if (Platform.OS === 'android') await draw(meta, lines, true).catch(() => {});
+    if (Platform.OS === 'android') await draw(meta, lines, true, await unreadIn(chatId)).catch(() => {});
     return;
   }
   // Replying reads the chat, as on WhatsApp.
@@ -316,5 +357,6 @@ export async function handleChatAction(action: string, data: Record<string, unkn
   if (Platform.OS !== 'android') return;
   const next = [...lines, { text, at: Date.now(), mine: true }];
   await writeHistory(chatId, next);
-  await draw(meta, next.slice(-HISTORY), true);
+  // Answered = read: no "new messages" count any more.
+  await draw(meta, next.slice(-HISTORY), true, 0);
 }

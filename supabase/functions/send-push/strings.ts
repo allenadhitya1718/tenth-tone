@@ -10,7 +10,7 @@ export type Lang = (typeof LANGS)[number];
 
 export type Strings = {
   message: string;
-  messagesN: string;
+  messagesN: string;   // not pushed since the WhatsApp-style titles (3 Dec)
   voice: string;
   image: string;
   video: string;
@@ -43,6 +43,8 @@ export type Strings = {
   callBack: string;
   messageAction: string;
   chatSummary: string;
+  // One chat's unread count, under its name ("3 new messages").
+  newMessagesN: string;
   videoCall: string;
   accept: string;
   decline: string;
@@ -106,6 +108,7 @@ const en: Strings = {
   callBack: 'Call back',
   messageAction: 'Message',
   chatSummary: '{n} messages from {c} chats',
+  newMessagesN: '{n} new messages',
   videoCall: 'Video call',
   accept: 'Accept',
   decline: 'Decline',
@@ -168,6 +171,7 @@ const ar: Strings = {
   callBack: 'معاودة الاتصال',
   messageAction: 'مراسلة',
   chatSummary: '{n} رسائل من {c} محادثات',
+  newMessagesN: 'رسائل جديدة ({n})',
   videoCall: 'مكالمة فيديو',
   accept: 'قبول',
   decline: 'رفض',
@@ -230,6 +234,7 @@ const zh: Strings = {
   callBack: '回拨',
   messageAction: '发消息',
   chatSummary: '来自 {c} 个聊天的 {n} 条消息',
+  newMessagesN: '{n} 条新消息',
   videoCall: '视频通话',
   accept: '接听',
   decline: '拒绝',
@@ -292,6 +297,7 @@ const hi: Strings = {
   callBack: 'वापस कॉल करें',
   messageAction: 'मैसेज',
   chatSummary: '{c} चैट से {n} संदेश',
+  newMessagesN: '{n} नए मैसेज',
   videoCall: 'वीडियो कॉल',
   accept: 'स्वीकार करें',
   decline: 'अस्वीकार करें',
@@ -354,6 +360,7 @@ const ur: Strings = {
   callBack: 'واپس کال کریں',
   messageAction: 'پیغام',
   chatSummary: '{c} چیٹس سے {n} پیغامات',
+  newMessagesN: '{n} نئے پیغامات',
   videoCall: 'ویڈیو کال',
   accept: 'قبول کریں',
   decline: 'مسترد کریں',
@@ -416,6 +423,7 @@ const fr: Strings = {
   callBack: 'Rappeler',
   messageAction: 'Message',
   chatSummary: '{n} messages de {c} discussions',
+  newMessagesN: '{n} nouveaux messages',
   videoCall: 'Appel vidéo',
   accept: 'Accepter',
   decline: 'Refuser',
@@ -478,6 +486,7 @@ const es: Strings = {
   callBack: 'Devolver llamada',
   messageAction: 'Mensaje',
   chatSummary: '{n} mensajes de {c} chats',
+  newMessagesN: '{n} mensajes nuevos',
   videoCall: 'Videollamada',
   accept: 'Aceptar',
   decline: 'Rechazar',
@@ -540,6 +549,7 @@ const tr: Strings = {
   callBack: 'Geri ara',
   messageAction: 'Mesaj',
   chatSummary: '{c} sohbetten {n} mesaj',
+  newMessagesN: '{n} yeni mesaj',
   videoCall: 'Görüntülü arama',
   accept: 'Kabul et',
   decline: 'Reddet',
@@ -602,6 +612,7 @@ const id: Strings = {
   callBack: 'Telepon balik',
   messageAction: 'Pesan',
   chatSummary: '{n} pesan dari {c} obrolan',
+  newMessagesN: '{n} pesan baru',
   videoCall: 'Panggilan video',
   accept: 'Terima',
   decline: 'Tolak',

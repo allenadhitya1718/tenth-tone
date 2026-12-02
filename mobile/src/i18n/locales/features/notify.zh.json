@@ -35,7 +35,9 @@
       "reply": "回复",
       "send": "发送",
       "replyPlaceholder": "输入回复",
-      "markRead": "标为已读"
+      "markRead": "标为已读",
+      "newMessages": "{{n}} 条新消息",
+      "summary": "来自 {{c}} 个聊天的 {{n}} 条消息"
     },
     "missed": {
       "callBack": "回拨",

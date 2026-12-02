@@ -159,17 +159,20 @@ type Row = { id: string; user_id: string; actor_id: string | null; type: string;
 type Channel = 'messages' | 'calls' | 'social' | 'live' | 'default';
 type Msg = {
   title: string;
+  // iPhone: a line under the title ("3 new messages" for a chat).
+  subtitle?: string;
   body: string;
   route: string;
   channel: Channel;
-  // Pushes with the same key group (iOS thread-id) and replace each other
-  // on Android (notification tag), so one chat is one notification.
+  // Pushes with the same key stack together on iPhone (thread-id, unless
+  // `thread` says otherwise) and replace each other on Android (notification
+  // tag), so one chat is one notification.
   group?: string;
   // Also replace on iPhone (apns-collapse-id), not just stack: used for the
   // social groups, whose newest push already says "Sara and 4 more ...".
   replace?: boolean;
-  // iOS thread-id when there is no group: stacks a type together in the
-  // Notification Centre without replacing anything.
+  // iOS thread-id: stacks a kind together in the Notification Centre
+  // without replacing anything. Without it the group key is the thread.
   thread?: string;
 };
 
@@ -283,7 +286,16 @@ const KIND_LABEL: Record<string, keyof Strings> = {
   video_share: 'videoShare',
 };
 
-function compose(n: Row, actor: string, lang: Lang, extra: { unread?: number; others?: number } = {}): Msg | null {
+// iOS stacks the social groups per kind (all likes together, all comments
+// together), WhatsApp-style, while each key still replaces its own push.
+const SOCIAL_THREAD: Record<string, string> = { like: 'likes', comment: 'comments', follow: 'follows', follow_request: 'follows' };
+
+type ChatInfo = { title: string; group: boolean };
+
+function compose(
+  n: Row, actor: string, lang: Lang,
+  extra: { unread?: number; others?: number; chat?: ChatInfo } = {},
+): Msg | null {
   const S = STRINGS[lang];
   const a = { a: actor };
   const p = n.payload || {};
@@ -293,7 +305,7 @@ function compose(n: Row, actor: string, lang: Lang, extra: { unread?: number; ot
   const sk = socialKey(n);
   const others = extra.others ?? 0;
   const many = others > 0;
-  const grouped = (m: Msg): Msg => (sk ? { ...m, group: sk.key, replace: true } : m);
+  const grouped = (m: Msg): Msg => (sk ? { ...m, group: sk.key, replace: true, thread: SOCIAL_THREAD[n.type] ?? sk.key } : m);
   const t = (one: keyof Strings, n2: keyof Strings) => (many ? fill(S[n2], { a: actor, n: others }) : fill(S[one], a));
   switch (n.type) {
     case 'message': {
@@ -301,9 +313,16 @@ function compose(n: Row, actor: string, lang: Lang, extra: { unread?: number; ot
       // no notification at all (0093).
       const k = String(p.kind || 'text');
       const unread = extra.unread ?? 0;
+      // WhatsApp (client, 3 Dec): the sender's name as the title ("Sara @
+      // Team" in a group), the message as the text, and how many are unread
+      // under it. Every push of a chat shares one key (below), so iPhone
+      // stacks them per chat and Android keeps one notification per chat.
+      const chat = extra.chat;
+      const body = KIND_LABEL[k] ? S[KIND_LABEL[k]] : short(p.text);
       return {
-        title: unread > 1 ? fill(S.messagesN, { a: actor, n: unread }) : fill(S.message, a),
-        body: KIND_LABEL[k] ? S[KIND_LABEL[k]] : short(p.text),
+        title: chat?.group && chat.title ? `${actor} @ ${chat.title}` : actor,
+        ...(unread > 1 ? { subtitle: fill(S.newMessagesN, { n: unread }) } : {}),
+        body: body || fill(S.message, a),
         route: p.chat_id ? `/chat/${p.chat_id}` : '/inbox',
         channel: 'messages',
         group: p.chat_id ? `chat_${p.chat_id}` : undefined,
@@ -384,7 +403,7 @@ function compose(n: Row, actor: string, lang: Lang, extra: { unread?: number; ot
 // app draws a conversation notification with the sender's photo, the last
 // few messages, Reply and Mark as read (mobile/src/features/notifications/
 // chatNotification.ts). Same reserved-key rule as callData below.
-function chatData(row: Row, msg: Msg, S: Strings, sender: { name: string; avatar: string }, chat: { title: string; group: boolean }): Record<string, string> {
+function chatData(row: Row, msg: Msg, S: Strings, sender: { name: string; avatar: string }, chat: ChatInfo, unread: number): Record<string, string> {
   const p = row.payload || {};
   return {
     kind: 'chat_message',
@@ -404,6 +423,9 @@ function chatData(row: Row, msg: Msg, S: Strings, sender: { name: string; avatar
     read_label: S.markRead,
     you_label: S.you,
     summary_label: S.chatSummary,
+    count_label: S.newMessagesN,
+    // Unread in this chat: the app shows "3 new messages" from 2 up.
+    unread_count: String(unread),
   };
 }
 
@@ -418,13 +440,17 @@ function fcmNotification(msg: Msg, data: Record<string, string>) {
     },
   };
   if (msg.group) android.collapse_key = msg.group;
-  return { notification: { title: msg.title, body: msg.body }, data, android };
+  // No subtitle on Android: the count goes after the name, "Sara · 3 new messages".
+  const title = msg.subtitle ? `${msg.title} · ${msg.subtitle}` : msg.title;
+  return { notification: { title, body: msg.body }, data, android };
 }
 
 function apnsAlert(msg: Msg, data: Record<string, string>) {
-  const aps: Record<string, unknown> = { alert: { title: msg.title, body: msg.body } };
+  const aps: Record<string, unknown> = {
+    alert: { title: msg.title, ...(msg.subtitle ? { subtitle: msg.subtitle } : {}), body: msg.body },
+  };
   if (msg.channel !== 'social') aps.sound = 'default';
-  const thread = msg.group ?? msg.thread;
+  const thread = msg.thread ?? msg.group;
   if (thread) aps['thread-id'] = thread;
   return { aps, ...data };
 }
@@ -683,21 +709,27 @@ async function handleNotification(db: Db, id: string) {
   const actor = await actorOf(db, row.actor_id);
 
   // A group chat's name, for the conversation notification's title.
-  let chat = { title: '', group: false };
+  let chat: ChatInfo = { title: '', group: false };
   if (row.type === 'message' && p.chat_id) {
     const { data: c } = await db.from('chats').select('name').eq('id', String(p.chat_id)).maybeSingle();
     if (c && c.name) chat = { title: String(c.name), group: true };
   }
 
   // Several unread messages from one chat collapse into one notification
-  // that says how many.
+  // that says how many. Opening a chat moves chat_members.last_read_at but
+  // leaves the message notifications' read_at empty, so only those after
+  // the last read count (else "9 new messages" for one new one).
   let unread = 0;
   if (row.type === 'message' && p.chat_id) {
+    const { data: me } = await db.from('chat_members').select('last_read_at')
+      .eq('chat_id', String(p.chat_id)).eq('user_id', row.user_id).maybeSingle();
+    const dayAgo = Date.now() - 24 * 3600_000;
+    const lastRead = me && me.last_read_at ? Date.parse(String(me.last_read_at)) || 0 : 0;
     const { count } = await db.from('notifications')
       .select('id', { count: 'exact', head: true })
       .eq('user_id', row.user_id).eq('type', 'message').is('read_at', null)
       .eq('payload->>chat_id', String(p.chat_id))
-      .gte('created_at', new Date(Date.now() - 24 * 3600_000).toISOString());
+      .gt('created_at', new Date(Math.max(dayAgo, lastRead)).toISOString());
     unread = count ?? 0;
   }
 
@@ -708,7 +740,7 @@ async function handleNotification(db: Db, id: string) {
 
   const cache = new Map<Lang, Msg | null>();
   const msgFor = (lang: Lang) => {
-    if (!cache.has(lang)) cache.set(lang, compose(row, actor.name, lang, { unread, others: recent.others }));
+    if (!cache.has(lang)) cache.set(lang, compose(row, actor.name, lang, { unread, others: recent.others, chat }));
     return cache.get(lang)!;
   };
 
@@ -727,7 +759,7 @@ async function handleNotification(db: Db, id: string) {
     if (t.platform === 'android') {
       if (!fcmReady()) return 'fcm not configured';
       if (row.type === 'message' && can(t, 'chat_style')) {
-        return await sendFcm(t.token, { data: chatData(row, msg, STRINGS[lang], actor, chat), android: { priority: 'high', ttl: '86400s' } });
+        return await sendFcm(t.token, { data: chatData(row, msg, STRINGS[lang], actor, chat, unread), android: { priority: 'high', ttl: '86400s' } });
       }
       return await sendFcm(t.token, fcmNotification(msg, data));
     }

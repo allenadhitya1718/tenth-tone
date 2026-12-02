@@ -35,7 +35,9 @@
       "reply": "رد",
       "send": "إرسال",
       "replyPlaceholder": "اكتب ردًا",
-      "markRead": "تعليم كمقروءة"
+      "markRead": "تعليم كمقروءة",
+      "newMessages": "رسائل جديدة ({{n}})",
+      "summary": "{{n}} رسائل من {{c}} محادثات"
     },
     "missed": {
       "callBack": "معاودة الاتصال",

@@ -35,7 +35,9 @@
       "reply": "Yanıtla",
       "send": "Gönder",
       "replyPlaceholder": "Yanıt yaz",
-      "markRead": "Okundu olarak işaretle"
+      "markRead": "Okundu olarak işaretle",
+      "newMessages": "{{n}} yeni mesaj",
+      "summary": "{{c}} sohbetten {{n}} mesaj"
     },
     "missed": {
       "callBack": "Geri ara",

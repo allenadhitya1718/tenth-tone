@@ -35,7 +35,9 @@
       "reply": "Reply",
       "send": "Send",
       "replyPlaceholder": "Type a reply",
-      "markRead": "Mark as read"
+      "markRead": "Mark as read",
+      "newMessages": "{{n}} new messages",
+      "summary": "{{n}} messages from {{c}} chats"
     },
     "missed": {
       "callBack": "Call back",

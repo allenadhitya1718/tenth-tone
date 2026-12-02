@@ -35,7 +35,9 @@
       "reply": "Répondre",
       "send": "Envoyer",
       "replyPlaceholder": "Écris une réponse",
-      "markRead": "Marquer comme lu"
+      "markRead": "Marquer comme lu",
+      "newMessages": "{{n}} nouveaux messages",
+      "summary": "{{n}} messages de {{c}} discussions"
     },
     "missed": {
       "callBack": "Rappeler",
