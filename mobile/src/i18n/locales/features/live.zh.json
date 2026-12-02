@@ -527,7 +527,9 @@
       "leaveBody": "标题和封面将会丢失。直播录音会保留，你可以稍后再制作精彩片段。",
       "leave": "离开"
     },
-    "followingNoLive": "你关注的人现在都没有在直播。"
+    "followingNoLive": "你关注的人现在都没有在直播。",
+    "bgBlurOn": "模糊背景",
+    "bgBlurOff": "清晰背景"
   },
   "voice": {
     "title": "语音片段",

@@ -535,7 +535,9 @@
       "leaveBody": "Başlık ve kapak kaybolacak. Canlı yayın kaydı kalır, öne çıkan anı daha sonra yapabilirsin.",
       "leave": "Çık"
     },
-    "followingNoLive": "Takip ettiklerinden şu an canlı yayında olan yok."
+    "followingNoLive": "Takip ettiklerinden şu an canlı yayında olan yok.",
+    "bgBlurOn": "Arka planı bulanıklaştır",
+    "bgBlurOff": "Net arka plan"
   },
   "voice": {
     "title": "Ses klibi",

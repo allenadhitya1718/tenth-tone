@@ -1,11 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQueryClient } from '@tanstack/react-query';
-import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { BlurView } from 'expo-blur';
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -549,6 +550,20 @@ export function LiveRoom({ liveId, hostHint }: { liveId: string; hostHint: boole
 
   // ---------- render ----------
   const bgUri = live?.thumbnail || host?.avatar_url || null;
+  // Blurred or sharp background: each person's own choice, kept on the phone.
+  // Sharp by default (owner, 3 Dec 2026).
+  const [blurBg, setBlurBg] = useState(false);
+  useEffect(() => {
+    AsyncStorage.getItem(BG_BLUR_KEY)
+      .then((v) => setBlurBg(v === '1'))
+      .catch(() => {});
+  }, []);
+  const toggleBlur = () => {
+    setBlurBg((b) => {
+      AsyncStorage.setItem(BG_BLUR_KEY, b ? '0' : '1').catch(() => {});
+      return !b;
+    });
+  };
   const elapsed = useElapsed(live?.started_at, isLive);
 
   if (stream.isLoading) {
@@ -592,11 +607,19 @@ export function LiveRoom({ liveId, hostHint }: { liveId: string; hostHint: boole
       <Stack.Screen options={{ gestureEnabled: !hostLive, animation: 'fade' }} />
       <StatusBar style="light" />
 
-      {/* Background: the cover, or the host's photo, blurred (note 5). */}
+      {/* Background: the cover, or the host's photo, sharp or blurred (the
+          toggle at the top), under a dark layer so the names, comments and
+          buttons stay readable. */}
       {bgUri ? (
-        <Image source={{ uri: bgUri }} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={Platform.OS === 'android' ? 25 : 0} accessible={false} />
+        <Image
+          source={{ uri: bgUri }}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+          blurRadius={blurBg && Platform.OS === 'android' ? 25 : 0}
+          accessible={false}
+        />
       ) : null}
-      <BlurView intensity={60} tint="dark" style={StyleSheet.absoluteFill} />
+      {blurBg ? <BlurView intensity={60} tint="dark" style={StyleSheet.absoluteFill} /> : null}
       <View style={[StyleSheet.absoluteFill, styles.dim]} />
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
@@ -647,6 +670,19 @@ export function LiveRoom({ liveId, hostHint }: { liveId: string; hostHint: boole
               {live.title}
             </Text>
           ) : null}
+            {bgUri ? (
+              <Pressable
+                onPress={toggleBlur}
+                hitSlop={10}
+                style={[styles.pill, styles.blurToggle]}
+                accessibilityRole="switch"
+                accessibilityLabel={t('live.bgBlurOn')}
+                accessibilityState={{ checked: blurBg }}
+              >
+                <Ionicons name={blurBg ? 'water' : 'water-outline'} size={13} color="#fff" />
+                <Text style={styles.pillText}>{blurBg ? t('live.bgBlurOff') : t('live.bgBlurOn')}</Text>
+              </Pressable>
+            ) : null}
         </View>
 
         <AudioStatus
@@ -1070,6 +1106,8 @@ function EndedCard({ live, isHost, peak, onDone }: { live: LiveStream; isHost: b
   );
 }
 
+const BG_BLUR_KEY = 'flyp.live.bgBlur';
+
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: BG },
   dim: { backgroundColor: 'rgba(0,4,33,0.45)' },
@@ -1092,6 +1130,7 @@ const styles = StyleSheet.create({
   liveBadgeText: { color: '#fff', fontSize: 11, fontWeight: '900' },
   liveBadgeTime: { color: '#fff', fontSize: 11, fontWeight: '700', fontVariant: ['tabular-nums'] },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(0,0,0,0.4)', borderRadius: 6, paddingHorizontal: 7, paddingVertical: 3 },
+  blurToggle: { marginStart: 'auto', paddingVertical: 5 },
   pillText: { color: '#fff', fontSize: 11, fontWeight: '700' },
   endBtn: { backgroundColor: '#ff2d55', borderRadius: 18, width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   endText: { color: '#fff', fontWeight: '800', fontSize: 13 },

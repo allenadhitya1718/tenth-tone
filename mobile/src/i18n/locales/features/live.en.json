@@ -556,7 +556,9 @@
       "leaveBody": "Your title and cover will be lost. The live's recording stays, so you can make the highlight later.",
       "leave": "Leave"
     },
-    "followingNoLive": "Nobody you follow is live right now."
+    "followingNoLive": "Nobody you follow is live right now.",
+    "bgBlurOn": "Blur background",
+    "bgBlurOff": "Sharp background"
   },
   "voice": {
     "title": "Voice clip",

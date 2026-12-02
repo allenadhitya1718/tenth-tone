@@ -543,7 +543,9 @@
       "leaveBody": "Le titre et la couverture seront perdus. L'enregistrement du live est conservé, vous pourrez créer l'extrait plus tard.",
       "leave": "Quitter"
     },
-    "followingNoLive": "Personne que vous suivez n’est en live."
+    "followingNoLive": "Personne que vous suivez n’est en live.",
+    "bgBlurOn": "Flouter l'arrière-plan",
+    "bgBlurOff": "Arrière-plan net"
   },
   "voice": {
     "title": "Clip vocal",

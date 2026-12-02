@@ -527,7 +527,9 @@
       "leaveBody": "Judul dan sampul akan hilang. Rekaman live tetap ada, jadi kamu bisa membuat sorotan nanti.",
       "leave": "Keluar"
     },
-    "followingNoLive": "Tidak ada yang kamu ikuti sedang live."
+    "followingNoLive": "Tidak ada yang kamu ikuti sedang live.",
+    "bgBlurOn": "Buramkan latar",
+    "bgBlurOff": "Latar jelas"
   },
   "voice": {
     "title": "Klip suara",
