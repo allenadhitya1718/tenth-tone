@@ -565,7 +565,7 @@
     "createOption": "Record a voice clip",
     "record": "Record",
     "stop": "Stop",
-    "startHint": "Tap the mic to start. Up to 5 minutes.",
+    "startHint": "Tap the mic to start. Up to 2 minutes.",
     "recordingHint": "Recording… tap to stop.",
     "yourClip": "Your voice clip",
     "again": "Record again",

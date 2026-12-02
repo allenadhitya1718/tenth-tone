@@ -544,7 +544,7 @@
     "createOption": "Ses klibi kaydet",
     "record": "Kaydet",
     "stop": "Durdur",
-    "startHint": "Başlamak için mikrofona dokun. En fazla 5 dakika.",
+    "startHint": "Başlamak için mikrofona dokun. En fazla 2 dakika.",
     "recordingHint": "Kaydediliyor… durdurmak için dokun.",
     "yourClip": "Ses klibin",
     "again": "Yeniden kaydet",

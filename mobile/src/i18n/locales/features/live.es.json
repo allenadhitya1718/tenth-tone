@@ -552,7 +552,7 @@
     "createOption": "Grabar un clip de voz",
     "record": "Grabar",
     "stop": "Detener",
-    "startHint": "Toca el micrófono para empezar. Hasta 5 minutos.",
+    "startHint": "Toca el micrófono para empezar. Hasta 2 minutos.",
     "recordingHint": "Grabando… toca para detener.",
     "yourClip": "Tu clip de voz",
     "again": "Grabar de nuevo",

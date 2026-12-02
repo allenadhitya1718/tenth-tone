@@ -23,14 +23,15 @@ import { useLeaveGuard } from '@/lib/useLeaveGuard';
 import { useAuth } from '@/providers/AuthProvider';
 import { useTheme } from '@/providers/ThemeProvider';
 
-const MAX_S = 5 * 60; // the recorder stops itself at five minutes
+const MAX_S = 2 * 60; // the recorder stops itself at two minutes (client, 3 Dec 2026)
+const WARN_S = 10; // the timer turns red for the last ten seconds
 const MIN_MS = 5000; // the server's minimum (0170)
 const MAX_CAPTION = 150;
 
-// Speech quality, small files: a 5-minute clip must stay under the upload
+// Speech quality, small files: a clip must stay well under the upload
 // limit. The Redmi ignored a plain AAC 64 kbps request and recorded at
-// ~192 kbps (370 KB for 15 s, ~7.4 MB for 5 minutes). HE-AAC on Android is
-// built for low-bitrate speech; 48 kbps mono is ~1.8 MB for 5 minutes.
+// ~192 kbps (370 KB for 15 s, ~2.9 MB for 2 minutes). HE-AAC on Android is
+// built for low-bitrate speech; 48 kbps mono is ~0.7 MB for 2 minutes.
 const VOICE_CLIP_PRESET: RecordingOptions = {
   ...RecordingPresets.HIGH_QUALITY,
   sampleRate: 32000,
@@ -39,7 +40,8 @@ const VOICE_CLIP_PRESET: RecordingOptions = {
   android: { outputFormat: 'mpeg4', audioEncoder: 'he_aac' },
 };
 
-// A voice clip (0170): the person records up to five minutes in the app,
+// A voice clip (0170): the person records up to two minutes in the app
+// (recorded here only; there is no way to upload an audio file),
 // listens back, picks a background photo, adds a caption and posts. It is
 // shown with live highlights in Explore, Home and on their profile.
 // Opened from the Create (+) menu. (Client, Nov 2026.)
@@ -92,6 +94,13 @@ export function VoiceClipMaker() {
     },
     VOICE_CLIP_PRESET,
   );
+
+  // The two-minute cap. The shared recorder stops itself only at five
+  // minutes (chat voice notes), so the clip maker stops it here.
+  const { recording, durationMs, finish } = rec;
+  useEffect(() => {
+    if (recording && durationMs >= MAX_S * 1000) finish();
+  }, [recording, durationMs, finish]);
 
   // Listening back to the recording.
   const player = useAudioPlayer(clip ? { uri: clip.media.uri } : null);
@@ -156,6 +165,7 @@ export function VoiceClipMaker() {
   const shownCover = ce.shownUri;
   const coverSource = ce.cover ? 'coverChosen' : myPhoto ? 'coverFromProfile' : 'coverBrand';
   const elapsedS = rec.recording ? rec.durationMs / 1000 : 0;
+  const nearEnd = rec.recording && elapsedS >= MAX_S - WARN_S;
   const header = <TopBar title={t('voice.title')} />;
 
   return (
@@ -173,7 +183,7 @@ export function VoiceClipMaker() {
 
       {!clip ? (
         <View style={styles.recordBox}>
-          <Text style={[styles.timer, { color: colors.text }]}>{`⁦${formatClock(elapsedS)} / ${formatClock(MAX_S)}⁩`}</Text>
+          <Text style={[styles.timer, { color: nearEnd ? colors.danger : colors.text }]}>{`⁦${formatClock(elapsedS)} / ${formatClock(MAX_S)}⁩`}</Text>
           <Pressable
             onPress={() => (rec.recording ? rec.finish() : void rec.begin())}
             style={[
