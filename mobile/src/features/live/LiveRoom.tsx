@@ -15,8 +15,10 @@ import {
   BackHandler,
   FlatList,
   I18nManager,
+  Dimensions,
   Keyboard,
   KeyboardAvoidingView,
+  LayoutAnimation,
   Linking,
   Platform,
   Pressable,
@@ -106,6 +108,24 @@ export function LiveRoom({ liveId, hostHint }: { liveId: string; hostHint: boole
   const { session } = useAuth();
   const me = session?.user.id ?? null;
   const insets = useSafeAreaInsets();
+  const [iosKeyboard, setIosKeyboard] = useState(0);
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+    const show = Keyboard.addListener('keyboardWillChangeFrame', (e) => {
+      const h = Math.max(0, Dimensions.get('screen').height - e.endCoordinates.screenY);
+      LayoutAnimation.configureNext(LayoutAnimation.create(e.duration || 250, 'keyboard', 'opacity'));
+      setIosKeyboard(h);
+    });
+    const hide = Keyboard.addListener('keyboardWillHide', (e) => {
+      LayoutAnimation.configureNext(LayoutAnimation.create(e.duration || 250, 'keyboard', 'opacity'));
+      setIosKeyboard(0);
+    });
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
   const qc = useQueryClient();
   const lookup = useProfileLookup();
 
@@ -182,19 +202,20 @@ export function LiveRoom({ liveId, hostHint }: { liveId: string; hostHint: boole
     // The host's phone records the live for a highlight (0167).
     recordLiveId: isHost ? liveId : null,
   });
-  const { stopRecording, resumeRecording } = agora;
+  const { stopRecording, resumeRecording, remoteMuted } = agora;
 
   const speakers = useMemo<StageSpeaker[]>(() => {
     if (!host) return [];
     const list: StageSpeaker[] = [
-      { user: host, isHost: true, isMe: isHost, muted: isHost ? agora.muted : undefined },
+      { user: host, isHost: true, isMe: isHost, muted: isHost ? agora.muted : remoteMuted.includes(agoraUidFor(host.id)) },
     ];
     for (const g of onStage) {
       const user: UserSummary = g.user ?? { id: g.user_id, name: null, handle: null, avatar_url: null };
-      list.push({ user, isHost: false, isMe: g.user_id === me, muted: g.user_id === me ? agora.muted : undefined, hostMuted: !!g.host_muted });
+      const muted = g.user_id === me ? agora.muted : remoteMuted.includes(agoraUidFor(g.user_id));
+      list.push({ user, isHost: false, isMe: g.user_id === me, muted, hostMuted: !!g.host_muted });
     }
     return list;
-  }, [host, isHost, onStage, me, agora.muted]);
+  }, [host, isHost, onStage, me, agora.muted, remoteMuted]);
 
   // Tell a guest when their place on stage changes.
   const prevStatus = useRef<LiveGuestStatus | null>(null);
@@ -600,7 +621,10 @@ export function LiveRoom({ liveId, hostHint }: { liveId: string; hostHint: boole
   }
 
   const hostName = host?.name || host?.handle || t('live.someone');
-  const composerBottom = Math.max(insets.bottom, 10);
+  // iPhone: lift the comment bar by the keyboard's own height. The
+  // KeyboardAvoidingView alone left the bar under the keyboard on iPhone
+  // (client report, 3 Dec 2026: "the bar goes down and I can't see or send").
+  const composerBottom = iosKeyboard > 0 ? iosKeyboard + 8 : Math.max(insets.bottom, 10);
 
   return (
     <View style={styles.root}>
@@ -622,7 +646,7 @@ export function LiveRoom({ liveId, hostHint }: { liveId: string; hostHint: boole
       {blurBg ? <BlurView intensity={60} tint="dark" style={StyleSheet.absoluteFill} /> : null}
       <View style={[StyleSheet.absoluteFill, styles.dim]} />
 
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" enabled={Platform.OS === 'android'}>
         {/* Top: host capsule on the left; top gifters, listeners and close on the right. */}
         <View style={[styles.header, { paddingTop: insets.top + 6 }]}>
           <HostChip
@@ -747,7 +771,11 @@ export function LiveRoom({ liveId, hostHint }: { liveId: string; hostHint: boole
                 onSubmitEditing={() => void sendComment()}
                 editable={isLive}
                 accessibilityLabel={t('live.chat.placeholder')}
-                onFocus={closeTray}
+                onFocus={() => {
+                  closeTray();
+                  setTyping(true);
+                }}
+                onBlur={() => setTyping(false)}
               />
               {text.trim() ? (
                 <Pressable onPress={() => void sendComment()} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('live.chat.send')} style={styles.sendBtn}>
@@ -756,57 +784,64 @@ export function LiveRoom({ liveId, hostHint }: { liveId: string; hostHint: boole
               ) : null}
             </View>
 
-            {isLive && amSpeaker ? (
-              <RoundIcon
-                icon={agora.muted ? 'mic-off' : 'mic'}
-                label={hostMutedMe ? t('live.guest.mutedByHost') : agora.muted ? t('live.mic.unmute') : t('live.mic.mute')}
-                onPress={() => (hostMutedMe ? showAlert(t('live.guest.mutedByHost'), t('live.guest.mutedByHostBody')) : agora.setMuted(!agora.muted))}
-                active={!agora.muted}
-              />
-            ) : null}
-            {isLive && canInvite ? (
-              <RoundIcon icon="person-add" label={t('live.invite.open')} onPress={() => setInviteOpen(true)} />
-            ) : null}
-            {isLive && isHost ? (
-              <RoundIcon icon="people" label={t('live.stage.manageA11y', { count: requestCount })} onPress={() => setManagerOpen(true)} badge={requestCount} />
-            ) : null}
-            {isLive && !isHost && myStatus === 'accepted' ? (
-              <RoundIcon icon="exit-outline" label={t('live.guest.leave')} onPress={onLeaveStage} />
-            ) : null}
-            {isLive && !isHost && myStatus !== 'accepted' ? (
-              <RoundIcon
-                icon={myStatus === 'requested' || myStatus === 'invited' ? 'hand-left' : 'hand-left-outline'}
-                label={
-                  myStatus === 'requested'
-                    ? t('live.guest.requested')
-                    : myStatus === 'invited'
-                      ? t('live.guest.invitedShort')
-                      : t('live.guest.request')
-                }
-                onPress={onHandPress}
-                active={myStatus === 'requested' || myStatus === 'invited'}
-                disabled={busyId === me}
-              />
-            ) : null}
-            {isLive && giftRecipients.length ? (
-              <Pressable onPress={() => setGiftsOpen(true)} accessibilityRole="button" accessibilityLabel={t('live.gifts.open')} style={styles.giftBtn} hitSlop={4}>
-                <Ionicons name="gift" size={22} color="#fff" />
-              </Pressable>
-            ) : null}
-            <RoundIcon icon="arrow-redo" label={t('live.share')} onPress={() => void share()} />
-            {!isHost ? (
-              <RoundIcon icon="ellipsis-horizontal" label={t('live.options')} onPress={() => setModTarget({ kind: 'stream', liveId, host })} />
-            ) : null}
-            {isLive ? (
-              <RoundIcon
-                icon="heart"
-                label={t('live.reactions.more')}
-                onPress={() => {
-                  sendReaction('❤️');
-                  setTrayOpen(true);
-                }}
-                tint="#ff2d55"
-              />
+            {/* While typing only the comment box shows, full width, like TikTok.
+                Otherwise: your stage controls, then options, share, hearts,
+                and the gift button last (client, 3 Dec 2026). */}
+            {!typing ? (
+              <>
+              {isLive && amSpeaker ? (
+                <RoundIcon
+                  icon={agora.muted ? 'mic-off' : 'mic'}
+                  label={hostMutedMe ? t('live.guest.mutedByHost') : agora.muted ? t('live.mic.unmute') : t('live.mic.mute')}
+                  onPress={() => (hostMutedMe ? showAlert(t('live.guest.mutedByHost'), t('live.guest.mutedByHostBody')) : agora.setMuted(!agora.muted))}
+                  active={!agora.muted}
+                />
+              ) : null}
+              {isLive && !isHost && myStatus === 'accepted' ? (
+                <RoundIcon icon="exit-outline" label={t('live.guest.leave')} onPress={onLeaveStage} />
+              ) : null}
+              {isLive && !isHost && myStatus !== 'accepted' ? (
+                <RoundIcon
+                  icon={myStatus === 'requested' || myStatus === 'invited' ? 'hand-left' : 'hand-left-outline'}
+                  label={
+                    myStatus === 'requested'
+                      ? t('live.guest.requested')
+                      : myStatus === 'invited'
+                        ? t('live.guest.invitedShort')
+                        : t('live.guest.request')
+                  }
+                  onPress={onHandPress}
+                  active={myStatus === 'requested' || myStatus === 'invited'}
+                  disabled={busyId === me}
+                />
+              ) : null}
+              {isLive && canInvite ? (
+                <RoundIcon icon="person-add" label={t('live.invite.open')} onPress={() => setInviteOpen(true)} />
+              ) : null}
+              {isLive && isHost ? (
+                <RoundIcon icon="people" label={t('live.stage.manageA11y', { count: requestCount })} onPress={() => setManagerOpen(true)} badge={requestCount} />
+              ) : null}
+              {!isHost ? (
+                <RoundIcon icon="ellipsis-horizontal" label={t('live.options')} onPress={() => setModTarget({ kind: 'stream', liveId, host })} />
+              ) : null}
+              <RoundIcon icon="arrow-redo" label={t('live.share')} onPress={() => void share()} />
+              {isLive ? (
+                <RoundIcon
+                  icon="heart"
+                  label={t('live.reactions.more')}
+                  onPress={() => {
+                    sendReaction('❤️');
+                    setTrayOpen(true);
+                  }}
+                  tint="#ff2d55"
+                />
+              ) : null}
+              {isLive && giftRecipients.length ? (
+                <Pressable onPress={() => setGiftsOpen(true)} accessibilityRole="button" accessibilityLabel={t('live.gifts.open')} style={styles.giftBtn} hitSlop={4}>
+                  <Ionicons name="gift" size={22} color="#fff" />
+                </Pressable>
+              ) : null}
+              </>
             ) : null}
           </View>
         </View>
@@ -1077,11 +1112,23 @@ function EndedCard({ live, isHost, peak, onDone }: { live: LiveStream; isHost: b
   const { t } = useTranslation();
   // The host's recording on this phone, for a highlight (0167).
   const [canHighlight] = useState(() => isHost && !!recordingFor(live.id));
+  const insets = useSafeAreaInsets();
   const seconds = live.ended_at
     ? (new Date(live.ended_at).getTime() - new Date(live.started_at).getTime()) / 1000
     : 0;
+  // A plain way out, not only "Other lives" (client, 3 Dec 2026).
+  const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
   return (
     <View style={[StyleSheet.absoluteFill, styles.endedWrap]} accessibilityViewIsModal>
+      <Pressable
+        onPress={close}
+        hitSlop={10}
+        style={[styles.close, styles.endedClose, { top: insets.top + 8 }]}
+        accessibilityRole="button"
+        accessibilityLabel={t('live.close')}
+      >
+        <Ionicons name="close" size={26} color="#fff" />
+      </Pressable>
       <View style={styles.ended}>
         <Ionicons name="radio-outline" size={40} color="#fff" />
         <Text style={styles.endedTitle} accessibilityRole="header">
@@ -1116,6 +1163,7 @@ const styles = StyleSheet.create({
   centerText: { color: DIM, fontSize: 14, textAlign: 'center' },
   wide: { alignSelf: 'stretch', paddingHorizontal: 24 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10 },
+  endedClose: { position: 'absolute', end: 12 },
   close: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   subRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, marginTop: 8 },
   rankChip: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(0,0,0,0.35)', borderRadius: 12, paddingHorizontal: 9, minHeight: 26 },
@@ -1145,7 +1193,7 @@ const styles = StyleSheet.create({
   chatEmpty: { color: DIM, fontSize: 13, textAlign: 'center', paddingVertical: 8 },
   chatNotice: { color: 'rgba(255,255,255,0.6)', fontSize: 12, marginTop: 6, textAlign: 'center' },
   bar: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8, paddingTop: 8 },
-  inputWrap: { flex: 1, flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 22, paddingStart: 14, paddingEnd: 4, minHeight: 44 },
+  inputWrap: { flex: 1, minWidth: 120, flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 22, paddingStart: 14, paddingEnd: 4, minHeight: 44 },
   input: { flex: 1, color: '#fff', fontSize: 15, paddingVertical: 10 },
   sendBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#1E56D6', alignItems: 'center', justifyContent: 'center' },
   round: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },

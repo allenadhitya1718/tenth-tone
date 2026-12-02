@@ -12,6 +12,7 @@ import {
   ConnectionStateType,
   createAgoraRtcEngine,
   ErrorCodeType,
+  RemoteAudioStateReason,
   type IRtcEngine,
   type IRtcEngineEventHandler,
 } from 'react-native-agora';
@@ -89,6 +90,9 @@ export function useAgoraAudio({ channel, uid, role, enabled, speaking, onLeave, 
   const [muted, setMutedState] = useState(false);
   const [activeRole, setActiveRole] = useState<AgoraRole | null>(null);
   const [remoteCount, setRemoteCount] = useState(0);
+  // Agora uids of speakers who muted their own mic, so every listener sees
+  // the muted badge, not only the person who muted (client, 3 Dec 2026).
+  const [remoteMuted, setRemoteMuted] = useState<number[]>([]);
 
   const engineRef = useRef<IRtcEngine | null>(null);
   const joinedRole = useRef<AgoraRole | null>(null);
@@ -198,6 +202,12 @@ export function useAgoraAudio({ channel, uid, role, enabled, speaking, onLeave, 
     // Ejected because the same account joined elsewhere: the Failed state
     // that follows must not overwrite that explanation.
     let kicked = false;
+    const markMuted = (remoteUid: number, isMuted: boolean) =>
+      setRemoteMuted((list) => {
+        const has = list.includes(remoteUid);
+        if (isMuted === has) return list;
+        return isMuted ? [...list, remoteUid] : list.filter((u) => u !== remoteUid);
+      });
     const handler: IRtcEngineEventHandler = {
       onJoinChannelSuccess: () => {
         if (cancelled) return;
@@ -223,7 +233,16 @@ export function useAgoraAudio({ channel, uid, role, enabled, speaking, onLeave, 
         remotes.add(remoteUid);
         if (!cancelled) setRemoteCount(remotes.size);
       },
+      onUserMuteAudio: (_c, remoteUid, isMuted) => {
+        if (!cancelled) markMuted(remoteUid, isMuted);
+      },
+      onRemoteAudioStateChanged: (_c, remoteUid, _state, reason) => {
+        if (cancelled) return;
+        if (reason === RemoteAudioStateReason.RemoteAudioReasonRemoteMuted) markMuted(remoteUid, true);
+        else if (reason === RemoteAudioStateReason.RemoteAudioReasonRemoteUnmuted) markMuted(remoteUid, false);
+      },
       onUserOffline: (_c, remoteUid) => {
+        if (!cancelled) markMuted(remoteUid, false);
         remotes.delete(remoteUid);
         remoteSpeaking = remoteSpeaking.filter((u) => u !== remoteUid);
         publishSpeaking();
@@ -299,6 +318,7 @@ export function useAgoraAudio({ channel, uid, role, enabled, speaking, onLeave, 
       recordingCtl.current = { stop: () => {}, resume: () => {} };
       try {
         engine.unregisterEventHandler(handler);
+        setRemoteMuted([]);
       } catch {}
       if (recording) {
         try {
@@ -413,5 +433,5 @@ export function useAgoraAudio({ channel, uid, role, enabled, speaking, onLeave, 
   const stopRecording = useCallback(() => recordingCtl.current.stop(), []);
   const resumeRecording = useCallback(() => recordingCtl.current.resume(), []);
 
-  return { status, error, clearError, muted, setMuted, activeRole, remoteCount, stopRecording, resumeRecording };
+  return { status, error, clearError, muted, setMuted, activeRole, remoteCount, remoteMuted, stopRecording, resumeRecording };
 }
