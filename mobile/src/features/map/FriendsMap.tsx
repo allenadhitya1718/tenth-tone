@@ -140,6 +140,10 @@ function MapScreen({
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();
   const mapRef = useRef<MapView>(null);
+  // On iPhone a tap on a person also reaches the map as a plain map tap
+  // (react-native-maps fires both), which closed the person's card the moment
+  // it opened. A map tap right after a person tap is that same tap: ignore it.
+  const lastPinTap = useRef(0);
 
   // The watcher and realtime run only while this screen is focused and the
   // app is in the foreground.
@@ -234,6 +238,7 @@ function MapScreen({
 
   const select = useCallback(
     (id: string) => {
+      lastPinTap.current = Date.now();
       setSelectedId(id);
       setSheetOpen(false);
       const p = pins.find((x) => x.id === id);
@@ -275,7 +280,10 @@ function MapScreen({
               onRegionChangeComplete={(_, d) => {
                 if (d?.isGesture && followId) stopFollowing();
               }}
-              onPress={() => setSelectedId(null)}
+              onPress={() => {
+                if (Date.now() - lastPinTap.current < 600) return;
+                setSelectedId(null);
+              }}
               mapPadding={{ top: insets.top + 60, bottom: 110, left: 0, right: 0 }}
               showsCompass={false}
               showsMyLocationButton={false}
