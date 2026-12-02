@@ -42,5 +42,10 @@ export function openLocation(loc: SharedLocation) {
     Platform.OS === 'ios'
       ? `https://maps.apple.com/?ll=${ll}&q=${q}`
       : `https://www.google.com/maps/search/?api=1&query=${ll}`;
+  // Android: the maps app first, the web page only when no maps app answers.
+  if (Platform.OS === 'android') {
+    void Linking.openURL(`geo:${ll}?q=${ll}(${q})`).catch(() => Linking.openURL(url).catch(() => {}));
+    return;
+  }
   void Linking.openURL(url).catch(() => {});
 }

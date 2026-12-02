@@ -291,6 +291,13 @@ function MapScreen({
               rotateEnabled={false}
               pitchEnabled={false}
               moveOnMarkerPress={false}
+              // A tap on a person reaches the map too, with their id. Opening
+              // the card from here as well means it opens even when the pin's
+              // own press event does not arrive.
+              onMarkerPress={(e) => {
+                const id = e.nativeEvent.id;
+                if (id && pins.some((p) => p.id === id)) select(id);
+              }}
               accessibilityLabel={t('map.mapA11y', { count: pins.length })}
             >
               {meCoord ? (
@@ -476,6 +483,7 @@ const FriendPin = memo(function FriendPin({
       dimmed={stale}
       selected={selected}
       accessibilityLabel={t('map.pinA11y', { name: pin.name })}
+      identifier={pin.id}
       onPress={() => onSelect(pin.id)}
     />
   );

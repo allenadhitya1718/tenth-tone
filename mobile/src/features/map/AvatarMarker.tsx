@@ -23,6 +23,8 @@ type Props = {
   // 0154: their note, as a speech bubble above the name.
   note?: string | null;
   accessibilityLabel: string;
+  // Lets the map's own onMarkerPress say which person was tapped.
+  identifier?: string;
   onPress?: () => void;
 };
 
@@ -43,6 +45,7 @@ export const AvatarMarker = memo(function AvatarMarker({
   selected,
   note,
   accessibilityLabel,
+  identifier,
   onPress,
 }: Props) {
   const [tracking, setTracking] = useState(true);
@@ -64,6 +67,7 @@ export const AvatarMarker = memo(function AvatarMarker({
       anchor={{ x: 0.5, y: 1 }}
       tracksViewChanges={tracking}
       zIndex={isMe ? 1000 : selected ? 900 : 1}
+      identifier={identifier}
       onPress={onPress}
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="button"

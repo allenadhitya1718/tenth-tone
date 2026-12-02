@@ -58,7 +58,13 @@ export function openPlaceInMaps(place: { name: string; lat: number | null; lng: 
         ? `https://maps.apple.com/?ll=${ll}&q=${q}`
         : `https://maps.apple.com/?q=${q}`
       : `https://www.google.com/maps/search/?api=1&query=${has ? ll : q}`;
-  Linking.openURL(url).catch(() => {
-    if (Platform.OS === 'android' && has) Linking.openURL(`geo:${ll}?q=${ll}(${q})`).catch(() => {});
-  });
+  // Android: the maps app first (the web link showed Google's web page with a
+  // "use the app" banner), the web link only when no maps app answers.
+  if (Platform.OS === 'android') {
+    Linking.openURL(has ? `geo:${ll}?q=${ll}(${q})` : `geo:0,0?q=${q}`).catch(() =>
+      Linking.openURL(url).catch(() => {}),
+    );
+    return;
+  }
+  Linking.openURL(url).catch(() => {});
 }
