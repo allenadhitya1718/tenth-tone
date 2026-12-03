@@ -31,6 +31,13 @@
       "join_failed": "Impossible de rejoindre le canal du talkie-walkie.",
       "same_uid": "Le talkie-walkie a été ouvert sur un autre appareil.",
       "mic_denied": "Autorisez l'accès au micro pour parler."
+    },
+    "background": {
+      "title": "Écouter en arrière-plan",
+      "explain": "Entendez le talkie-walkie de cette discussion même quand FLYP est fermé. Vous seul choisissez.",
+      "notifications": "Activez les notifications de FLYP, sinon il ne pourra pas se réveiller quand quelqu’un parle.",
+      "battery": "Si vous n’entendez rien, réglez l’utilisation de la batterie de FLYP sur « Sans restriction » dans les Réglages.",
+      "failed": "Impossible de modifier. Réessayez."
     }
   }
 }

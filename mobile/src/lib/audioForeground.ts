@@ -22,6 +22,9 @@
 // also needs RECORD_AUDIO already granted; without it (a walkie listener who
 // has never talked) the service runs as `mediaPlayback` only and is upgraded
 // the next time the app comes to the front with the permission.
+// The one exception is `background: true` (walkie-talkie heard with the app
+// closed, features/chat/walkie/backgroundListen.ts): started from a
+// high-priority FCM data push, which Android allows for `mediaPlayback` only.
 //
 // One service for the whole app: when several sessions overlap (rare: the
 // shared Agora engine allows one at a time) the notification shows the most
@@ -57,6 +60,16 @@ export type AudioSessionOptions = {
   title?: string | null;
   avatar?: string | null;
   video?: boolean;
+  /** Replaces the button's default label (the headless runtime has no i18n). */
+  endLabel?: string | null;
+  /**
+   * Started from a high-priority push with the app closed or in the
+   * background (walkie-talkie heard in the background, 0179): Android lets a
+   * `mediaPlayback` service start then (the FCM exemption), never a
+   * `microphone` one, so this session is playback only and does not wait
+   * for the app to come to the front.
+   */
+  background?: boolean;
 };
 
 const ANDROID = Platform.OS === 'android';
@@ -157,21 +170,24 @@ async function stopService() {
 }
 
 async function show(kind: AudioSessionKind, s: Session) {
-  const mic = await micGranted();
+  // A background start may only be media playback (see `background`).
+  const mic = s.background ? false : await micGranted();
   const types = mic
     ? [AndroidForegroundServiceType.FOREGROUND_SERVICE_TYPE_MICROPHONE, AndroidForegroundServiceType.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK]
     : [AndroidForegroundServiceType.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK];
-  const key = `${kind}|${mic ? 'mic' : 'play'}|${s.body ?? ''}|${s.title ?? ''}|${s.avatar ?? ''}|${s.video ? 1 : 0}|${s.onEnd ? 1 : 0}`;
+  const key = `${kind}|${mic ? 'mic' : 'play'}|${s.body ?? ''}|${s.title ?? ''}|${s.avatar ?? ''}|${s.video ? 1 : 0}|${s.onEnd ? 1 : 0}|${s.endLabel ?? ''}`;
   // Starting (or adding the microphone type) needs the app in front; a
   // same-type update of the running notification does not.
   const needsFront = !running || (mic && !shownKey.includes('|mic|'));
-  if (needsFront && AppState.currentState !== 'active') return;
+  if (needsFront && !s.background && AppState.currentState !== 'active') return;
   if (running && key === shownKey) return;
   await ensureChannel(kind);
   const call = kind === 'call';
   await notifee.displayNotification({
     id: NOTIFICATION_ID,
-    title: call && s.title ? s.title : i18n.t(`notify.fgs.${kind}.title`),
+    // A call's title is the other person; a background walkie's is "Sara is
+    // talking on walkie-talkie" (written by the server, no i18n headless).
+    title: s.title || i18n.t(`notify.fgs.${kind}.title`),
     body:
       call && s.title
         ? i18n.t(s.video ? 'notify.fgs.call.ongoingVideo' : 'notify.fgs.call.ongoingVoice')
@@ -198,7 +214,7 @@ async function show(kind: AudioSessionKind, s: Session) {
       // Opens the app; onOpen then takes the person to the screen.
       pressAction: { id: ACTION_OPEN, launchActivity: 'default' },
       // No launchActivity: hanging up does not open the app.
-      actions: s.onEnd ? [{ title: i18n.t(`notify.fgs.${kind}.end`), pressAction: { id: ACTION_END } }] : [],
+      actions: s.onEnd ? [{ title: s.endLabel || i18n.t(`notify.fgs.${kind}.end`), pressAction: { id: ACTION_END } }] : [],
     },
   });
   running = true;

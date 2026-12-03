@@ -210,7 +210,9 @@ async function allowed(): Promise<boolean> {
 // What this build can do with a push (push_tokens.caps, 0160).
 export const PUSH_CAPS: string[] =
   Platform.OS === 'android'
-    ? ['chat_style', 'ringtone']
+    ? // 'walkie_bg': the push task listens to a walkie-talkie from a
+      // 'walkie_talking' data push (0179, features/chat/walkie/backgroundListen).
+      ['chat_style', 'ringtone', 'walkie_bg']
     : Platform.OS === 'ios'
       ? // 'chat_avatar': this build has the Notification Service Extension
         // that shows the sender's photo (app.config.js FLYP_IOS_COMM_NOTIFS).

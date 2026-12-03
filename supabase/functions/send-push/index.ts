@@ -37,8 +37,14 @@
 //
 // A push is a courtesy: every failure is logged and swallowed, and a token
 // the provider says is dead is deleted so it is never tried again.
+//
+// The FCM / APNs transport lives in ../_shared/push.ts (shared with
+// walkie-ping, 0179). iPhone Push to Talk tokens (push_tokens.kind 'ptt') are
+// never sent ordinary pushes (deviceTokens below).
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
+
+import { apnsReady, fcmReady, sendApns, sendFcm, type Result } from '../_shared/push.ts';
 
 import { fill, normLang, STRINGS, type Lang, type Strings } from './strings.ts';
 
@@ -46,12 +52,6 @@ const env = (k: string) => (Deno.env.get(k) ?? '').trim();
 const SUPABASE_URL = env('SUPABASE_URL');
 const SERVICE_KEY = env('SUPABASE_SERVICE_ROLE_KEY');
 const RECONCILE_SECRET = env('RECONCILE_SECRET');
-const FCM_SA = env('FCM_SERVICE_ACCOUNT_JSON');
-const APNS_KEY_ID = env('APNS_KEY_ID');
-const APNS_TEAM_ID = env('APNS_TEAM_ID');
-const APNS_KEY_P8 = env('APNS_KEY_P8');
-const APNS_TOPIC = env('APNS_TOPIC') || 'com.flyp.social';
-const APNS_HOST = env('APNS_HOST') || 'https://api.push.apple.com';
 
 // How long a call rings (mobile/src/features/call/callSession.ts RING_TIMEOUT_MS).
 const RING_MS = 45_000;
@@ -61,98 +61,6 @@ type Db = ReturnType<typeof makeDb>;
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
-
-// ── small crypto helpers ──
-const enc = new TextEncoder();
-const b64url = (data: ArrayBuffer | Uint8Array | string) => {
-  const bytes = typeof data === 'string' ? enc.encode(data) : new Uint8Array(data);
-  let s = ''; for (const b of bytes) s += String.fromCharCode(b);
-  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-};
-const pemToDer = (pem: string) => {
-  const b64 = pem.replace(/-----[A-Z ]+-----/g, '').replace(/\s+/g, '');
-  const bin = atob(b64); const out = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-  return out.buffer;
-};
-async function signJwt(header: object, claims: object, key: CryptoKey, alg: 'RS256' | 'ES256') {
-  const input = b64url(JSON.stringify(header)) + '.' + b64url(JSON.stringify(claims));
-  const params = alg === 'RS256' ? { name: 'RSASSA-PKCS1-v1_5' } : { name: 'ECDSA', hash: 'SHA-256' };
-  const sig = await crypto.subtle.sign(params, key, enc.encode(input));
-  return input + '.' + b64url(sig);
-}
-
-// ── FCM (Android) ──
-let fcmToken: { value: string; exp: number } | null = null;
-let fcmProject = '';
-async function fcmAccessToken(): Promise<string> {
-  if (fcmToken && fcmToken.exp > Date.now() / 1000 + 60) return fcmToken.value;
-  const sa = JSON.parse(FCM_SA);
-  fcmProject = sa.project_id;
-  const key = await crypto.subtle.importKey('pkcs8', pemToDer(sa.private_key), { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
-  const now = Math.floor(Date.now() / 1000);
-  const jwt = await signJwt({ alg: 'RS256', typ: 'JWT' }, {
-    iss: sa.client_email, scope: 'https://www.googleapis.com/auth/firebase.messaging',
-    aud: sa.token_uri || 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600,
-  }, key, 'RS256');
-  const r = await fetch(sa.token_uri || 'https://oauth2.googleapis.com/token', {
-    method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: 'grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=' + encodeURIComponent(jwt),
-  });
-  const t = await r.json();
-  if (!r.ok || !t.access_token) throw new Error('fcm oauth: ' + JSON.stringify(t).slice(0, 200));
-  fcmToken = { value: t.access_token, exp: now + (t.expires_in || 3600) };
-  return fcmToken.value;
-}
-
-type Result = true | 'dead' | string;
-
-// `message` is an FCM v1 message without its token.
-// true = delivered or retryable; 'dead' = the token is gone, delete it
-async function sendFcm(token: string, message: Record<string, unknown>): Promise<Result> {
-  const access = await fcmAccessToken();
-  const r = await fetch(`https://fcm.googleapis.com/v1/projects/${fcmProject}/messages:send`, {
-    method: 'POST', headers: { Authorization: 'Bearer ' + access, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message: { token, ...message } }),
-  });
-  if (r.ok) return true;
-  const e = await r.json().catch(() => ({}));
-  const code = e?.error?.details?.find((d: { errorCode?: string }) => d.errorCode)?.errorCode || e?.error?.status || String(r.status);
-  if (r.status === 404 || code === 'UNREGISTERED' || code === 'NOT_FOUND') return 'dead';
-  return 'fcm ' + r.status + ' ' + code;
-}
-
-// ── APNs (iPhone) ──
-let apnsJwt: { value: string; iat: number } | null = null;
-async function apnsBearer(): Promise<string> {
-  const now = Math.floor(Date.now() / 1000);
-  if (apnsJwt && now - apnsJwt.iat < 50 * 60) return apnsJwt.value;   // Apple: refresh within the hour
-  const key = await crypto.subtle.importKey('pkcs8', pemToDer(APNS_KEY_P8), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
-  const jwt = await signJwt({ alg: 'ES256', kid: APNS_KEY_ID }, { iss: APNS_TEAM_ID, iat: now }, key, 'ES256');
-  apnsJwt = { value: jwt, iat: now };
-  return jwt;
-}
-type ApnsOpts = { pushType?: 'alert' | 'background' | 'voip'; priority?: '10' | '5'; collapseId?: string; expiresAt?: number };
-async function sendApns(token: string, payload: Record<string, unknown>, o: ApnsOpts = {}): Promise<Result> {
-  const headers: Record<string, string> = {
-    authorization: 'bearer ' + await apnsBearer(),
-    // A VoIP push goes to the app's ".voip" topic (PushKit, 0160).
-    'apns-topic': o.pushType === 'voip' ? APNS_TOPIC + '.voip' : APNS_TOPIC,
-    'apns-push-type': o.pushType ?? 'alert',
-    'apns-priority': o.priority ?? '10',
-  };
-  if (o.collapseId) headers['apns-collapse-id'] = o.collapseId.slice(0, 64);
-  if (o.expiresAt) headers['apns-expiration'] = String(Math.floor(o.expiresAt / 1000));
-  const r = await fetch(`${APNS_HOST}/3/device/${token}`, { method: 'POST', headers, body: JSON.stringify(payload) });
-  if (r.ok) return true;
-  const e = await r.json().catch(() => ({}));
-  const reason = e?.reason || String(r.status);
-  if (r.status === 410 || reason === 'BadDeviceToken' || reason === 'Unregistered' || reason === 'DeviceTokenNotForTopic') return 'dead';
-  return 'apns ' + r.status + ' ' + reason;
-}
-
-const fcmReady = () => !!FCM_SA;
-const apnsReady = () => !!(APNS_KEY_P8 && APNS_KEY_ID && APNS_TEAM_ID);
 
 // ── what to say ──
 type Row = { id: string; user_id: string; actor_id: string | null; type: string; payload: Record<string, unknown> | null };
@@ -649,6 +557,18 @@ type TokenRow = { token: string; platform: string; lang: string | null; caps?: s
 const TOKEN_COLS = 'token,platform,lang,caps,voip_token';
 const can = (t: TokenRow, cap: string) => Array.isArray(t.caps) && t.caps.includes(cap);
 
+// A person's ordinary device tokens. Since 0179 push_tokens also holds iPhone
+// Push to Talk tokens (kind 'ptt', used only by walkie-ping): an ordinary
+// alert sent to one would come back DeviceTokenNotForTopic and delete it as
+// dead, so they are left out. Before 0179 there is no kind column (42703):
+// then every row is a device token.
+async function deviceTokens(db: Db, userId: string): Promise<TokenRow[]> {
+  const { data, error } = await db.from('push_tokens').select(TOKEN_COLS).eq('user_id', userId).neq('kind', 'ptt');
+  if (!error) return (data ?? []) as TokenRow[];
+  const { data: all } = await db.from('push_tokens').select(TOKEN_COLS).eq('user_id', userId);
+  return (all ?? []) as TokenRow[];
+}
+
 async function actorOf(db: Db, id: string | null): Promise<{ name: string; avatar: string }> {
   if (!id) return { name: 'FLYP', avatar: '' };
   const { data: a } = await db.from('profiles').select('name,handle,avatar_url').eq('id', id).maybeSingle();
@@ -684,7 +604,7 @@ async function handleCallEnded(db: Db, callId: string) {
   if (call.status === 'ringing') return json({ ok: true, skipped: 'still_ringing' });
   // Old rings are long gone from the phone; do not leave a stale "missed".
   if (Date.now() - Date.parse(call.created_at) > 6 * 3600_000) return json({ ok: true, skipped: 'old_call' });
-  const { data: tokens } = await db.from('push_tokens').select(TOKEN_COLS).eq('user_id', call.callee_id);
+  const tokens = await deviceTokens(db, call.callee_id);
   if (!tokens || !tokens.length) return json({ ok: true, skipped: 'no_tokens' });
   const actor = await actorOf(db, call.caller_id);
   return fanOut(db, tokens as TokenRow[], (t) => sendCallEnded(t, call as CallRow, normLang(t.lang), actor.name, actor.avatar), 'call ' + callId);
@@ -692,7 +612,7 @@ async function handleCallEnded(db: Db, callId: string) {
 
 // ── a chat was read on one phone: clear its notification on all (0161) ──
 async function handleChatRead(db: Db, chatId: string, userId: string) {
-  const { data: tokens } = await db.from('push_tokens').select(TOKEN_COLS).eq('user_id', userId);
+  const tokens = await deviceTokens(db, userId);
   if (!tokens || !tokens.length) return json({ ok: true, skipped: 'no_tokens' });
   const data = { kind: 'chat_read', chat_id: chatId };
   return fanOut(db, tokens as TokenRow[], async (t) => {
@@ -745,7 +665,7 @@ async function handleNotification(db: Db, id: string) {
     call = c as CallRow;
   }
 
-  const { data: tokens } = await db.from('push_tokens').select(TOKEN_COLS).eq('user_id', row.user_id);
+  const tokens = await deviceTokens(db, row.user_id);
   if (!tokens || !tokens.length) return json({ ok: true, skipped: 'no_tokens' });
 
   const actor = await actorOf(db, row.actor_id);

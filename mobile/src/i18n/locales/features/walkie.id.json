@@ -27,6 +27,13 @@
       "join_failed": "Tidak dapat bergabung ke saluran walkie-talkie.",
       "same_uid": "Walkie-talkie dibuka di perangkat lain.",
       "mic_denied": "Izinkan akses mikrofon untuk bicara."
+    },
+    "background": {
+      "title": "Dengarkan di latar belakang",
+      "explain": "Dengar walkie-talkie chat ini meski FLYP ditutup. Hanya kamu yang memilih ini.",
+      "notifications": "Nyalakan notifikasi FLYP, kalau tidak suaranya tidak bisa sampai saat seseorang bicara.",
+      "battery": "Kalau tidak terdengar, atur penggunaan baterai FLYP ke \"Tidak dibatasi\" di Pengaturan.",
+      "failed": "Tidak bisa mengubah. Coba lagi."
     }
   }
 }

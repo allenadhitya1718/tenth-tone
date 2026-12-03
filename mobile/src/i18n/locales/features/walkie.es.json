@@ -31,6 +31,13 @@
       "join_failed": "No se pudo unir al canal del walkie-talkie.",
       "same_uid": "El walkie-talkie se abrió en otro dispositivo.",
       "mic_denied": "Permite el acceso al micrófono para hablar."
+    },
+    "background": {
+      "title": "Escuchar en segundo plano",
+      "explain": "Oye el walkie-talkie de este chat aunque FLYP esté cerrado. Solo tú decides esto.",
+      "notifications": "Activa las notificaciones de FLYP; si no, no podrá avisarte cuando alguien hable.",
+      "battery": "Si no lo oyes, pon el uso de batería de FLYP en «Sin restricciones» en Ajustes.",
+      "failed": "No se pudo cambiar. Inténtalo de nuevo."
     }
   }
 }

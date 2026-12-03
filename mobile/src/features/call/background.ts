@@ -6,7 +6,9 @@
 //
 //   expo-notifications background task  every push the app receives while
 //       not in front: an incoming call is drawn as the ringing call
-//       notification; "call over" takes it away (and leaves "missed call").
+//       notification; "call over" takes it away (and leaves "missed call");
+//       "someone is talking on walkie-talkie" (0179) starts listening to
+//       that chat (features/chat/walkie/backgroundListen.ts, loaded lazily).
 //   notify-kit background events         Accept / Decline / tap on that
 //       notification. Decline is done right here, without opening the app.
 //       Accept and tap open the app; what to do once it is up waits in
@@ -190,6 +192,20 @@ async function onPush(payload: Notifications.NotificationTaskPayload | undefined
   // The chat was read on another phone (0161): its notification goes.
   if (d.kind === 'chat_read' && typeof d.chat_id === 'string') {
     await clearChatNotification(d.chat_id);
+    return;
+  }
+
+  // Someone started talking on the walkie-talkie of a chat this person
+  // listens to in the background (0179, Android): join it as a listener.
+  // Loaded only now, so the Agora module is not part of every push.
+  if (d.kind === 'walkie_talking') {
+    const { handleWalkiePing, parseWalkiePush } = await import('@/features/chat/walkie/backgroundListen');
+    const ping = parseWalkiePush(d);
+    if (ping) {
+      await handleWalkiePing(ping, {
+        openChat: (chatId) => deliver({ action: 'route', route: `/chat/${chatId}` }),
+      });
+    }
     return;
   }
 

@@ -24,6 +24,7 @@ import {
   claimAgora,
   fetchWalkieToken,
   openWalkieSignal,
+  pingWalkieListeners,
   type WalkiePresence,
   type WalkieSignal,
   walkieChannelName,
@@ -31,6 +32,8 @@ import {
 import { agoraUidFor, AGORA_APP_ID } from '@/features/live/config';
 import { startAudioForeground } from '@/lib/audioForeground';
 
+import { stopWalkieBackgroundListen, takeWalkieResume } from './backgroundListen';
+import { useWalkieBackground, type WalkieBackground } from './useWalkieBackground';
 import { talkingLine } from './WalkieBar';
 
 // Live push-to-talk in a chat thread (client note 26). See src/api/walkie.ts
@@ -56,9 +59,13 @@ import { talkingLine } from './WalkieBar';
 //   Android a foreground service (lib/audioForeground, types microphone +
 //           mediaPlayback) with the ongoing "Walkie-talkie on" notification,
 //           whose line says who is talking.
-// Neither platform can start listening from a closed (swiped-away) app
-// without a new native build: Apple's Push to Talk framework on iOS, a
-// high-priority FCM data push that starts the foreground service on Android.
+// From a closed (swiped-away) app, a member who switched on "Listen in the
+// background" for the chat (0179) is woken when someone starts talking: the
+// talker's app calls walkie-ping (pingWalkieListeners, on every press, at
+// most once per 20 s), which sends a high-priority FCM data push on Android
+// (./backgroundListen.ts joins as a listener from the push task) and a Push
+// to Talk push on iPhone (modules/flyp-ptt). Opening the app hands over to
+// this hook, with walkie already on when that chat is opened.
 
 export type WalkieStatus = 'off' | 'connecting' | 'connected' | 'reconnecting' | 'error';
 export type WalkieError = 'busy' | 'forbidden' | 'unavailable' | 'not_installed' | 'join_failed' | 'same_uid' | 'mic_denied';
@@ -79,6 +86,8 @@ export type WalkieControls = {
   speakers: WalkieSpeaker[];
   /** Other members with walkie on. */
   listeners: number;
+  /** "Listen in the background" for this chat (0179). */
+  background: WalkieBackground;
 };
 
 type Options = {
@@ -88,6 +97,8 @@ type Options = {
   others: UserSummary[] | undefined;
   /** False for an unaccepted request or while the chat is loading. */
   allowed: boolean;
+  /** The chat's name (iPhone shows it in its Push to Talk UI). */
+  chatName?: string | null;
 };
 
 // Volume is 0-255. Below this is breathing and room noise.
@@ -151,10 +162,11 @@ function toAudience(engine: IRtcEngine) {
   });
 }
 
-export function useWalkie({ chatId, me, myName, others, allowed }: Options): WalkieControls {
+export function useWalkie({ chatId, me, myName, others, allowed, chatName = null }: Options): WalkieControls {
   const [focused, setFocused] = useState(true);
   const [appActive, setAppActive] = useState(AppState.currentState === 'active');
-  const [on, setOnState] = useState(false);
+  // Opened from (or while) hearing this chat in the background: stay on.
+  const [on, setOnState] = useState(() => takeWalkieResume(chatId));
   const [status, setStatus] = useState<WalkieStatus>('off');
   const [error, setError] = useState<WalkieError | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -188,6 +200,10 @@ export function useWalkie({ chatId, me, myName, others, allowed }: Options): Wal
   const talkTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const signalRef = useRef<WalkieSignal | null>(null);
   const shared = useRef({ on: false, talking: false });
+  const presenceRef = useRef<WalkiePresence[]>([]);
+  useEffect(() => {
+    presenceRef.current = presence;
+  }, [presence]);
 
   const pushSignal = useCallback((next: { on: boolean; talking: boolean }) => {
     shared.current = next;
@@ -285,10 +301,15 @@ export function useWalkie({ chatId, me, myName, others, allowed }: Options): Wal
       setTalking(true);
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
       pushSignal({ on: true, talking: true });
+      // Wake the members who listen in the background and are not here now.
+      pingWalkieListeners(
+        chatId,
+        presenceRef.current.filter((p) => p.on).map((p) => p.user_id),
+      );
       if (talkTimer.current) clearTimeout(talkTimer.current);
       talkTimer.current = setTimeout(stopTalking, MAX_TALK_MS);
     })();
-  }, [pushSignal, stopTalking]);
+  }, [chatId, pushSignal, stopTalking]);
 
   // ---------- audio ----------
   useEffect(() => {
@@ -331,6 +352,9 @@ export function useWalkie({ chatId, me, myName, others, allowed }: Options): Wal
       joined.current = false;
     };
 
+    // A listener started from a push (FLYP was closed or in the background)
+    // hands the engine over to the thread.
+    stopWalkieBackgroundListen();
     const release = claimAgora('walkie', () => {
       // A live room or call is taking the engine: get out of its way now,
       // synchronously, then switch walkie off.
@@ -521,6 +545,8 @@ export function useWalkie({ chatId, me, myName, others, allowed }: Options): Wal
 
   const listeners = useMemo(() => presence.filter((p) => p.on).length, [presence]);
 
+  const background = useWalkieBackground(chatId, allowed && !!me && on, chatName);
+
   // The ongoing "Walkie-talkie on" notification (Android foreground
   // service; a no-op on iOS), started when walkie comes on with the app in
   // front. While someone talks its line says who ("Sara is talking"), so a
@@ -564,7 +590,8 @@ export function useWalkie({ chatId, me, myName, others, allowed }: Options): Wal
       stopTalking,
       speakers,
       listeners,
+      background,
     }),
-    [on, allowed, setOn, audioOn, status, error, retry, talking, startTalking, stopTalking, speakers, listeners],
+    [on, allowed, setOn, audioOn, status, error, retry, talking, startTalking, stopTalking, speakers, listeners, background],
   );
 }

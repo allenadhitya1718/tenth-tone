@@ -29,6 +29,13 @@
       "join_failed": "Telsiz kanalına katılınamadı.",
       "same_uid": "Telsiz başka bir cihazda açıldı.",
       "mic_denied": "Konuşmak için mikrofon erişimine izin ver."
+    },
+    "background": {
+      "title": "Arka planda dinle",
+      "explain": "FLYP kapalıyken bile bu sohbetin telsizini duy. Bunu yalnızca sen seçersin.",
+      "notifications": "FLYP bildirimlerini aç; yoksa biri konuştuğunda ses sana ulaşamaz.",
+      "battery": "Duymuyorsan, Ayarlar'da FLYP'nin pil kullanımını \"Kısıtlanmamış\" yap.",
+      "failed": "Değiştirilemedi. Tekrar dene."
     }
   }
 }

@@ -145,6 +145,7 @@ export function ChatThread({ chatId }: { chatId: string }) {
     others: info.data?.others,
     // Not inside an unanswered request: accepting comes first.
     allowed: !!info.data && !isRequest,
+    chatName: info.data?.title ?? listed?.title ?? null,
   });
 
   const [emojiOpen, setEmojiOpen] = useState(false);
