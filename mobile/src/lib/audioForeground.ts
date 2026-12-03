@@ -194,6 +194,7 @@ async function show(kind: AudioSessionKind, s: Session) {
         : s.body || i18n.t(`notify.fgs.${kind}.body`),
     data: { kind: KIND, session: kind },
     android: {
+      smallIcon: 'notification_icon', // white FLYP wave, see chatNotification.ts
       channelId: call ? CALL_CHANNEL : CHANNEL,
       ...(call
         ? {

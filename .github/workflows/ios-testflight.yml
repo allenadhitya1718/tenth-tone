@@ -70,6 +70,7 @@ jobs:
       - name: Native fingerprint
         env:
           FLYP_IOS_COMM_NOTIFS: ${{ vars.FLYP_IOS_COMM_NOTIFS }}
+          FLYP_IOS_PTT: '1'
         run: |
           echo "iOS fingerprint: \`$(npx expo-updates fingerprint:generate --platform ios | node -p 'JSON.parse(require("fs").readFileSync(0)).hash')\`" | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -84,6 +85,10 @@ jobs:
           # Set the repository variable to 1 once "Communication
           # Notifications" is enabled for com.flyp.social in the Apple portal.
           FLYP_IOS_COMM_NOTIFS: ${{ vars.FLYP_IOS_COMM_NOTIFS }}
+          # Walkie-talkie heard with FLYP closed (Apple Push to Talk, modules/flyp-ptt).
+          # Needs "Push to Talk" on for com.flyp.social in the Apple portal.
+          # The update workflow passes the same value (iOS fingerprint).
+          FLYP_IOS_PTT: '1'
         run: eas build --platform ios --profile production --local --non-interactive --output ${{ github.workspace }}/flyp.ipa
 
       # eas submit only takes an App Store Connect key from eas.json when it runs

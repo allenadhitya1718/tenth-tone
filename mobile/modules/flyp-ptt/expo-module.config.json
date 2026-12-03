@@ -1,0 +1,10 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["FlypPttModule"],
+    "appDelegateSubscribers": ["FlypPttAppDelegate"]
+  },
+  "android": {
+    "modules": ["expo.modules.flypptt.FlypPttModule"]
+  }
+}

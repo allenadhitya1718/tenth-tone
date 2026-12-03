@@ -155,6 +155,12 @@ async function draw(meta: Meta, lines: Line[], quiet: boolean, unread: number) {
     },
     android: {
       channelId: CHAT_CHANNEL,
+      // The white FLYP wave (expo-notifications 'icon' in app.json). Without
+      // it Android drew the colour app icon as a plain white square (phone
+      // test, 3 Dec 2026). Only builds that have the drawable get this code:
+      // it changes the native fingerprint.
+      smallIcon: 'notification_icon',
+      color: '#1E56D6',
       category: AndroidCategory.MESSAGE,
       groupId: GROUP_ID,
       visibility: AndroidVisibility.PRIVATE,
@@ -233,6 +239,7 @@ async function drawSummary() {
     title: 'FLYP',
     body: text,
     android: {
+      smallIcon: 'notification_icon', // white FLYP wave, see chatNotification.ts
       channelId: CHAT_CHANNEL,
       groupId: GROUP_ID,
       groupSummary: true,

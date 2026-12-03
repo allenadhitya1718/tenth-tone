@@ -152,6 +152,7 @@ export async function showIncomingCall(c: IncomingCallPush): Promise<void> {
     body: escapeHtml(c.text),
     data: { kind: 'incoming_call', call_id: c.callId, notification_id: c.notificationId },
     android: {
+      smallIcon: 'notification_icon', // white FLYP wave, see chatNotification.ts
       channelId: CALL_CHANNEL,
       category: AndroidCategory.CALL,
       importance: AndroidImportance.HIGH,
@@ -225,6 +226,7 @@ export async function handleCallEnded(e: CallEndedPush): Promise<void> {
         chat_id: e.chatId,
       },
       android: {
+        smallIcon: 'notification_icon', // white FLYP wave, see chatNotification.ts
         channelId: MISSED_CHANNEL,
         pressAction: { id: 'default', launchActivity: 'default' },
         autoCancel: true,
