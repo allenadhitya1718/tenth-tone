@@ -107,7 +107,11 @@ export async function signOut() {
   // The token is removed while the session can still authorise the delete;
   // otherwise the next account on this phone gets the previous one's pushes.
   await unregisterPush().catch(() => {});
-  await supabase.auth.signOut();
+  // This phone only. The default ('global') ended the account's sessions on
+  // every phone: logging out on one test phone signed the other out too
+  // (phone test, 3 Dec 2026). "Log out of other devices" stays in settings
+  // (accountAuth.ts, scope 'others').
+  await supabase.auth.signOut({ scope: 'local' });
 }
 
 // The signup wizard collects a birthday, but there is no session to save it
