@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { memo, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Animated, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, I18nManager, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { countHighlightPlay, type LiveHighlight } from '@/api/highlights';
 import type { RepostedBy } from '@/api/reposts';
@@ -234,8 +234,8 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   mutedText: { color: '#fff', fontSize: 12, fontWeight: '600' },
-  // Clear of the action column on the trailing edge.
-  caption: { position: 'absolute', start: 12, end: 76, bottom: 22, gap: 4 },
+  // Clear of the action column, which stays on the right in every language.
+  caption: { position: 'absolute', ...(I18nManager.isRTL ? { start: 76, end: 12 } : { start: 12, end: 76 }), bottom: 22, gap: 4 },
   who: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', maxWidth: '100%' },
   handle: { flexShrink: 1, color: '#fff', fontWeight: '800', fontSize: 15, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 4 },
   title: { color: '#fff', fontSize: 15, lineHeight: 21, fontWeight: '600', textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 4 },

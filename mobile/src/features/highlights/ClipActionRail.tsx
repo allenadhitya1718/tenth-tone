@@ -5,7 +5,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, I18nManager, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { clipKeys, fetchMyFollowingIds, fetchMyLikedClipIds, likeClip, unlikeClip } from '@/api/clipEngagement';
 import { deleteHighlight, fetchSavedHighlightIds, highlightKeys, type LiveHighlight, saveHighlight, unsaveHighlight } from '@/api/highlights';
@@ -313,7 +313,9 @@ function RailButton({
 const SHADOW = { textShadowColor: 'rgba(0,0,0,0.55)', textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } } as const;
 
 const styles = StyleSheet.create({
-  rail: { position: 'absolute', end: 8, bottom: 24, alignItems: 'center', gap: 10 },
+  // Always on the physical right, in Arabic too, as on TikTok (client: "the
+  // same order as TikTok"). In RTL 'start' is the right-hand side.
+  rail: { position: 'absolute', ...(I18nManager.isRTL ? { start: 8 } : { end: 8 }), bottom: 24, alignItems: 'center', gap: 10 },
   avatarWrap: { width: 52, height: 60, alignItems: 'center', marginBottom: 2 },
   avatarHit: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },
   avatar: { width: 46, height: 46, borderRadius: 23, borderWidth: 2, borderColor: '#fff' },

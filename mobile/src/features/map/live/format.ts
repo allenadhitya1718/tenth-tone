@@ -5,7 +5,11 @@ import type { TFunction } from 'i18next';
 // Arabic, while a clock time is what people plan around anyway.
 export function liveLeft(until: string | Date, now: number, t: TFunction, locale: string): string {
   const end = new Date(until);
-  const min = Math.max(1, Math.ceil((end.getTime() - now) / 60_000));
+  // `now` can be up to a minute old (it ticks once a minute): a share just
+  // started for 15 minutes read '16 min left' on the phone test. The later of
+  // the two is the real now.
+  const cur = Math.max(now, Date.now());
+  const min = Math.max(1, Math.ceil((end.getTime() - cur) / 60_000));
   if (min < 60) return t('map.live.minLeft', { count: min });
   return t('map.live.untilTime', { time: clock(end, locale) });
 }

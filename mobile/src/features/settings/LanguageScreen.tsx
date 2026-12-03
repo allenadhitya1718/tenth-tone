@@ -21,7 +21,9 @@ export function LanguageScreen() {
       const target = LANGUAGES.find((l) => l.code === code)?.native ?? code;
       const yes = await confirm({
         title: t('settings2.language.restartTitle'),
-        message: t('settings2.language.restartMessage', { language: target }),
+        // Isolated (FSI…PDI) so an Arabic name inside an English sentence
+        // doesn't reorder it ('…so the العربية .app will restart', phone test).
+        message: t('settings2.language.restartMessage', { language: `\u2068${target}\u2069` }),
         confirmLabel: t('settings2.language.restartConfirm'),
         cancelLabel: t('common.cancel'),
       });

@@ -127,7 +127,8 @@ function SheetAction({
 }
 
 const styles = StyleSheet.create({
-  body: { paddingHorizontal: 20, paddingBottom: 8, gap: 16, alignItems: 'stretch' },
+  // Starts below the sheet's own close button so the white card never hides it.
+  body: { paddingHorizontal: 20, paddingTop: 36, paddingBottom: 8, gap: 16, alignItems: 'stretch' },
   card: { backgroundColor: '#fff', borderRadius: 20, padding: 18, alignItems: 'center', gap: 14 },
   who: { flexDirection: 'row', alignItems: 'center', gap: 12, alignSelf: 'stretch' },
   name: { color: '#111', fontSize: 17, fontWeight: '800' },
