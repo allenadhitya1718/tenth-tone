@@ -988,17 +988,17 @@ export function subscribeToInbox(cb: (row: MessageRow) => void): Unsubscribe {
   );
 }
 
-// Unread messages across all chats, for the tab badge. Never throws.
+// How many chats have unread messages, for the tab badge. Never throws.
 export async function countUnreadChats(): Promise<number> {
   try {
     const me = await uid();
     if (!me) return 0;
     const { data, error } = await supabase.rpc('chat_unread_counts');
     if (error || !Array.isArray(data)) return 0;
-    return (data as { unread_count: number | string | null }[]).reduce(
-      (n, r) => n + (Number(r.unread_count) || 0),
-      0,
-    );
+    // The Chat tab badge counts CHATS with something unread, as WhatsApp
+    // does, not messages: 4 messages from one person read '1' (owner, 3 Dec).
+    return (data as { unread_count: number | string | null }[]).filter((r) => (Number(r.unread_count) || 0) > 0)
+      .length;
   } catch {
     return 0;
   }
