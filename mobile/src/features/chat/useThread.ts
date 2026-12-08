@@ -122,7 +122,15 @@ export function useThread(chatId: string, me: string | undefined, info: ChatInfo
 
   useEffect(() => {
     if (!chatId || !me) return;
-    const unsub = subscribeToMessages(chatId, (row: MessageRow) => {
+    const unsub = subscribeToMessages(chatId, (incoming: MessageRow) => {
+      // A poll, contact or document carries its details in meta. One that
+      // arrived live showed a document without its size (two-phone test,
+      // 8 Dec 2026): meta can come through as JSON text, so it is parsed
+      // here, and if it is still missing the thread is fetched again.
+      const row = { ...incoming, meta: parseMetaValue(incoming.meta) } as MessageRow;
+      if (['poll', 'contact', 'file'].includes(row.type || '') && !row.meta) {
+        void qc.invalidateQueries({ queryKey: key });
+      }
       // The inbox row is already right when you go back to it.
       patchChatPreview(qc, row, me, chatId);
       let fromOther = false;
@@ -312,4 +320,18 @@ export function useThread(chatId: string, me: string | undefined, info: ChatInfo
   );
 
   return { messages, receipts, send, react, remove };
+}
+
+// meta as an object whatever form the live stream delivered it in.
+function parseMetaValue(v: unknown): MessageRow['meta'] {
+  if (v == null) return null;
+  if (typeof v === 'string') {
+    try {
+      const parsed: unknown = JSON.parse(v);
+      return parsed && typeof parsed === 'object' ? (parsed as MessageRow['meta']) : null;
+    } catch {
+      return null;
+    }
+  }
+  return typeof v === 'object' ? (v as MessageRow['meta']) : null;
 }
