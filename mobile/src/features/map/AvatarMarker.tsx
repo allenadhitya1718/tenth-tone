@@ -17,6 +17,8 @@ export const LIVE_RED = '#DC2626';
 type Props = {
   coordinate: LatLng;
   name: string;
+  // Where the round initial comes from when it should not be the label (your own pin is labelled "You").
+  initialOf?: string | null;
   avatarUrl: string | null | undefined;
   ring: string;
   // Drawn larger, on top, with a white halo.
@@ -43,6 +45,7 @@ type Props = {
 export const AvatarMarker = memo(function AvatarMarker({
   coordinate,
   name,
+  initialOf,
   avatarUrl,
   ring,
   isMe,
@@ -62,10 +65,11 @@ export const AvatarMarker = memo(function AvatarMarker({
     setTracking(true);
     const t = setTimeout(settle, avatarUrl ? 1500 : 300);
     return () => clearTimeout(t);
-  }, [avatarUrl, ring, selected, dimmed, name, note, liveLabel]);
+  }, [avatarUrl, ring, selected, dimmed, name, initialOf, note, liveLabel]);
 
   const size = isMe ? 56 : selected ? 56 : 50;
-  const initial = (name || '?').trim().charAt(0).toUpperCase() || '?';
+  // The label can be a word like "You"; the letter comes from the real name.
+  const initial = (initialOf || name || '?').trim().charAt(0).toUpperCase() || '?';
 
   return (
     <Marker

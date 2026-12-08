@@ -312,6 +312,7 @@ function MapScreen({
                 <AvatarMarker
                   coordinate={meCoord}
                   name={myName}
+                  initialOf={profile.data?.name || profile.data?.handle}
                   avatarUrl={profile.data?.avatar_url}
                   ring={RING.me}
                   isMe
