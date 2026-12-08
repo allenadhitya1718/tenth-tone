@@ -61,6 +61,10 @@ export const FollowButton = memo(function FollowButton({ userId, name }: { userI
       qc.setQueryData(profileKeys.hasRequestedFollow(userId), next === 'requested');
       void qc.invalidateQueries({ queryKey: profileKeys.profile(userId) });
       void qc.invalidateQueries({ queryKey: videoKeys.feed('following') });
+      // Search results and suggestions carry a follower count; refresh them
+      // so the row under this button shows the new number.
+      void qc.invalidateQueries({ queryKey: ['search'] });
+      void qc.invalidateQueries({ queryKey: ['suggestedProfiles'] });
       if (me) {
         void qc.invalidateQueries({ queryKey: profileKeys.profile(me) });
         void qc.invalidateQueries({ queryKey: profileKeys.following(me) });
