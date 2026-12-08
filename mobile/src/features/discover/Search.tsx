@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { memo, type ReactElement, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -57,6 +57,16 @@ export function Search() {
     enabled: body.length > 0,
     placeholderData: keepPreviousData,
   });
+
+  // Coming back from a profile (after a follow, say) fetches the results
+  // again, so a follower count is never the stale one from before.
+  const { refetch } = results;
+  const hasQuery = body.length > 0;
+  useFocusEffect(
+    useCallback(() => {
+      if (hasQuery) void refetch();
+    }, [hasQuery, refetch]),
+  );
 
   function onChange(v: string) {
     const lead = v.trimStart()[0];

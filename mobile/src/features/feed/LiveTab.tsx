@@ -64,7 +64,18 @@ export function LiveCard({ stream }: { stream: LiveStreamSummary }) {
     <Pressable style={styles.card} onPress={() => router.push(`/live/${stream.id}`)} accessibilityRole="button">
       {stream.thumbnail || stream.host?.avatar_url ? (
         <Image source={{ uri: (stream.thumbnail || stream.host?.avatar_url)! }} style={StyleSheet.absoluteFill} contentFit="cover" />
-      ) : null}
+      ) : (
+        // No cover and no photo: the host's initial on a lit circle, so the
+        // card never reads as an empty box.
+        <View style={styles.noCover}>
+          <View style={styles.noCoverRing}>
+            <Text style={styles.noCoverInitial}>
+              {(stream.host?.name || stream.host?.handle || '?').trim().charAt(0).toUpperCase()}
+            </Text>
+          </View>
+          <Ionicons name="radio" size={18} color="rgba(255,255,255,0.7)" style={styles.noCoverIcon} />
+        </View>
+      )}
       <View style={styles.cardShade} />
       <View style={styles.badges}>
         <Text style={styles.livePill}>{t('home.live')}</Text>
@@ -92,6 +103,10 @@ const styles = StyleSheet.create({
   empty: { alignItems: 'center', gap: 12, marginTop: 120 },
   emptyText: { color: '#98a3c7', fontSize: 15 },
   card: { flex: 1, aspectRatio: 3 / 4, borderRadius: 16, overflow: 'hidden', backgroundColor: '#121c4a' },
+  noCover: { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: '#1E56D6' },
+  noCoverRing: { width: 72, height: 72, borderRadius: 36, borderWidth: 3, borderColor: '#ff2d55', backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' },
+  noCoverInitial: { color: '#fff', fontSize: 30, fontWeight: '800' },
+  noCoverIcon: { marginTop: 10 },
   cardShade: { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, backgroundColor: 'rgba(0,0,0,0.25)' },
   badges: { position: 'absolute', top: 8, start: 8, flexDirection: 'row', gap: 6 },
   livePill: { color: '#fff', backgroundColor: '#ff2d55', fontSize: 10, fontWeight: '800', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 5, overflow: 'hidden' },
