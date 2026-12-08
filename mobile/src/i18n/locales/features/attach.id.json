@@ -69,7 +69,10 @@
       "uploading": "Mengunggah…",
       "openFailed": "Dokumen ini tidak bisa dibuka.",
       "tooBig": "File terlalu besar untuk dikirim (maks. 25 MB).",
-      "badType": "Jenis file ini tidak bisa dikirim. Anda bisa mengirim PDF, Word, Excel, PowerPoint, teks, ZIP, dan audio."
+      "badType": "Jenis file ini tidak bisa dikirim. Anda bisa mengirim PDF, Word, Excel, PowerPoint, teks, ZIP, dan audio.",
+      "confirmTo": "Kirim ke {{name}}?",
+      "confirm": "Kirim dokumen ini?",
+      "send": "Kirim"
     }
   }
 }

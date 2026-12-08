@@ -12,7 +12,7 @@ import { deleteHighlight, fetchSavedHighlightIds, highlightKeys, type LiveHighli
 import { follow } from '@/api/profiles';
 import { fetchMyRepostedIds, removeRepost, repostHighlight, repostKeys } from '@/api/reposts';
 import { showAlert } from '@/components/Dialog';
-import { showToast } from '@/components/Toast';
+import { showToast, type ToastOptions } from '@/components/Toast';
 import { go, isImageUrl, userPath } from '@/features/discover/nav';
 import { formatCount } from '@/features/feed/format';
 import { SendToSheet } from '@/features/share/SendToSheet';
@@ -20,6 +20,9 @@ import { useAuth } from '@/providers/AuthProvider';
 
 import { bumpHighlightCount } from './cache';
 import { clipByKey } from './HighlightCover';
+
+// Toasts from the clip buttons sit under the feed's top tabs, not on them.
+const BELOW_TABS: ToastOptions = { place: 'belowTabs' };
 
 // Highlights deleted in this session: a pinned one (opened from the profile)
 // is then dropped and the feed shows, instead of "this highlight is gone".
@@ -95,7 +98,7 @@ export function ClipActionRail({ item }: { item: LiveHighlight }) {
       bumpHighlightCount(qc, item.id, 'saves_count', next ? 1 : -1);
     },
     // Say what happened and where it went (it was only a colour change).
-    onSuccess: (_d, next) => showToast(t(next ? 'live.highlight.savedToast' : 'live.highlight.unsavedToast'), next ? 'bookmark' : 'bookmark-outline'),
+    onSuccess: (_d, next) => showToast(t(next ? 'live.highlight.savedToast' : 'live.highlight.unsavedToast'), next ? 'bookmark' : 'bookmark-outline', undefined, BELOW_TABS),
     onError: (e, next) => {
       toggleIn(highlightKeys.savedIds(), !next);
       bumpHighlightCount(qc, item.id, 'saves_count', next ? -1 : 1);
@@ -115,8 +118,8 @@ export function ClipActionRail({ item }: { item: LiveHighlight }) {
     },
     onSuccess: (_d, next) =>
       next
-        ? showToast(t('repost.done'), 'repeat', { label: t('repost.undo'), onPress: undoRepost })
-        : showToast(t('repost.removed'), 'repeat'),
+        ? showToast(t('repost.done'), 'repeat', { label: t('repost.undo'), onPress: undoRepost }, BELOW_TABS)
+        : showToast(t('repost.removed'), 'repeat', undefined, BELOW_TABS),
     onError: (e, next) => {
       toggleIn(repostKeys.mineIds(), !next);
       bumpHighlightCount(qc, item.id, 'reposts_count', next ? -1 : 1);
@@ -137,9 +140,9 @@ export function ClipActionRail({ item }: { item: LiveHighlight }) {
     onSuccess: (result) => {
       if (result === 'following') {
         qc.setQueryData<Set<string>>(clipKeys.followingIds(), (old) => new Set(old).add(item.host_id));
-        showToast(t('clip.followed', { name: host }), 'person-add');
+        showToast(t('clip.followed', { name: host }), 'person-add', undefined, BELOW_TABS);
       } else {
-        showToast(t('clip.requested', { name: host }), 'person-add');
+        showToast(t('clip.requested', { name: host }), 'person-add', undefined, BELOW_TABS);
       }
     },
     onError: (e) => {

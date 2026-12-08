@@ -10,7 +10,10 @@ import { useTheme } from '@/providers/ThemeProvider';
 // An optional button on the toast ("Undo" after a repost). The toast then
 // stays longer and can be tapped; without one it lets every touch through.
 export type ToastAction = { label: string; onPress: () => void };
-type Toast = { id: number; text: string; icon: keyof typeof Ionicons.glyphMap; action?: ToastAction };
+// 'belowTabs' drops the toast under a screen's top tabs (the Home feed's
+// Following / Live / For You) so it never covers them.
+export type ToastOptions = { place?: 'top' | 'belowTabs' };
+type Toast = { id: number; text: string; icon: keyof typeof Ionicons.glyphMap; action?: ToastAction; place?: ToastOptions['place'] };
 
 // A short confirmation that slides in under the status bar and leaves on
 // its own, in place of the system alert box ("Posted" / OK) that looked out
@@ -18,8 +21,8 @@ type Toast = { id: number; text: string; icon: keyof typeof Ionicons.glyphMap; a
 let push: ((t: Toast) => void) | null = null;
 let nextId = 1;
 
-export function showToast(text: string, icon: Toast['icon'] = 'checkmark-circle', action?: ToastAction) {
-  push?.({ id: nextId++, text, icon, action });
+export function showToast(text: string, icon: Toast['icon'] = 'checkmark-circle', action?: ToastAction, opts?: ToastOptions) {
+  push?.({ id: nextId++, text, icon, action, place: opts?.place });
 }
 
 const VISIBLE_MS = 2200;
@@ -63,7 +66,7 @@ export function ToastHost() {
   if (!toast) return null;
   const action = toast.action;
   return (
-    <View pointerEvents={action ? 'box-none' : 'none'} style={[styles.wrap, { top: insets.top + 10 }]}>
+    <View pointerEvents={action ? 'box-none' : 'none'} style={[styles.wrap, { top: insets.top + (toast.place === 'belowTabs' ? 52 : 10) }]}>
       <Animated.View
         style={[
           styles.pill,

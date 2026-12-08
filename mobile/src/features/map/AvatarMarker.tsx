@@ -76,7 +76,9 @@ export const AvatarMarker = memo(function AvatarMarker({
       coordinate={coordinate}
       anchor={{ x: 0.5, y: 1 }}
       tracksViewChanges={tracking}
-      zIndex={isMe ? 1000 : selected ? 900 : 1}
+      // Friends draw over your own pin: when someone stands right where you
+      // are, their pin stays visible and tappable instead of hiding behind yours.
+      zIndex={selected ? 900 : isMe ? 0 : 10}
       identifier={identifier}
       onPress={onPress}
       accessibilityLabel={accessibilityLabel}

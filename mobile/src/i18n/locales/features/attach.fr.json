@@ -72,7 +72,10 @@
       "uploading": "Envoi…",
       "openFailed": "Impossible d'ouvrir ce document.",
       "tooBig": "Ce fichier est trop volumineux (25 Mo maximum).",
-      "badType": "Ce type de fichier ne peut pas être envoyé. Vous pouvez envoyer des PDF, Word, Excel, PowerPoint, textes, ZIP et fichiers audio."
+      "badType": "Ce type de fichier ne peut pas être envoyé. Vous pouvez envoyer des PDF, Word, Excel, PowerPoint, textes, ZIP et fichiers audio.",
+      "confirmTo": "Envoyer à {{name}} ?",
+      "confirm": "Envoyer ce document ?",
+      "send": "Envoyer"
     }
   }
 }

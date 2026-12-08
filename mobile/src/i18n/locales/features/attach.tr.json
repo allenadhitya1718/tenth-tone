@@ -69,7 +69,10 @@
       "uploading": "Yükleniyor…",
       "openFailed": "Bu belge açılamadı.",
       "tooBig": "Bu dosya göndermek için çok büyük (en fazla 25 MB).",
-      "badType": "Bu dosya türü gönderilemez. PDF, Word, Excel, PowerPoint, metin, ZIP ve ses dosyaları gönderebilirsiniz."
+      "badType": "Bu dosya türü gönderilemez. PDF, Word, Excel, PowerPoint, metin, ZIP ve ses dosyaları gönderebilirsiniz.",
+      "confirmTo": "{{name}} kişisine gönderilsin mi?",
+      "confirm": "Bu belge gönderilsin mi?",
+      "send": "Gönder"
     }
   }
 }

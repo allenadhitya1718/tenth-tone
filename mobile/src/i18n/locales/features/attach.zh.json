@@ -66,7 +66,10 @@
       "uploading": "正在上传…",
       "openFailed": "无法打开此文档。",
       "tooBig": "文件太大，无法发送（最大 25 MB）。",
-      "badType": "无法发送此类文件。可发送 PDF、Word、Excel、PowerPoint、文本、ZIP 和音频文件。"
+      "badType": "无法发送此类文件。可发送 PDF、Word、Excel、PowerPoint、文本、ZIP 和音频文件。",
+      "confirmTo": "发送给 {{name}}？",
+      "confirm": "发送这个文档？",
+      "send": "发送"
     }
   }
 }

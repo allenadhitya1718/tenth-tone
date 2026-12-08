@@ -69,7 +69,10 @@
       "uploading": "Uploading…",
       "openFailed": "Couldn't open this document.",
       "tooBig": "That file is too large to send (max 25 MB).",
-      "badType": "This type of file can't be sent. You can send PDF, Word, Excel, PowerPoint, text, ZIP and audio files."
+      "badType": "This type of file can't be sent. You can send PDF, Word, Excel, PowerPoint, text, ZIP and audio files.",
+      "confirmTo": "Send to {{name}}?",
+      "confirm": "Send this document?",
+      "send": "Send"
     }
   }
 }

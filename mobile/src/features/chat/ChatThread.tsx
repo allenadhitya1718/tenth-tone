@@ -51,6 +51,7 @@ import {
   contactsAvailable,
   documentsAvailable,
   pickContact,
+  formatBytes,
   pickDocument,
   PickerError,
 } from './attachPickers';
@@ -370,7 +371,19 @@ export function ChatThread({ chatId }: { chatId: string }) {
             if (c) await sendExtra({ text: c.name, type: 'contact', meta: contactMeta(c) });
           } else {
             const d = await pickDocument();
-            if (d) await sendExtra({ text: d.meta.name, type: 'file', meta: d.meta, media: d.media });
+            // Like WhatsApp: say what is about to go and to whom, and send
+            // only on a second tap, so a wrong file is never sent by mistake.
+            if (d) {
+              const who = title.trim();
+              showAlert(
+                who ? t('attach.docs.confirmTo', { name: who }) : t('attach.docs.confirm'),
+                `${d.meta.name}\n${formatBytes(d.meta.size, i18n.language)}`,
+                [
+                  { text: t('common.cancel'), style: 'cancel' },
+                  { text: t('attach.docs.send'), onPress: () => void sendExtra({ text: d.meta.name, type: 'file', meta: d.meta, media: d.media }) },
+                ],
+              );
+            }
           }
         } catch (e) {
           pickerFailed(e);
@@ -399,7 +412,7 @@ export function ChatThread({ chatId }: { chatId: string }) {
         showToast(t('chat.pickFailed'));
       }
     },
-    [sendAsset, showToast, t, chatId, sendExtra, pickerFailed],
+    [sendAsset, showToast, t, i18n.language, title, chatId, sendExtra, pickerFailed],
   );
 
   // Android killed the app while the camera was open: the photo taken then
