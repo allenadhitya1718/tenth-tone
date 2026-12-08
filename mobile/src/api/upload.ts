@@ -65,14 +65,34 @@ function describe(media: LocalMedia) {
 // content-length into the signature), so the size must be the file's real
 // size. The picker's own figure is only a fallback: for a cropped photo it
 // was not the cropped file's size on the Redmi, and R2 refused the upload.
+//
+// A recording that has only just stopped can still read 0 bytes for a moment
+// while the recorder finishes writing it (one voice clip failed this way on
+// 2 Dec 2026), so a zero is retried briefly, then the legacy API is asked.
 async function fileSize(uri: string, known?: number | null) {
+  const target = uri.startsWith('/') ? `file://${uri}` : uri;
+  let seen = 'none';
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      const { File } = await import('expo-file-system');
+      const f = new File(target);
+      const measured = f.size;
+      seen = `exists=${f.exists} size=${measured}`;
+      if (measured && measured > 0) return measured;
+    } catch (e) {
+      seen = `error=${e instanceof Error ? e.message : String(e)}`;
+    }
+    if (attempt < 3) await new Promise((r) => setTimeout(r, 250));
+  }
   try {
-    const { File } = await import('expo-file-system');
-    const measured = new File(uri).size;
-    if (measured && measured > 0) return measured;
+    const legacy = await import('expo-file-system/legacy');
+    const info = await legacy.getInfoAsync(target);
+    if (info.exists && 'size' in info && info.size > 0) return info.size;
+    seen += ` legacy=${info.exists ? 'size0' : 'missing'}`;
   } catch {}
   if (known) return known;
-  throw new ApiError('bad_size', 'could not read the file size');
+  const scheme = target.split(':')[0] || 'none';
+  throw new ApiError('bad_size', `could not read the file size (${scheme}: ${seen})`);
 }
 
 export type Progress = (sent: number, total: number) => void;
