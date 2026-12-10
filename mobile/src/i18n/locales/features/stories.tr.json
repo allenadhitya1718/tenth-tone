@@ -86,6 +86,10 @@
     "takePhoto": "Fotoğraf çek",
     "takePhotoHint": "5 saniye, şarkıyla 15 saniye gösterilir",
     "recordVideo": "Video kaydet",
-    "cameraDenied": "Kamerayla hikâye çekmek için Ayarlar’dan kamera erişimine izin ver."
+    "cameraDenied": "Kamerayla hikâye çekmek için Ayarlar’dan kamera erişimine izin ver.",
+    "closeFriendsEdit": "Yakın arkadaşları seç",
+    "closeFriendsCount_one": "{{count}} yakın arkadaş",
+    "closeFriendsCount_other": "{{count}} yakın arkadaş",
+    "closeFriendsEmpty": "Listen boş. Yakın arkadaş hikâyelerini kimin göreceğini seç."
   }
 }

@@ -87,6 +87,10 @@
     "takePhoto": "Prendre une photo",
     "takePhotoHint": "Affichée 5 secondes, ou 15 avec une chanson",
     "recordVideo": "Filmer une vidéo",
-    "cameraDenied": "Autorisez l'accès à l'appareil photo dans les Réglages pour créer une story avec la caméra."
+    "cameraDenied": "Autorisez l'accès à l'appareil photo dans les Réglages pour créer une story avec la caméra.",
+    "closeFriendsEdit": "Choisir les amis proches",
+    "closeFriendsCount_one": "{{count}} ami proche",
+    "closeFriendsCount_other": "{{count}} amis proches",
+    "closeFriendsEmpty": "Ta liste est vide. Choisis qui voit les stories pour amis proches."
   }
 }

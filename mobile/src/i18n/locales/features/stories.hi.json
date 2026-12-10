@@ -86,6 +86,10 @@
     "takePhoto": "फ़ोटो लें",
     "takePhotoHint": "5 सेकंड तक दिखेगी, गाने के साथ 15",
     "recordVideo": "वीडियो रिकॉर्ड करें",
-    "cameraDenied": "कैमरे से स्टोरी लेने के लिए सेटिंग्स में कैमरा की अनुमति दें।"
+    "cameraDenied": "कैमरे से स्टोरी लेने के लिए सेटिंग्स में कैमरा की अनुमति दें।",
+    "closeFriendsEdit": "क़रीबी दोस्त चुनें",
+    "closeFriendsCount_one": "{{count}} क़रीबी दोस्त",
+    "closeFriendsCount_other": "{{count}} क़रीबी दोस्त",
+    "closeFriendsEmpty": "आपकी सूची ख़ाली है। चुनें कि क़रीबी दोस्तों वाली स्टोरी कौन देखे।"
   }
 }

@@ -86,6 +86,10 @@
     "takePhoto": "Take a photo",
     "takePhotoHint": "Shown for 5 seconds, or 15 with a song",
     "recordVideo": "Record a video",
-    "cameraDenied": "Allow camera access in Settings to take a story with the camera."
+    "cameraDenied": "Allow camera access in Settings to take a story with the camera.",
+    "closeFriendsEdit": "Choose close friends",
+    "closeFriendsCount_one": "{{count}} close friend",
+    "closeFriendsCount_other": "{{count}} close friends",
+    "closeFriendsEmpty": "Your list is empty. Choose who sees close-friends stories."
   }
 }

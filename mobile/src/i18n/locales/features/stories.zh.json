@@ -85,6 +85,10 @@
     "takePhoto": "拍照",
     "takePhotoHint": "显示 5 秒，配乐时 15 秒",
     "recordVideo": "录制视频",
-    "cameraDenied": "请在设置中允许访问相机，以便用相机拍摄快拍。"
+    "cameraDenied": "请在设置中允许访问相机，以便用相机拍摄快拍。",
+    "closeFriendsEdit": "选择密友",
+    "closeFriendsCount_one": "{{count}} 位密友",
+    "closeFriendsCount_other": "{{count}} 位密友",
+    "closeFriendsEmpty": "你的名单是空的。选择谁能看到密友动态。"
   }
 }

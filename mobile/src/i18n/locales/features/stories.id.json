@@ -85,6 +85,10 @@
     "takePhoto": "Ambil foto",
     "takePhotoHint": "Tampil 5 detik, atau 15 dengan lagu",
     "recordVideo": "Rekam video",
-    "cameraDenied": "Izinkan akses kamera di Pengaturan untuk membuat cerita dengan kamera."
+    "cameraDenied": "Izinkan akses kamera di Pengaturan untuk membuat cerita dengan kamera.",
+    "closeFriendsEdit": "Pilih teman dekat",
+    "closeFriendsCount_one": "{{count}} teman dekat",
+    "closeFriendsCount_other": "{{count}} teman dekat",
+    "closeFriendsEmpty": "Daftarmu kosong. Pilih siapa yang melihat cerita teman dekat."
   }
 }

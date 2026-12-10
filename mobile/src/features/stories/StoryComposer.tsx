@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { Image } from 'expo-image';
 import * as ImageManipulator from 'expo-image-manipulator';
@@ -21,6 +21,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { fetchCloseFriends, profileKeys } from '@/api/profiles';
 import type { Sound } from '@/api/sounds';
 import { createStory, storyKeys, type StoryAudience, type StoryKind } from '@/api/stories';
 import type { LocalMedia } from '@/api/upload';
@@ -114,6 +115,13 @@ export function StoryComposer() {
   const [preparing, setPreparing] = useState(false);
   const [caption, setCaption] = useState('');
   const [audience, setAudience] = useState<StoryAudience>('followers');
+  // Refetched on return from the list screen, so the count is current.
+  const closeFriends = useQuery({
+    queryKey: profileKeys.closeFriends(),
+    queryFn: fetchCloseFriends,
+    enabled: audience === 'close_friends',
+    refetchOnMount: 'always',
+  });
   // A song chosen with "Use this sound" on a sound page comes in preselected.
   const [sound, setSound] = useState<Sound | null>(() => peekPendingStorySound());
   useEffect(() => clearPendingStorySound, []);
@@ -437,6 +445,27 @@ export function StoryComposer() {
                   </Pressable>
                 );
               })}
+              {/* Close friends: choose who is on the list right here, not
+                  only from Settings (client request). */}
+              {audience === 'close_friends' ? (
+                <Pressable
+                  onPress={() => router.push('/settings/close-friends')}
+                  disabled={busy}
+                  style={[styles.option, styles.cfRow]}
+                  accessibilityRole="button"
+                >
+                  <Ionicons name="people-outline" size={20} color={colors.success} />
+                  <View style={{ flex: 1 }}>
+                    <AppText style={{ color: colors.success, fontWeight: '700' }}>{t('stories.closeFriendsEdit')}</AppText>
+                    <AppText variant="small" muted>
+                      {closeFriends.data && closeFriends.data.length === 0
+                        ? t('stories.closeFriendsEmpty')
+                        : t('stories.closeFriendsCount', { count: closeFriends.data?.length ?? 0 })}
+                    </AppText>
+                  </View>
+                  <Ionicons name={I18nManager.isRTL ? 'chevron-back' : 'chevron-forward'} size={18} color={colors.muted} />
+                </Pressable>
+              ) : null}
             </View>
           </Section>
 
@@ -580,6 +609,7 @@ const styles = StyleSheet.create({
   caption: { minHeight: 150, fontSize: 15, lineHeight: 21, textAlignVertical: 'top' },
   card: { borderRadius: 14, paddingHorizontal: 14 },
   option: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 6 },
+  cfRow: { paddingStart: 32 },
   songRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   songCover: { width: 44, height: 44, borderRadius: 8, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   startRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },

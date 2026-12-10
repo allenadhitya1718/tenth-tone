@@ -86,6 +86,10 @@
     "takePhoto": "تصویر لیں",
     "takePhotoHint": "5 سیکنڈ دکھائی دے گی، گانے کے ساتھ 15",
     "recordVideo": "ویڈیو ریکارڈ کریں",
-    "cameraDenied": "کیمرے سے اسٹوری لینے کے لیے سیٹنگز میں کیمرے کی اجازت دیں۔"
+    "cameraDenied": "کیمرے سے اسٹوری لینے کے لیے سیٹنگز میں کیمرے کی اجازت دیں۔",
+    "closeFriendsEdit": "قریبی دوست چنیں",
+    "closeFriendsCount_one": "{{count}} قریبی دوست",
+    "closeFriendsCount_other": "{{count}} قریبی دوست",
+    "closeFriendsEmpty": "آپ کی فہرست خالی ہے۔ چنیں کہ قریبی دوستوں والی اسٹوری کون دیکھے۔"
   }
 }

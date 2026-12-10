@@ -87,6 +87,10 @@
     "takePhoto": "Hacer una foto",
     "takePhotoHint": "Se muestra 5 segundos, o 15 con una canción",
     "recordVideo": "Grabar un vídeo",
-    "cameraDenied": "Permite el acceso a la cámara en Ajustes para crear una historia con la cámara."
+    "cameraDenied": "Permite el acceso a la cámara en Ajustes para crear una historia con la cámara.",
+    "closeFriendsEdit": "Elegir mejores amigos",
+    "closeFriendsCount_one": "{{count}} mejor amigo",
+    "closeFriendsCount_other": "{{count}} mejores amigos",
+    "closeFriendsEmpty": "Tu lista está vacía. Elige quién ve las historias para mejores amigos."
   }
 }
