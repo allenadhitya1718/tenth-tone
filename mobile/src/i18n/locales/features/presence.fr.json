@@ -7,7 +7,12 @@
     "lastSeenDate": "Vu le {{date}}",
     "settingsGroup": "Statut d'activité",
     "settingsLabel": "Afficher le statut d'activité",
-    "settingsHint": "Les personnes avec qui vous discutez voient quand vous étiez actif. Si vous le désactivez, vous ne verrez pas non plus le leur."
+    "settingsHint": "Les personnes avec qui vous discutez voient quand vous étiez actif. Si vous le désactivez, vous ne verrez pas non plus le leur.",
+    "online": "En ligne",
+    "onlineHint": "Les personnes avec qui tu discutes voient « Actif maintenant » et ta dernière activité.",
+    "hidden": "Masqué",
+    "hiddenHint": "Personne ne voit quand tu es en ligne. Tu ne verras pas non plus le leur.",
+    "statusGroup": "Statut en ligne"
   },
   "msgInfo": {
     "title": "Infos du message",

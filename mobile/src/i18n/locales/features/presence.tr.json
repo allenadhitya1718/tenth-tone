@@ -7,7 +7,12 @@
     "lastSeenDate": "Son görülme {{date}}",
     "settingsGroup": "Etkinlik durumu",
     "settingsLabel": "Etkinlik durumunu göster",
-    "settingsHint": "Sohbet ettiğin kişiler en son ne zaman aktif olduğunu görebilir. Kapatırsan onlarınkini de göremezsin."
+    "settingsHint": "Sohbet ettiğin kişiler en son ne zaman aktif olduğunu görebilir. Kapatırsan onlarınkini de göremezsin.",
+    "online": "Çevrimiçi",
+    "onlineHint": "Sohbet ettiğin kişiler \"Şu an aktif\" ve son görülmeni görür.",
+    "hidden": "Gizli",
+    "hiddenHint": "Kimse ne zaman çevrimiçi olduğunu görmez. Sen de onlarınkini görmezsin.",
+    "statusGroup": "Çevrimiçi durumu"
   },
   "msgInfo": {
     "title": "Mesaj bilgisi",

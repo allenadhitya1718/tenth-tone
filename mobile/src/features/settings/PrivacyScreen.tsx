@@ -7,7 +7,7 @@ import { profileKeys } from '@/api/profiles';
 import { fetchMySettings, setPrivate, settingsKeys, type MySettings, type WhoCan } from '@/api/settings';
 import { Screen, TopBar } from '@/components/ui';
 
-import { ErrorView, go, Group, LoadingView, Row, showError, SwitchRow } from './components';
+import { ErrorView, go, Group, LoadingView, RadioGroup, RadioRow, Row, showError, SwitchRow } from './components';
 import { useUpdateUserSettings, useUserSettings } from './hooks';
 
 export const WHO_FIELDS = ['message', 'comment', 'tag'] as const;
@@ -81,17 +81,22 @@ export function PrivacyScreen() {
         })}
       </Group>
 
-      <Group title={t('presence.settingsGroup')} footer={t('presence.settingsHint')}>
-        <SwitchRow
-          icon="radio-button-on-outline"
-          label={t('presence.settingsLabel')}
-          value={settings.data?.show_activity_status ?? true}
-          disabled={!settings.data || updateSettings.isPending}
-          onChange={(on) =>
-            updateSettings.mutate({ show_activity_status: on }, { onError: (e) => showError(t, e, 'settings2.common.updateFailed') })
-          }
-        />
-      </Group>
+      {/* Online / Hidden (client request): the same show_activity_status
+          setting, shown as two choices. */}
+      <RadioGroup title={t('presence.statusGroup')}>
+        {([true, false] as const).map((on) => (
+          <RadioRow
+            key={String(on)}
+            label={t(on ? 'presence.online' : 'presence.hidden')}
+            hint={t(on ? 'presence.onlineHint' : 'presence.hiddenHint')}
+            selected={(settings.data?.show_activity_status ?? true) === on}
+            disabled={!settings.data || updateSettings.isPending}
+            onPress={() =>
+              updateSettings.mutate({ show_activity_status: on }, { onError: (e) => showError(t, e, 'settings2.common.updateFailed') })
+            }
+          />
+        ))}
+      </RadioGroup>
 
       <Group title={t('settings2.privacy.locationGroup')}>
         <Row icon="location-outline" label={t('settings2.location.title')} value={locValue} onPress={() => go('/settings/location')} />

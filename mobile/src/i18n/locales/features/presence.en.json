@@ -7,7 +7,12 @@
     "lastSeenDate": "Last seen {{date}}",
     "settingsGroup": "Activity status",
     "settingsLabel": "Show activity status",
-    "settingsHint": "People you chat with can see when you were last active. If you turn this off, you won't see theirs either."
+    "settingsHint": "People you chat with can see when you were last active. If you turn this off, you won't see theirs either.",
+    "online": "Online",
+    "onlineHint": "People you chat with see \"Active now\" and when you were last active.",
+    "hidden": "Hidden",
+    "hiddenHint": "Nobody sees when you're online. You won't see theirs either.",
+    "statusGroup": "Online status"
   },
   "msgInfo": {
     "title": "Message info",

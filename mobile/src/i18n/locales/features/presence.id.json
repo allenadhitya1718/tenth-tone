@@ -7,7 +7,12 @@
     "lastSeenDate": "Terakhir dilihat {{date}}",
     "settingsGroup": "Status aktivitas",
     "settingsLabel": "Tampilkan status aktivitas",
-    "settingsHint": "Orang yang kamu ajak chat bisa melihat kapan terakhir kamu aktif. Jika dimatikan, kamu juga tidak bisa melihat status mereka."
+    "settingsHint": "Orang yang kamu ajak chat bisa melihat kapan terakhir kamu aktif. Jika dimatikan, kamu juga tidak bisa melihat status mereka.",
+    "online": "Online",
+    "onlineHint": "Orang yang kamu ajak chat melihat \"Aktif sekarang\" dan kapan terakhir kamu aktif.",
+    "hidden": "Tersembunyi",
+    "hiddenHint": "Tidak ada yang melihat kapan kamu online. Kamu juga tidak melihat milik mereka.",
+    "statusGroup": "Status online"
   },
   "msgInfo": {
     "title": "Info pesan",

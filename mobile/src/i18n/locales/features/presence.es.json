@@ -7,7 +7,12 @@
     "lastSeenDate": "Últ. vez el {{date}}",
     "settingsGroup": "Estado de actividad",
     "settingsLabel": "Mostrar estado de actividad",
-    "settingsHint": "Las personas con las que chateas pueden ver cuándo estuviste activo. Si lo desactivas, tampoco verás el suyo."
+    "settingsHint": "Las personas con las que chateas pueden ver cuándo estuviste activo. Si lo desactivas, tampoco verás el suyo.",
+    "online": "En línea",
+    "onlineHint": "Las personas con las que chateas ven \"Activo ahora\" y tu última conexión.",
+    "hidden": "Oculto",
+    "hiddenHint": "Nadie ve cuándo estás en línea. Tú tampoco verás el de ellos.",
+    "statusGroup": "Estado en línea"
   },
   "msgInfo": {
     "title": "Info. del mensaje",
