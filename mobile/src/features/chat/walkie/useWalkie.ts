@@ -35,6 +35,7 @@ import { startAudioForeground } from '@/lib/audioForeground';
 import { stopWalkieBackgroundListen, takeWalkieResume } from './backgroundListen';
 import { useWalkieBackground, type WalkieBackground } from './useWalkieBackground';
 import { talkingLine } from './WalkieBar';
+import { playWalkieTone, prepareWalkieTones, TONE_END_DEBOUNCE_MS, type WalkieTone } from './walkieTones';
 
 // Live push-to-talk in a chat thread (client note 26). See src/api/walkie.ts
 // for the channel and the shared-engine guard.
@@ -201,6 +202,8 @@ export function useWalkie({ chatId, me, myName, others, allowed, chatName = null
   const signalRef = useRef<WalkieSignal | null>(null);
   const shared = useRef({ on: false, talking: false });
   const presenceRef = useRef<WalkiePresence[]>([]);
+  // This phone is on air (the start tone played; the end tone is owed).
+  const onAir = useRef(false);
   useEffect(() => {
     presenceRef.current = presence;
   }, [presence]);
@@ -247,6 +250,13 @@ export function useWalkie({ chatId, me, myName, others, allowed, chatName = null
     };
   }, [signalOn, chatId, me, myName]);
 
+  // Start / end tones (./walkieTones): played locally by the joined engine.
+  const tone = useCallback((kind: WalkieTone) => {
+    const engine = engineRef.current;
+    if (!engine || !joined.current) return;
+    playWalkieTone(engine, kind, () => engineRef.current === engine && joined.current);
+  }, []);
+
   // ---------- talk ----------
   const stopTalking = useCallback(() => {
     wantTalk.current = false;
@@ -260,12 +270,16 @@ export function useWalkie({ chatId, me, myName, others, allowed, chatName = null
         toAudience(engine);
       } catch {}
     }
+    if (onAir.current) {
+      onAir.current = false;
+      tone('end');
+    }
     setTalking((was) => {
       if (was) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
       return false;
     });
     pushSignal({ on: shared.current.on, talking: false });
-  }, [pushSignal]);
+  }, [pushSignal, tone]);
 
   // One talker at a time, like a real walkie-talkie: while someone else is
   // talking, pressing to talk does nothing (the button says who to wait for).
@@ -306,6 +320,10 @@ export function useWalkie({ chatId, me, myName, others, allowed, chatName = null
         return;
       }
       setError((e) => (e === 'mic_denied' ? null : e));
+      // After the role change: on iPhone it can reset the audio route, which
+      // would clip a tone played just before it.
+      onAir.current = true;
+      tone('start');
       setTalking(true);
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
       pushSignal({ on: true, talking: true });
@@ -317,7 +335,7 @@ export function useWalkie({ chatId, me, myName, others, allowed, chatName = null
       if (talkTimer.current) clearTimeout(talkTimer.current);
       talkTimer.current = setTimeout(stopTalking, MAX_TALK_MS);
     })();
-  }, [chatId, pushSignal, stopTalking]);
+  }, [chatId, pushSignal, stopTalking, tone]);
 
   // ---------- audio ----------
   useEffect(() => {
@@ -335,6 +353,7 @@ export function useWalkie({ chatId, me, myName, others, allowed, chatName = null
       if (cancelled) return;
       cancelled = true;
       wantTalk.current = false;
+      onAir.current = false;
       if (talkTimer.current) {
         clearTimeout(talkTimer.current);
         talkTimer.current = null;
@@ -471,6 +490,7 @@ export function useWalkie({ chatId, me, myName, others, allowed, chatName = null
     eng.setAudioProfile(AudioProfileType.AudioProfileSpeechStandard, AudioScenarioType.AudioScenarioChatroom);
     eng.setDefaultAudioRouteToSpeakerphone(true);
     eng.enableAudioVolumeIndication(300, 3, false);
+    prepareWalkieTones();
 
     later(() => {
       setStatus('connecting');
@@ -574,6 +594,39 @@ export function useWalkie({ chatId, me, myName, others, allowed, chatName = null
     const people = [...ids].map((id) => ({ name: byId.get(id)?.name || byId.get(id)?.handle || null }));
     return talkingLine(people, translate);
   }, [audioOn, eventTalkers, presence, me, others]);
+  // Listener tones: start when someone else goes on air, end when nobody is
+  // any more. Only the 'talking' signal (events + presence) drives them, not
+  // the level meter, which flickers with every pause for breath; the end
+  // tone waits a moment so a hand-over or a signal blip does not chatter.
+  // Only while the channel is actually being heard.
+  const othersOnAir = useMemo(() => {
+    const ids = new Set<string>(Object.keys(eventTalkers));
+    for (const p of presence) if (p.talking) ids.add(p.user_id);
+    if (me) ids.delete(me);
+    return ids.size > 0;
+  }, [eventTalkers, presence, me]);
+  const hearing = audioOn && (status === 'connected' || status === 'reconnecting');
+  const heardOnAir = useRef(false);
+  useEffect(() => {
+    if (!hearing) {
+      heardOnAir.current = false;
+      return;
+    }
+    if (othersOnAir) {
+      if (!heardOnAir.current) {
+        heardOnAir.current = true;
+        tone('start');
+      }
+      return;
+    }
+    if (!heardOnAir.current) return;
+    const tm = setTimeout(() => {
+      heardOnAir.current = false;
+      tone('end');
+    }, TONE_END_DEBOUNCE_MS);
+    return () => clearTimeout(tm);
+  }, [hearing, othersOnAir, tone]);
+
   const fgStop = useRef<(() => void) | null>(null);
   useEffect(() => {
     if (!audioOn) return;

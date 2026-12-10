@@ -33,6 +33,7 @@ import {
   setPttActiveSpeaker,
   takePendingPttEvents,
 } from './ptt';
+import { createToneGate, playWalkieTone, prepareWalkieTones } from './walkieTones';
 
 // Background walkie on iPhone: plays a friend's walkie talk while FLYP is in
 // the background or closed (modules/flyp-ptt, ptt.ts). Mount ONCE at the
@@ -87,10 +88,15 @@ function playWalkie(chatId: Uuid, me: Uuid, cb: SessionHandlers): Session | null
   let handler: IRtcEngineEventHandler | null = null;
   let joined = false;
   const broadcasters = new Set<number>();
+  // Start / end tones as a member goes on and off air (./walkieTones). The
+  // broadcaster role (onUserJoined / onUserOffline) is a clean on/off, not
+  // the level meter. Played by the engine inside the PTT session.
+  const tones = createToneGate((tone) => playWalkieTone(engine, tone, () => !stopped && joined));
 
   const stop = () => {
     if (stopped) return;
     stopped = true;
+    tones.reset();
     const e = engine;
     engine = null;
     if (e) {
@@ -160,11 +166,13 @@ function playWalkie(chatId: Uuid, me: Uuid, cb: SessionHandlers): Session | null
     onUserJoined: (_c, remoteUid) => {
       if (stopped) return;
       broadcasters.add(remoteUid);
+      tones.set(true);
       cb.onBroadcasters(broadcasters.size);
     },
     onUserOffline: (_c, remoteUid) => {
       if (stopped) return;
       broadcasters.delete(remoteUid);
+      tones.set(broadcasters.size > 0);
       cb.onBroadcasters(broadcasters.size);
     },
     onConnectionStateChanged: (_c, state) => {
@@ -182,6 +190,7 @@ function playWalkie(chatId: Uuid, me: Uuid, cb: SessionHandlers): Session | null
     eng.enableLocalAudio(false); // listening only: no microphone
     eng.disableVideo();
     eng.setAudioProfile(AudioProfileType.AudioProfileSpeechStandard, AudioScenarioType.AudioScenarioChatroom);
+    prepareWalkieTones();
   } catch (e) {
     console.warn('ptt walkie setup:', (e as Error)?.message);
     stop();

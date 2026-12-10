@@ -53,6 +53,8 @@ import { AGORA_APP_ID, agoraUidFor } from '@/features/live/config';
 import { startAudioForeground } from '@/lib/audioForeground';
 import { reportError } from '@/lib/errorReport';
 
+import { createToneGate, playWalkieTone, prepareWalkieTones } from './walkieTones';
+
 // Quiet this long (nobody talking) and the background listener stops.
 const IDLE_MS = 60_000;
 // However busy the chat, a background session ends after this.
@@ -69,6 +71,9 @@ const OPEN_HANDOFF_MS = 1_500;
 // Opening that chat within this long after the app came up turns walkie on
 // there, so the person keeps hearing it.
 const RESUME_MS = 60_000;
+// A 'talking' event from a client that vanished without saying "stopped"
+// (useWalkie TALKING_STALE_MS).
+const TALKING_STALE_MS = 65_000;
 
 export type WalkiePing = {
   chatId: string;
@@ -113,6 +118,11 @@ type Session = {
   cap: ReturnType<typeof setTimeout> | null;
   handoff: ReturnType<typeof setTimeout> | null;
   appSub: NativeEventSubscription | null;
+  /** Start / end tones as people go on and off air (./walkieTones). */
+  tones: ReturnType<typeof createToneGate> | null;
+  /** Talking now, from 'talking' events, each with its stale timer. */
+  eventTalkers: Map<string, ReturnType<typeof setTimeout>>;
+  presenceTalkers: Set<string>;
 };
 
 let current: Session | null = null;
@@ -129,6 +139,10 @@ function end(s: Session) {
   if (current === s) current = null;
   for (const tm of [s.idle, s.cap, s.handoff]) if (tm) clearTimeout(tm);
   s.idle = s.cap = s.handoff = null;
+  s.tones?.reset();
+  for (const tm of s.eventTalkers.values()) clearTimeout(tm);
+  s.eventTalkers.clear();
+  s.presenceTalkers.clear();
   try {
     s.appSub?.remove();
   } catch {}
@@ -254,6 +268,9 @@ async function join(s: Session, me: string) {
   eng.setAudioProfile(AudioProfileType.AudioProfileSpeechStandard, AudioScenarioType.AudioScenarioChatroom);
   eng.setDefaultAudioRouteToSpeakerphone(true);
   eng.enableAudioVolumeIndication(500, 3, false);
+  prepareWalkieTones();
+  s.tones = createToneGate((tone) => playWalkieTone(eng, tone, () => !s.ended && s.engine === eng && s.joined));
+  const onAirChanged = () => s.tones?.set(s.eventTalkers.size + s.presenceTalkers.size > 0);
 
   const tok = await fetchWalkieToken(s.chatId, agoraUid);
   if (s.ended || s.engine !== eng) return;
@@ -274,9 +291,30 @@ async function join(s: Session, me: string) {
   try {
     const signal = openWalkieSignal(s.chatId, me, null, {
       onPresence: (people) => {
+        if (s.ended) return;
         if (people.some((p) => p.talking)) bump(s);
+        s.presenceTalkers = new Set(people.filter((p) => p.talking && p.user_id !== me).map((p) => p.user_id));
+        onAirChanged();
       },
-      onTalking: () => bump(s),
+      onTalking: (p) => {
+        if (s.ended) return;
+        bump(s);
+        const id = p.from;
+        if (!id || id === me) return;
+        const prev = s.eventTalkers.get(id);
+        if (prev) clearTimeout(prev);
+        s.eventTalkers.delete(id);
+        if (p.isTalking) {
+          s.eventTalkers.set(
+            id,
+            setTimeout(() => {
+              s.eventTalkers.delete(id);
+              onAirChanged();
+            }, TALKING_STALE_MS),
+          );
+        }
+        onAirChanged();
+      },
     });
     if (s.ended) signal.close();
     else {
@@ -323,6 +361,9 @@ export async function handleWalkiePing(p: WalkiePing, opts: { openChat: (chatId:
       cap: null,
       handoff: null,
       appSub: null,
+      tones: null,
+      eventTalkers: new Map(),
+      presenceTalkers: new Set(),
     };
     s = session;
     const release = claimAgora('walkie', () => end(session));
