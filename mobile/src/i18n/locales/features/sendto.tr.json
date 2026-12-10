@@ -48,6 +48,17 @@
       "nothing": "Paylaşılacak bir şey yok.",
       "unsupported": "FLYP yalnızca fotoğraf ve video paylaşabilir.",
       "home": "FLYP'a git"
+    },
+    "video": {
+      "action": "Video olarak paylaş",
+      "hint": "Diğer uygulamalarda paylaşmak için bu klibin FLYP logolu bir videosunu oluşturur",
+      "making": "Videon hazırlanıyor…",
+      "makingBody": "Bu birkaç saniye sürer.",
+      "cancel": "İptal",
+      "linkCopied": "Bağlantı kopyalandı. Açıklamana yapıştır.",
+      "failed": "Video oluşturulamadı. Tekrar dene ya da bunun yerine bağlantıyı paylaş.",
+      "downloadFailed": "Klip indirilemedi. Bağlantını kontrol edip tekrar dene.",
+      "unavailable": "Bu klip artık mevcut değil."
     }
   }
 }

@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
-import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
@@ -18,6 +18,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  ToastAndroid,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -25,6 +26,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { chatKeys, fetchChats } from '@/api/chat';
 import { ApiError } from '@/api/client';
 import { clipLink, countShare, discoverKeys, fetchShareTargets, videoLink } from '@/api/discover';
+import { fetchHighlight, highlightKeys } from '@/api/highlights';
 import { normalizePeopleQuery, searchPeople, withoutBlocked } from '@/api/search';
 import { shareVideoToStory, storyKeys } from '@/api/stories';
 import type { Uuid } from '@/api/types';
@@ -37,12 +39,16 @@ import { sendRefusalKey } from '@/lib/serverError';
 import { useAuth } from '@/providers/AuthProvider';
 import { useTheme } from '@/providers/ThemeProvider';
 
+import { ClipVideoError, clipVideoAvailable, makeClipVideo, shareClipVideo } from './clipVideo';
+
 // "Send to", like Instagram: the share button of a video opens this sheet.
 // Recent chats (groups included) come first, then people you follow or who
 // follow you; typing searches those and everyone else. Tap up to
 // SEND_TO_MAX to select them, add an optional message, Send. With nothing
 // selected the footer offers Copy link and Share to other apps (the system
-// sheet, as the share button did before).
+// sheet, as the share button did before). A clip also offers "Share as
+// video" (an MP4 of its cover with the FLYP logo and @handle, see clipVideo.ts),
+// for apps that only take videos.
 //
 // A share is counted once per completed share: once for an in-app send that
 // reached at least one chat, once for a system share that really went to
@@ -92,6 +98,16 @@ export function SendToSheet({
   const [selected, setSelected] = useState<Map<string, Target>>(() => new Map());
   const [note, setNote] = useState('');
   const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null);
+  // "Share as video": true while the MP4 is being made. `videoRun` tells a
+  // run that was cancelled (or whose sheet closed) to drop its result.
+  const [making, setMaking] = useState(false);
+  const videoRun = useRef(0);
+  useEffect(
+    () => () => {
+      videoRun.current += 1;
+    },
+    [],
+  );
 
   // State starts fresh on each mount: callers mount the sheet only while it
   // is open, so every opening is a clean sheet.
@@ -105,6 +121,14 @@ export function SendToSheet({
     queryKey: discoverKeys.shareTargets(),
     queryFn: async () => withoutBlocked(await fetchShareTargets()),
     enabled: visible,
+    staleTime: 60_000,
+  });
+  // The clip's audio and cover, for "Share as video" (often already cached by its card).
+  const canVideo = !!clip && clipVideoAvailable;
+  const clipRow = useQuery({
+    queryKey: highlightKeys.one(clip?.id ?? ''),
+    queryFn: () => fetchHighlight(clip!.id),
+    enabled: visible && canVideo,
     staleTime: 60_000,
   });
   const search = useQuery({
@@ -287,6 +311,69 @@ export function SendToSheet({
     }
   }, [clip, link, onClose, onShared, videoId]);
 
+  const shareAsVideo = useCallback(async () => {
+    if (!clip || making) return;
+    const run = ++videoRun.current;
+    setNotice(null);
+    setMaking(true);
+    let wentAway = false;
+    let sub: { remove: () => void } | null = null;
+    try {
+      const row = clipRow.data ?? (await fetchHighlight(clip.id).catch(() => null));
+      if (run !== videoRun.current) return;
+      if (!row?.audio_url) {
+        setNotice({ text: t('sendTo.video.unavailable'), error: true });
+        return;
+      }
+      const uri = await makeClipVideo(row);
+      if (run !== videoRun.current) return;
+      setMaking(false);
+      const caption = `${clip.text}\n${link}`;
+      sub = AppState.addEventListener('change', (s) => {
+        if (s === 'background' || s === 'inactive') wentAway = true;
+      });
+      let done = false;
+      if (Platform.OS === 'ios') {
+        // iOS can hand over the video and a caption with the link together.
+        try {
+          const res = await Share.share({ url: uri, message: caption });
+          done = res.action === Share.sharedAction;
+        } catch {
+          await shareClipVideo(uri, t('sendTo.video.action'));
+          done = wentAway;
+        }
+      } else {
+        // Android's share sheet takes the file alone: the link goes on the
+        // clipboard so it can be pasted into the caption, and a system toast
+        // (shown over the other app) says so.
+        try {
+          await Clipboard.setStringAsync(link);
+          ToastAndroid.show(t('sendTo.video.linkCopied'), ToastAndroid.LONG);
+        } catch {}
+        await shareClipVideo(uri, t('sendTo.video.action'));
+        done = wentAway;
+      }
+      if (done && run === videoRun.current) {
+        onShared();
+        onClose();
+      }
+    } catch (e) {
+      if (run !== videoRun.current) return;
+      if (!(e instanceof ClipVideoError)) console.warn('share as video failed:', (e as Error)?.message ?? e);
+      else if (e.stage === 'render') console.warn('renderClipVideo failed:', e.code, e.message);
+      const key = e instanceof ClipVideoError && e.stage === 'download' ? 'sendTo.video.downloadFailed' : 'sendTo.video.failed';
+      setNotice({ text: t(key), error: true });
+    } finally {
+      sub?.remove();
+      if (run === videoRun.current) setMaking(false);
+    }
+  }, [clip, clipRow.data, link, making, onClose, onShared, t]);
+
+  const cancelVideo = useCallback(() => {
+    videoRun.current += 1;
+    setMaking(false);
+  }, []);
+
   const selectedList = useMemo(() => Array.from(selected.values()), [selected]);
   const busy = send.isPending;
 
@@ -378,6 +465,24 @@ export function SendToSheet({
             contentContainerStyle={styles.grid}
           />
 
+          {making ? (
+            <View
+              style={[styles.notice, { backgroundColor: colors.primarySoft }]}
+              accessibilityLiveRegion="polite"
+              accessibilityRole="progressbar"
+              accessibilityLabel={t('sendTo.video.making')}
+            >
+              <ActivityIndicator color={colors.primary2} />
+              <View style={styles.makingText}>
+                <Text style={[styles.makingLine, styles.makingTitle, { color: colors.text }]}>{t('sendTo.video.making')}</Text>
+                <Text style={[styles.makingLine, { color: colors.muted }]}>{t('sendTo.video.makingBody')}</Text>
+              </View>
+              <Pressable onPress={cancelVideo} hitSlop={8} style={styles.makingCancel} accessibilityRole="button">
+                <Text style={[styles.retryText, { color: colors.text }]}>{t('sendTo.video.cancel')}</Text>
+              </Pressable>
+            </View>
+          ) : null}
+
           {notice ? (
             <View
               style={[styles.notice, { backgroundColor: notice.error ? colors.bg2 : colors.primarySoft }]}
@@ -434,6 +539,15 @@ export function SendToSheet({
                     busy={toStory.isPending}
                   />
                 )}
+                {canVideo ? (
+                  <FooterAction
+                    icon="videocam-outline"
+                    label={t('sendTo.video.action')}
+                    hint={t('sendTo.video.hint')}
+                    onPress={() => void shareAsVideo()}
+                    busy={making}
+                  />
+                ) : null}
                 <FooterAction icon="link" label={t('sendTo.copyLink')} onPress={() => void copyLink()} />
                 <FooterAction icon="share-social" label={t('sendTo.otherApps')} onPress={() => void shareOut()} />
               </View>
@@ -493,17 +607,26 @@ const TargetCell = memo(function TargetCell({
 function FooterAction({
   icon,
   label,
+  hint,
   onPress,
   busy,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   label: string;
+  hint?: string;
   onPress: () => void;
   busy?: boolean;
 }) {
   const { colors } = useTheme();
   return (
-    <Pressable onPress={onPress} style={styles.action} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ busy: !!busy }}>
+    <Pressable
+      onPress={onPress}
+      style={styles.action}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={hint}
+      accessibilityState={{ busy: !!busy }}
+    >
       <View style={[styles.actionIcon, { backgroundColor: colors.bg2 }]}>
         {busy ? <ActivityIndicator color={colors.text} /> : <Ionicons name={icon} size={22} color={colors.text} />}
       </View>
@@ -569,6 +692,10 @@ const styles = StyleSheet.create({
   cellNameOn: { fontWeight: '700' },
   notice: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 16, marginBottom: 8, padding: 10, borderRadius: 10 },
   noticeText: { flex: 1, fontSize: 13, textAlign: 'left' },
+  makingText: { flex: 1, gap: 2 },
+  makingLine: { fontSize: 13, textAlign: 'left' },
+  makingTitle: { fontWeight: '700' },
+  makingCancel: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 6 },
   footer: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 16, paddingTop: 10, gap: 8 },
   toLine: { fontSize: 13, textAlign: 'left' },
   sendRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },

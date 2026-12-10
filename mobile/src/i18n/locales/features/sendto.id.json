@@ -48,6 +48,17 @@
       "nothing": "Tidak ada yang dibagikan.",
       "unsupported": "FLYP hanya bisa membagikan foto dan video.",
       "home": "Buka FLYP"
+    },
+    "video": {
+      "action": "Bagikan sebagai video",
+      "hint": "Membuat video dari klip ini dengan logo FLYP untuk diposting di aplikasi lain",
+      "making": "Membuat videomu…",
+      "makingBody": "Ini butuh beberapa detik.",
+      "cancel": "Batal",
+      "linkCopied": "Tautan disalin. Tempelkan di keteranganmu.",
+      "failed": "Tidak dapat membuat video. Coba lagi, atau bagikan tautannya saja.",
+      "downloadFailed": "Tidak dapat mengunduh klip. Periksa koneksimu dan coba lagi.",
+      "unavailable": "Klip ini sudah tidak tersedia."
     }
   }
 }

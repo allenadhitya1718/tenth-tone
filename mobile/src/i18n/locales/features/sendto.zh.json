@@ -48,6 +48,17 @@
       "nothing": "没有可分享的内容。",
       "unsupported": "FLYP 只能分享照片和视频。",
       "home": "前往 FLYP"
+    },
+    "video": {
+      "action": "以视频分享",
+      "hint": "将此片段制作成带 FLYP 标志的视频，以便发布到其他应用",
+      "making": "正在制作视频…",
+      "makingBody": "这需要几秒钟。",
+      "cancel": "取消",
+      "linkCopied": "链接已复制，可粘贴到你的说明中。",
+      "failed": "无法制作视频。请重试，或改为分享链接。",
+      "downloadFailed": "无法下载该片段。请检查网络连接后重试。",
+      "unavailable": "该片段已不可用。"
     }
   }
 }

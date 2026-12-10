@@ -20,6 +20,12 @@ public class FlypVideoFilterModule: Module {
       try await FlypVideoFilter.export(input: input, output: output, matrix: matrix, bitRate: bitRate)
       return output.absoluteString
     }
+
+    // "Share as video" for a clip: the cover + FLYP watermark + @handle over
+    // the clip's audio, as an H.264/AAC MP4 (see ClipVideoRenderer.swift).
+    AsyncFunction("renderClipVideo") { (options: RenderClipOptions) async throws -> [String: Any] in
+      try await ClipVideoRenderer.render(options)
+    }
   }
 }
 

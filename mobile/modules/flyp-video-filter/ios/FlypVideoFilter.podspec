@@ -1,7 +1,7 @@
 Pod::Spec.new do |s|
   s.name           = 'FlypVideoFilter'
   s.version        = '1.0.0'
-  s.summary        = 'Bakes a colour matrix into a recorded video'
+  s.summary        = 'Bakes a colour matrix into a recorded video; renders clips as shareable videos'
   s.description    = 'Re-encodes a video with a Core Image colour matrix applied (FLYP camera filters).'
   s.author         = 'FLYP'
   s.homepage       = 'https://flyp.app'

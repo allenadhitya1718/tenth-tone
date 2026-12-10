@@ -48,6 +48,17 @@
       "nothing": "Rien à partager.",
       "unsupported": "FLYP ne partage que des photos et des vidéos.",
       "home": "Aller sur FLYP"
+    },
+    "video": {
+      "action": "Partager en vidéo",
+      "hint": "Crée une vidéo de cet extrait avec le logo FLYP, à publier dans d'autres apps",
+      "making": "Création de ta vidéo…",
+      "makingBody": "Cela prend quelques secondes.",
+      "cancel": "Annuler",
+      "linkCopied": "Lien copié. Colle-le dans ta légende.",
+      "failed": "Impossible de créer la vidéo. Réessaie, ou partage plutôt le lien.",
+      "downloadFailed": "Impossible de télécharger l'extrait. Vérifie ta connexion et réessaie.",
+      "unavailable": "Cet extrait n'est plus disponible."
     }
   }
 }

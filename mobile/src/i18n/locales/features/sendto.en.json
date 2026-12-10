@@ -48,6 +48,17 @@
       "nothing": "There's nothing to share.",
       "unsupported": "FLYP can share photos and videos only.",
       "home": "Go to FLYP"
+    },
+    "video": {
+      "action": "Share as video",
+      "hint": "Makes a video of this clip with the FLYP logo, to post in other apps",
+      "making": "Making your video…",
+      "makingBody": "This takes a few seconds.",
+      "cancel": "Cancel",
+      "linkCopied": "Link copied. Paste it in your caption.",
+      "failed": "Couldn't make the video. Try again, or share the link instead.",
+      "downloadFailed": "Couldn't download the clip. Check your connection and try again.",
+      "unavailable": "This clip is no longer available."
     }
   }
 }

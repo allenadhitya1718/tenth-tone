@@ -80,6 +80,13 @@ class FlypVideoFilterModule : Module() {
       transformer.start(item, out.absolutePath)
     }.runOnQueue(Queues.MAIN)
 
+    // "Share as video" for a clip: the cover + FLYP watermark + @handle over
+    // the clip's AAC audio, as an H.264/AAC MP4 (see ClipVideoRenderer). Runs
+    // on the module's background queue: it blocks for a few seconds.
+    AsyncFunction("renderClipVideo") { options: RenderClipOptions ->
+      ClipVideoRenderer.render(options)
+    }
+
     // Re-encodes with the look shader and the face-effect sprites. `specJson` is
     // {"look": {vertex, fragment, uniforms} | null, "fx": timeline | null}, built
     // by videoFilter.ts so the file runs the same maths as the Skia preview.
