@@ -126,5 +126,55 @@
       "failed": "Impossible de modifier les notifications. Réessaie.",
       "mutedA11y": "En sourdine"
     }
+  },
+  "chatMedia": {
+    "title": "Médias, liens et documents",
+    "tabMedia": "Médias",
+    "tabLinks": "Liens",
+    "tabDocs": "Docs",
+    "emptyMedia": "Pas encore de photos ni de vidéos",
+    "emptyMediaBody": "Les photos, vidéos et GIF partagés dans cette discussion apparaissent ici.",
+    "emptyLinks": "Pas encore de liens",
+    "emptyLinksBody": "Les liens partagés dans cette discussion apparaissent ici.",
+    "emptyDocs": "Pas encore de documents",
+    "emptyDocsBody": "Les documents partagés dans cette discussion apparaissent ici.",
+    "loadFailed": "Chargement impossible. Vérifiez votre connexion.",
+    "retry": "Réessayer",
+    "photoA11y": "Photo, {{date}}",
+    "videoA11y": "Vidéo, {{date}}",
+    "gifA11y": "GIF, {{date}}",
+    "linkHint": "Ouvre le lien",
+    "openLinkFailed": "Impossible d'ouvrir ce lien.",
+    "docHint": "Ouvre le document",
+    "none": "Rien pour l'instant",
+    "videoFailed": "Impossible de lire cette vidéo.",
+    "seeAll": "Tout voir"
+  },
+  "chatDisappear": {
+    "title": "Messages éphémères",
+    "body": "Les nouveaux messages de cette discussion disparaissent pour tous après la durée choisie. Les messages déjà envoyés restent.",
+    "seenNote": "Après lecture : un message disparaît quelques minutes après que tous les autres l'ont lu, et au plus tard après 7 jours.",
+    "off": "Désactivés",
+    "h24": "24 heures",
+    "d7": "7 jours",
+    "seen": "Après lecture",
+    "adminsOnly": "Seuls les admins du groupe peuvent modifier ceci.",
+    "savedOn": "Messages éphémères : {{mode}}",
+    "savedOff": "Messages éphémères désactivés",
+    "failed": "Impossible de modifier les messages éphémères. Réessayez.",
+    "notAdmin": "Seuls les admins du groupe peuvent modifier ceci.",
+    "notAccepted": "Vous pourrez le modifier une fois votre demande de message acceptée.",
+    "blocked": "Vous ne pouvez pas modifier ceci dans cette discussion.",
+    "headerA11y": "Messages éphémères activés : {{mode}}",
+    "sysOn": "{{actor}} a activé les messages éphémères : {{mode}}",
+    "sysOff": "{{actor}} a désactivé les messages éphémères",
+    "selected": "Sélectionné",
+    "unavailable": "Les messages éphémères ne sont pas encore disponibles."
+  },
+  "dmInfo": {
+    "title": "Infos de la discussion",
+    "viewProfile": "Voir le profil",
+    "openHint": "Ouvre les infos de la discussion",
+    "loadFailed": "Impossible de charger les infos de la discussion."
   }
 }

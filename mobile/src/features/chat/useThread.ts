@@ -167,6 +167,8 @@ export function useThread(chatId: string, me: string | undefined, info: ChatInfo
           reactions: [],
           from: author ? { id: author.id, name: author.name, avatar_url: author.avatar_url } : null,
           meta: row.meta ?? null,
+          // 0181: set by the server at insert for a 24-hour / 7-day chat.
+          expires_at: row.expires_at ?? null,
         };
         return [...list, msg];
       });

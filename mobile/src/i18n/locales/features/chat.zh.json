@@ -120,5 +120,55 @@
       "failed": "无法更改通知，请重试。",
       "mutedA11y": "免打扰"
     }
+  },
+  "chatMedia": {
+    "title": "媒体、链接和文档",
+    "tabMedia": "媒体",
+    "tabLinks": "链接",
+    "tabDocs": "文档",
+    "emptyMedia": "还没有照片或视频",
+    "emptyMediaBody": "此聊天中分享的照片、视频和 GIF 会显示在这里。",
+    "emptyLinks": "还没有链接",
+    "emptyLinksBody": "此聊天中分享的链接会显示在这里。",
+    "emptyDocs": "还没有文档",
+    "emptyDocsBody": "此聊天中分享的文档会显示在这里。",
+    "loadFailed": "无法加载，请检查网络连接。",
+    "retry": "重试",
+    "photoA11y": "照片，{{date}}",
+    "videoA11y": "视频，{{date}}",
+    "gifA11y": "GIF，{{date}}",
+    "linkHint": "打开链接",
+    "openLinkFailed": "无法打开此链接。",
+    "docHint": "打开文档",
+    "none": "暂无",
+    "videoFailed": "无法播放此视频。",
+    "seeAll": "查看全部"
+  },
+  "chatDisappear": {
+    "title": "限时消息",
+    "body": "此聊天中的新消息会在你选择的时间后对所有人消失。已发送的消息会保留。",
+    "seenNote": "查看后：其他所有人都读过后几分钟消息会消失，最迟 7 天后消失。",
+    "off": "关闭",
+    "h24": "24 小时",
+    "d7": "7 天",
+    "seen": "查看后",
+    "adminsOnly": "只有群管理员可以更改此项。",
+    "savedOn": "限时消息：{{mode}}",
+    "savedOff": "限时消息已关闭",
+    "failed": "无法更改限时消息，请重试。",
+    "notAdmin": "只有群管理员可以更改此项。",
+    "notAccepted": "对方接受你的消息请求后即可更改。",
+    "blocked": "你无法在此聊天中更改此项。",
+    "headerA11y": "限时消息已开启：{{mode}}",
+    "sysOn": "{{actor}} 开启了限时消息：{{mode}}",
+    "sysOff": "{{actor}} 关闭了限时消息",
+    "selected": "已选择",
+    "unavailable": "限时消息暂不可用。"
+  },
+  "dmInfo": {
+    "title": "聊天信息",
+    "viewProfile": "查看资料",
+    "openHint": "打开聊天信息",
+    "loadFailed": "无法加载聊天信息。"
   }
 }

@@ -123,5 +123,55 @@
       "failed": "Couldn't change notifications. Try again.",
       "mutedA11y": "Muted"
     }
+  },
+  "chatMedia": {
+    "title": "Media, links and docs",
+    "tabMedia": "Media",
+    "tabLinks": "Links",
+    "tabDocs": "Docs",
+    "emptyMedia": "No photos or videos yet",
+    "emptyMediaBody": "Photos, videos and GIFs shared in this chat show up here.",
+    "emptyLinks": "No links yet",
+    "emptyLinksBody": "Links shared in this chat show up here.",
+    "emptyDocs": "No documents yet",
+    "emptyDocsBody": "Documents shared in this chat show up here.",
+    "loadFailed": "Couldn't load this. Check your connection.",
+    "retry": "Try again",
+    "photoA11y": "Photo, {{date}}",
+    "videoA11y": "Video, {{date}}",
+    "gifA11y": "GIF, {{date}}",
+    "linkHint": "Opens the link",
+    "openLinkFailed": "Couldn't open this link.",
+    "docHint": "Opens the document",
+    "none": "None yet",
+    "videoFailed": "Couldn't play this video.",
+    "seeAll": "See all"
+  },
+  "chatDisappear": {
+    "title": "Disappearing messages",
+    "body": "New messages in this chat disappear for everyone after the time you choose. Messages already sent stay.",
+    "seenNote": "After seen: a message disappears a few minutes after everyone else has read it, and after 7 days at the latest.",
+    "off": "Off",
+    "h24": "24 hours",
+    "d7": "7 days",
+    "seen": "After seen",
+    "adminsOnly": "Only group admins can change this.",
+    "savedOn": "Disappearing messages: {{mode}}",
+    "savedOff": "Disappearing messages are off",
+    "failed": "Couldn't change disappearing messages. Try again.",
+    "notAdmin": "Only group admins can change this.",
+    "notAccepted": "You can change this once they accept your message request.",
+    "blocked": "You can't change this in this chat.",
+    "headerA11y": "Disappearing messages on: {{mode}}",
+    "sysOn": "{{actor}} turned on disappearing messages: {{mode}}",
+    "sysOff": "{{actor}} turned off disappearing messages",
+    "selected": "Selected",
+    "unavailable": "Disappearing messages aren't available yet."
+  },
+  "dmInfo": {
+    "title": "Chat info",
+    "viewProfile": "View profile",
+    "openHint": "Opens chat info",
+    "loadFailed": "Couldn't load chat info."
   }
 }

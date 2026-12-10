@@ -32,7 +32,9 @@ import {
   setChatMuted,
   type Tick,
   tickFor,
+  isExpired,
 } from '@/api/chat';
+import { fetchGroup, groupKeys, isAdminRole } from '@/api/groups';
 import { ApiError } from '@/api/client';
 import { type Gif, gifStoredUrl } from '@/api/gifs';
 import type { PollMeta } from '@/api/polls';
@@ -59,7 +61,8 @@ import { Avatar } from './Avatar';
 import { ChatBackground } from './ChatBackground';
 import { ChatThemeContext, themeChips } from './chatThemeContext';
 import { Composer } from './Composer';
-import { dayKey, dayLabel, translateTitle } from './format';
+import { DisappearingSheet } from './DisappearingSheet';
+import { dayKey, dayLabel, disappearingLabel, translateTitle } from './format';
 import { ImageViewer } from './ImageViewer';
 import { locationLink } from './location';
 import { themeFor } from './themes';
@@ -121,15 +124,45 @@ export function ChatThread({ chatId }: { chatId: string }) {
       { text: t('common.cancel'), style: 'cancel' },
     ]);
   }, [mute, t]);
+  // ---------- disappearing messages (0181) ----------
+  // null until 0181 is applied: the option is then not offered.
+  const disappearing = info.data?.disappearing ?? null;
+  const inGroup = info.data?.type === 'group';
+  const [disappearOpen, setDisappearOpen] = useState(false);
+  // In a group only admins may change it (the sheet then shows it read-only).
+  const groupRole = useQuery({
+    queryKey: groupKeys.detail(chatId),
+    queryFn: () => fetchGroup(chatId),
+    enabled: inGroup,
+  });
+  // Until the role is known the choice is offered; the server still refuses a non-admin.
+  const canChangeDisappear = !inGroup || !groupRole.data || isAdminRole(groupRole.data.myRole ?? null);
+
   const openChatMenu = useCallback(() => {
     showAlert(t('chat.mute.menu'), undefined, [
+      {
+        text: inGroup ? t('groupInfo.title') : t('dmInfo.title'),
+        onPress: () => router.push(`/chat-info/${chatId}` as Href),
+      },
+      { text: t('chatMedia.title'), onPress: () => router.push(`/chat-media/${chatId}` as Href) },
+      ...(disappearing
+        ? [
+            {
+              text:
+                disappearing === 'off'
+                  ? t('chatDisappear.title')
+                  : `${t('chatDisappear.title')}: ${disappearingLabel(disappearing, t)}`,
+              onPress: () => setDisappearOpen(true),
+            },
+          ]
+        : []),
       mutedUntil
         ? { text: t('chat.mute.unmute'), onPress: () => mute.mutate(null) }
         : { text: t('chat.mute.action'), onPress: chooseMute },
       { text: t('chatTheme.title'), onPress: () => router.push(`/chat-theme/${chatId}` as Href) },
       { text: t('common.cancel'), style: 'cancel' },
     ]);
-  }, [mutedUntil, mute, chooseMute, chatId, t]);
+  }, [mutedUntil, mute, chooseMute, chatId, t, inGroup, disappearing]);
   // Whether this thread is an unaccepted request comes from the inbox list
   // (chat_request_flags); it is never guessed.
   const chats = useQuery({ queryKey: chatKeys.chats(), queryFn: fetchChats });
@@ -178,7 +211,19 @@ export function ChatThread({ chatId }: { chatId: string }) {
   // Oldest-to-newest messages become newest-first rows for the inverted
   // list, with a day label above (after, in array order) each day's first
   // message.
-  const list = messages.data ?? EMPTY;
+  // 0181: a disappearing message leaves the screen when its time is up, even
+  // before the server's purge deletes it (the purge then confirms it).
+  const [nowTick, setNowTick] = useState(() => Date.now());
+  const anyExpiring = !!messages.data?.some((m) => m.expires_at);
+  useEffect(() => {
+    if (!anyExpiring) return;
+    const id = setInterval(() => setNowTick(Date.now()), 30_000);
+    return () => clearInterval(id);
+  }, [anyExpiring]);
+  const list = useMemo(
+    () => (anyExpiring ? (messages.data ?? EMPTY).filter((m) => !isExpired(m, nowTick)) : messages.data ?? EMPTY),
+    [messages.data, anyExpiring, nowTick],
+  );
   const receiptList = receipts.data;
   const rows = useMemo<Row[]>(() => {
     const out: Row[] = [];
@@ -611,9 +656,21 @@ export function ChatThread({ chatId }: { chatId: string }) {
         >
           <Avatar uri={photo} name={title} size={38} />
           <View style={styles.identityText}>
-            <Text style={[styles.headerName, { color: ink }]} numberOfLines={1}>
-              {title || ' '}
-            </Text>
+            <View style={styles.nameLine}>
+              <Text style={[styles.headerName, { color: ink }]} numberOfLines={1}>
+                {title || ' '}
+              </Text>
+              {/* 0181: disappearing messages are on in this chat. */}
+              {disappearing && disappearing !== 'off' ? (
+                <Ionicons
+                  name="timer-outline"
+                  size={14}
+                  color={inkMuted}
+                  accessible
+                  accessibilityLabel={t('chatDisappear.headerA11y', { mode: disappearingLabel(disappearing, t) })}
+                />
+              ) : null}
+            </View>
             {isGroup ? (
               <Text style={[styles.headerSub, { color: inkMuted }]} numberOfLines={1}>
                 {t('chat.members', { count: info.data?.memberCount ?? 0 })}
@@ -757,6 +814,15 @@ export function ChatThread({ chatId }: { chatId: string }) {
         onClose={() => setInfoFor(null)}
       />
       <ImageViewer uri={viewing} onClose={() => setViewing(null)} />
+      {disappearing ? (
+        <DisappearingSheet
+          chatId={chatId}
+          visible={disappearOpen}
+          current={disappearing}
+          canChange={canChangeDisappear}
+          onClose={() => setDisappearOpen(false)}
+        />
+      ) : null}
       <AttachSheet
         open={attachOpen}
         onClose={() => setAttachOpen(false)}
@@ -792,7 +858,8 @@ const styles = StyleSheet.create({
   headerOnTheme: { borderBottomWidth: 0, backgroundColor: 'transparent' },
   identity: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
   identityText: { flex: 1, minWidth: 0 },
-  headerName: { fontSize: 16, fontWeight: '700', textAlign: 'left' },
+  headerName: { fontSize: 16, fontWeight: '700', textAlign: 'left', flexShrink: 1 },
+  nameLine: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   headerSub: { fontSize: 12.5, textAlign: 'left' },
   listContent: { paddingVertical: 10 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 },

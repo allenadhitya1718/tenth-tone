@@ -33,6 +33,10 @@ export const chatKeys = {
   receipts: (chatId: Uuid) => ['chats', 'receipts', chatId] as const,
   unreadCount: () => ['chats', 'unreadCount'] as const,
   messages: (chatId: Uuid) => ['messages', chatId] as const,
+  // "Media, links and docs" (0181 notes): one paged list per tab, and the
+  // counts and thumbnails on the chat info row.
+  media: (chatId: Uuid, kind: ChatMediaKind) => ['chats', 'media', chatId, kind] as const,
+  mediaSummary: (chatId: Uuid) => ['chats', 'mediaSummary', chatId] as const,
 };
 
 // ---------- Types ----------
@@ -68,6 +72,15 @@ export type MessageType =
 // by api/polls.ts (parsePollMeta, parseContactMeta, parseFileMeta); absent
 // before 0178 and on every other type.
 export type MessageMeta = Record<string, unknown>;
+
+// 0181: disappearing messages. 'off' = messages stay; '24h' / '7d' = each
+// message goes that long after it was sent; 'seen' = it goes a few minutes
+// after everyone else has read it.
+export type DisappearingMode = 'off' | '24h' | '7d' | 'seen';
+export const DISAPPEARING_MODES: DisappearingMode[] = ['off', '24h', '7d', 'seen'];
+export function isDisappearingMode(v: unknown): v is DisappearingMode {
+  return typeof v === 'string' && (DISAPPEARING_MODES as string[]).includes(v);
+}
 
 export type Chat = {
   id: Uuid;
@@ -119,6 +132,9 @@ export type ChatInfo = {
   wallpaper: string | null;
   // 0161: until when YOUR notifications for it are muted; null = not muted.
   mutedUntil: string | null;
+  // 0181: the chat's disappearing-messages setting; null before 0181 is
+  // applied (the option is then not offered).
+  disappearing: DisappearingMode | null;
   // The chat does not exist or you are not in it (a stale link).
   missing?: boolean;
 };
@@ -150,6 +166,8 @@ export type Message = {
   reply_to?: ReplyTarget | null;
   reactions?: Reaction[];
   meta?: MessageMeta | null;
+  // 0181: when a disappearing message goes; absent/null = it stays.
+  expires_at?: Iso | null;
 };
 
 // A raw messages row: what an insert returns and what realtime delivers.
@@ -163,6 +181,7 @@ export type MessageRow = {
   reply_to_id?: Uuid | null;
   created_at: Iso;
   meta?: MessageMeta | null;
+  expires_at?: Iso | null;
 };
 
 // Another member's read state in one chat, for the ticks. A null stamp means
@@ -214,6 +233,7 @@ export async function fetchChatInfo(chatId: Uuid): Promise<ChatInfo> {
     theme: c?.theme ?? null,
     wallpaper: c?.theme === 'photo' ? c?.wallpaper_url ?? null : null,
     mutedUntil: mine,
+    disappearing: c && isDisappearingMode(c.disappearing_mode) ? c.disappearing_mode : null,
     ...(c ? {} : { missing: true }),
   };
 }
@@ -238,15 +258,38 @@ export async function setChatMuted(chatId: Uuid, until: Date | 'always' | null):
   if (error) throw error;
 }
 
-type ChatRow = Pick<Chat, 'id' | 'type' | 'name' | 'photo_url'> & { theme?: string | null; wallpaper_url?: string | null };
+/**
+ * 0181: turns disappearing messages on (24 hours, 7 days, after seen) or off
+ * for everyone in the chat. Groups: admins only. Writes a system line.
+ * Errors: not_admin, not_member, blocked, not_accepted (Postgres messages).
+ */
+export async function setChatDisappearing(chatId: Uuid, mode: DisappearingMode): Promise<DisappearingMode> {
+  const { data, error } = await supabase.rpc('set_chat_disappearing', { p_chat_id: chatId, p_mode: mode });
+  if (error) throw error;
+  return isDisappearingMode(data) ? data : mode;
+}
 
-// With the theme columns (0149); before 0149 is applied, without them, so
-// the thread still opens.
+type ChatRow = Pick<Chat, 'id' | 'type' | 'name' | 'photo_url'> & {
+  theme?: string | null;
+  wallpaper_url?: string | null;
+  disappearing_mode?: string | null;
+};
+
+// With the theme (0149) and disappearing (0181) columns; a missing column
+// (42703) drops back a step, so the thread still opens before either is applied.
 async function readChatRow(chatId: Uuid): Promise<{ data: ChatRow | null; error: unknown }> {
-  const full = await supabase.from('chats').select('id, type, name, photo_url, theme, wallpaper_url').eq('id', chatId).maybeSingle();
-  if (full.error?.code !== '42703') return { data: full.data as ChatRow | null, error: full.error };
-  const base = await supabase.from('chats').select('id, type, name, photo_url').eq('id', chatId).maybeSingle();
-  return { data: base.data as ChatRow | null, error: base.error };
+  const selects = [
+    'id, type, name, photo_url, theme, wallpaper_url, disappearing_mode',
+    'id, type, name, photo_url, theme, wallpaper_url',
+    'id, type, name, photo_url',
+  ];
+  let last: { data: ChatRow | null; error: unknown } = { data: null, error: null };
+  for (const sel of selects) {
+    const r = await supabase.from('chats').select(sel).eq('id', chatId).maybeSingle();
+    last = { data: r.data as ChatRow | null, error: r.error };
+    if (r.error?.code !== '42703') return last;
+  }
+  return last;
 }
 
 // The people YOU have blocked. Only that direction is readable (the
@@ -720,10 +763,24 @@ const MSG_SELECT_BASIC = `
 // and the full select is retried without it; remembered for the session so
 // each load does not pay for the failed attempt again.
 let metaColumn: boolean | null = null;
+// 0181 adds messages.expires_at, probed the same way: asked for with the
+// full select, dropped (and remembered) when the column is missing.
+let expiresColumn: boolean | null = null;
 
 export async function fetchMessages(chatId: Uuid, limit = 100): Promise<Message[]> {
   const q = (sel: string) =>
-    supabase.from('messages').select(sel).eq('chat_id', chatId).order('created_at', { ascending: false }).limit(limit);
+    supabase
+      .from('messages')
+      .select(expiresColumn ? sel.replace(' created_at, reply_to_id,', ' created_at, expires_at, reply_to_id,') : sel)
+      .eq('chat_id', chatId)
+      .order('created_at', { ascending: false })
+      .limit(limit);
+  if (expiresColumn === null) {
+    const probe = await supabase.from('messages').select('expires_at', { head: true }).eq('chat_id', chatId).limit(1);
+    // Only a missing column answers false; any other failure asks again next time.
+    if (!probe.error) expiresColumn = true;
+    else if (probe.error.code === '42703' || /expires_at/.test(probe.error.message ?? '')) expiresColumn = false;
+  }
 
   const full = metaColumn === false ? MSG_SELECT_FULL.replace(' meta,', '') : MSG_SELECT_FULL;
   let { data, error } = await q(full);
@@ -741,7 +798,16 @@ export async function fetchMessages(chatId: Uuid, limit = 100): Promise<Message[
     if (error) throw error;
   }
   // Back into reading order: every consumer assumes oldest to newest.
-  return refreshAttachmentUrls(((data ?? []) as unknown as Message[]).slice().reverse());
+  const now = Date.now();
+  const live = ((data ?? []) as unknown as Message[]).filter((m) => !isExpired(m, now));
+  return refreshAttachmentUrls(live.slice().reverse());
+}
+
+/** 0181: a disappearing message whose time is up (RLS hides it too; this covers a cached copy). */
+export function isExpired(m: Pick<Message, 'expires_at'>, now = Date.now()): boolean {
+  if (!m.expires_at) return false;
+  const at = new Date(m.expires_at).getTime();
+  return Number.isFinite(at) && at <= now;
 }
 
 // chat-media is private and a message stores a signed URL that lasts 7 days,
@@ -768,6 +834,81 @@ async function refreshAttachmentUrls(messages: Message[]): Promise<Message[]> {
     const url = path ? fresh.get(path) : undefined;
     return url ? { ...m, attachment_url: url } : m;
   });
+}
+
+// ---------- Media, links and docs ----------
+
+// The three tabs of a chat's "Media, links and docs" (WhatsApp). Newest
+// first, a page at a time, read straight from messages (RLS: members only,
+// and 0181 hides expired ones).
+//   media  photos, videos and GIFs
+//   links  text messages with a web address in them
+//   docs   documents ('file')
+export type ChatMediaKind = 'media' | 'links' | 'docs';
+export type ChatMediaItem = Pick<Message, 'id' | 'type' | 'text' | 'attachment_url' | 'from_user_id' | 'created_at' | 'meta' | 'expires_at'>;
+export const CHAT_MEDIA_PAGE: Record<ChatMediaKind, number> = { media: 60, links: 30, docs: 30 };
+
+const LINK_FILTER = 'text.ilike.*http://*,text.ilike.*https://*,text.ilike.*www.*';
+
+function mediaQuery(chatId: Uuid, kind: ChatMediaKind, select: string, head = false) {
+  let q = supabase.from('messages').select(select, head ? { count: 'exact', head: true } : undefined).eq('chat_id', chatId);
+  if (kind === 'media') q = q.in('type', ['image', 'video', 'gif']).not('attachment_url', 'is', null);
+  else if (kind === 'docs') q = q.eq('type', 'file').not('attachment_url', 'is', null);
+  else q = q.eq('type', 'text').or(LINK_FILTER);
+  return q;
+}
+
+// `more`: the page was full, so there may be another (links are filtered
+// after the read, so their item count says nothing).
+export async function fetchChatMedia(
+  chatId: Uuid,
+  kind: ChatMediaKind,
+  page: number,
+): Promise<{ items: ChatMediaItem[]; more: boolean }> {
+  const size = CHAT_MEDIA_PAGE[kind];
+  const sel = `id, type, text, attachment_url, from_user_id, created_at${metaColumn === false ? '' : ', meta'}${expiresColumn ? ', expires_at' : ''}`;
+  const { data, error } = await mediaQuery(chatId, kind, sel)
+    .order('created_at', { ascending: false })
+    .range(page * size, page * size + size - 1);
+  if (error) throw error;
+  const raw = (data ?? []) as unknown as ChatMediaItem[];
+  // A link search also matches "https" inside a word; keep real links only.
+  const rows = kind === 'links' ? raw.filter((r) => findLinks(r.text).length > 0) : raw;
+  const items = (await refreshAttachmentUrls(rows as Message[])) as ChatMediaItem[];
+  return { items, more: raw.length >= size };
+}
+
+export type ChatMediaSummary = { media: number; links: number; docs: number; recent: ChatMediaItem[] };
+
+// The counts and the newest few thumbnails for the chat info row. Never throws.
+export async function fetchChatMediaSummary(chatId: Uuid): Promise<ChatMediaSummary> {
+  const count = async (kind: ChatMediaKind) => {
+    const { count: n, error } = await mediaQuery(chatId, kind, 'id', true);
+    return error ? 0 : n ?? 0;
+  };
+  const [media, links, docs, recent] = await Promise.all([
+    count('media'),
+    count('links'),
+    count('docs'),
+    fetchChatMedia(chatId, 'media', 0).then(
+      (r) => r.items.slice(0, 6),
+      () => [] as ChatMediaItem[],
+    ),
+  ]);
+  return { media, links, docs, recent };
+}
+
+// Web addresses in a message, in order, each with a scheme so it can be opened.
+const URL_RE = /\b((?:https?:\/\/|www\.)[^\s<>"']+)/gi;
+export function findLinks(text: string | null | undefined): string[] {
+  if (!text) return [];
+  const out: string[] = [];
+  for (const m of text.matchAll(URL_RE)) {
+    const raw = m[1].replace(/[.,;:!?)\]}'"]+$/, '');
+    if (raw.length < 8) continue;
+    out.push(/^https?:/i.test(raw) ? raw : `https://${raw}`);
+  }
+  return out;
 }
 
 // Deleting your own message ("messages delete own", 0018).

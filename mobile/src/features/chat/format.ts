@@ -57,6 +57,8 @@ type GroupEvent = {
   name?: string;
   // 0149 theme_changed: the new theme key, or 'default'.
   theme?: string;
+  // 0181 disappearing: 'off' | '24h' | '7d' | 'seen'.
+  mode?: string;
   targets?: { id?: string; name?: string }[];
 };
 
@@ -101,8 +103,26 @@ export function systemLabel(text: string | null | undefined, t: TFunction): stri
       return ev.theme === 'default'
         ? t('chatTheme.sys.reset', { actor })
         : t('chatTheme.sys.changed', { actor });
+    case 'disappearing':
+      return ev.mode === 'off' || !ev.mode
+        ? t('chatDisappear.sysOff', { actor })
+        : t('chatDisappear.sysOn', { actor, mode: disappearingLabel(ev.mode, t) });
     default:
       return t('groupInfo.sys.updated');
+  }
+}
+
+// 0181: "24 hours", "7 days", "After seen", "Off".
+export function disappearingLabel(mode: string | null | undefined, t: TFunction): string {
+  switch (mode) {
+    case '24h':
+      return t('chatDisappear.h24');
+    case '7d':
+      return t('chatDisappear.d7');
+    case 'seen':
+      return t('chatDisappear.seen');
+    default:
+      return t('chatDisappear.off');
   }
 }
 

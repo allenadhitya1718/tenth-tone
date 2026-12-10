@@ -123,5 +123,55 @@
       "failed": "Bildirimler değiştirilemedi. Tekrar dene.",
       "mutedA11y": "Sessiz"
     }
+  },
+  "chatMedia": {
+    "title": "Medya, bağlantılar ve belgeler",
+    "tabMedia": "Medya",
+    "tabLinks": "Bağlantılar",
+    "tabDocs": "Belgeler",
+    "emptyMedia": "Henüz fotoğraf veya video yok",
+    "emptyMediaBody": "Bu sohbette paylaşılan fotoğraflar, videolar ve GIF'ler burada görünür.",
+    "emptyLinks": "Henüz bağlantı yok",
+    "emptyLinksBody": "Bu sohbette paylaşılan bağlantılar burada görünür.",
+    "emptyDocs": "Henüz belge yok",
+    "emptyDocsBody": "Bu sohbette paylaşılan belgeler burada görünür.",
+    "loadFailed": "Yüklenemedi. Bağlantınızı kontrol edin.",
+    "retry": "Tekrar dene",
+    "photoA11y": "Fotoğraf, {{date}}",
+    "videoA11y": "Video, {{date}}",
+    "gifA11y": "GIF, {{date}}",
+    "linkHint": "Bağlantıyı açar",
+    "openLinkFailed": "Bu bağlantı açılamadı.",
+    "docHint": "Belgeyi açar",
+    "none": "Henüz yok",
+    "videoFailed": "Bu video oynatılamadı.",
+    "seeAll": "Tümünü gör"
+  },
+  "chatDisappear": {
+    "title": "Süreli mesajlar",
+    "body": "Bu sohbetteki yeni mesajlar seçtiğiniz süreden sonra herkes için kaybolur. Önceden gönderilenler kalır.",
+    "seenNote": "Görüldükten sonra: mesaj, diğer herkes okuduktan birkaç dakika sonra ve en geç 7 gün sonra kaybolur.",
+    "off": "Kapalı",
+    "h24": "24 saat",
+    "d7": "7 gün",
+    "seen": "Görüldükten sonra",
+    "adminsOnly": "Bunu yalnızca grup yöneticileri değiştirebilir.",
+    "savedOn": "Süreli mesajlar: {{mode}}",
+    "savedOff": "Süreli mesajlar kapalı",
+    "failed": "Süreli mesajlar değiştirilemedi. Tekrar deneyin.",
+    "notAdmin": "Bunu yalnızca grup yöneticileri değiştirebilir.",
+    "notAccepted": "Mesaj isteğiniz kabul edilince bunu değiştirebilirsiniz.",
+    "blocked": "Bu sohbette bunu değiştiremezsiniz.",
+    "headerA11y": "Süreli mesajlar açık: {{mode}}",
+    "sysOn": "{{actor}} süreli mesajları açtı: {{mode}}",
+    "sysOff": "{{actor}} süreli mesajları kapattı",
+    "selected": "Seçili",
+    "unavailable": "Süreli mesajlar henüz kullanılamıyor."
+  },
+  "dmInfo": {
+    "title": "Sohbet bilgisi",
+    "viewProfile": "Profili gör",
+    "openHint": "Sohbet bilgisini açar",
+    "loadFailed": "Sohbet bilgisi yüklenemedi."
   }
 }

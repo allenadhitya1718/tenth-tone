@@ -120,5 +120,55 @@
       "failed": "Gagal mengubah notifikasi. Coba lagi.",
       "mutedA11y": "Dibisukan"
     }
+  },
+  "chatMedia": {
+    "title": "Media, tautan, dan dokumen",
+    "tabMedia": "Media",
+    "tabLinks": "Tautan",
+    "tabDocs": "Dokumen",
+    "emptyMedia": "Belum ada foto atau video",
+    "emptyMediaBody": "Foto, video, dan GIF yang dibagikan di chat ini muncul di sini.",
+    "emptyLinks": "Belum ada tautan",
+    "emptyLinksBody": "Tautan yang dibagikan di chat ini muncul di sini.",
+    "emptyDocs": "Belum ada dokumen",
+    "emptyDocsBody": "Dokumen yang dibagikan di chat ini muncul di sini.",
+    "loadFailed": "Gagal memuat. Periksa koneksi Anda.",
+    "retry": "Coba lagi",
+    "photoA11y": "Foto, {{date}}",
+    "videoA11y": "Video, {{date}}",
+    "gifA11y": "GIF, {{date}}",
+    "linkHint": "Membuka tautan",
+    "openLinkFailed": "Tautan ini tidak bisa dibuka.",
+    "docHint": "Membuka dokumen",
+    "none": "Belum ada",
+    "videoFailed": "Video ini tidak bisa diputar.",
+    "seeAll": "Lihat semua"
+  },
+  "chatDisappear": {
+    "title": "Pesan sementara",
+    "body": "Pesan baru di chat ini hilang untuk semua orang setelah waktu yang Anda pilih. Pesan yang sudah terkirim tetap ada.",
+    "seenNote": "Setelah dilihat: pesan hilang beberapa menit setelah semua orang lain membacanya, dan paling lambat setelah 7 hari.",
+    "off": "Nonaktif",
+    "h24": "24 jam",
+    "d7": "7 hari",
+    "seen": "Setelah dilihat",
+    "adminsOnly": "Hanya admin grup yang bisa mengubah ini.",
+    "savedOn": "Pesan sementara: {{mode}}",
+    "savedOff": "Pesan sementara nonaktif",
+    "failed": "Gagal mengubah pesan sementara. Coba lagi.",
+    "notAdmin": "Hanya admin grup yang bisa mengubah ini.",
+    "notAccepted": "Anda bisa mengubah ini setelah permintaan pesan Anda diterima.",
+    "blocked": "Anda tidak bisa mengubah ini di chat ini.",
+    "headerA11y": "Pesan sementara aktif: {{mode}}",
+    "sysOn": "{{actor}} mengaktifkan pesan sementara: {{mode}}",
+    "sysOff": "{{actor}} menonaktifkan pesan sementara",
+    "selected": "Dipilih",
+    "unavailable": "Pesan sementara belum tersedia."
+  },
+  "dmInfo": {
+    "title": "Info chat",
+    "viewProfile": "Lihat profil",
+    "openHint": "Membuka info chat",
+    "loadFailed": "Gagal memuat info chat."
   }
 }

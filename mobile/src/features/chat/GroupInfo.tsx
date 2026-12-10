@@ -17,7 +17,7 @@ import {
   View,
 } from 'react-native';
 
-import { chatKeys, type ChatListItem } from '@/api/chat';
+import { chatKeys, type ChatListItem, fetchChatInfo } from '@/api/chat';
 import {
   deleteGroup,
   fetchGroup,
@@ -46,6 +46,8 @@ import { pickAvatar } from '@/features/settings/avatarImage';
 import { useTheme } from '@/providers/ThemeProvider';
 
 import { Avatar } from './Avatar';
+import { DisappearingRow, MediaSummaryRow } from './ChatInfoRows';
+import { DisappearingSheet } from './DisappearingSheet';
 import { translateTitle } from './format';
 import { ImageViewer } from './ImageViewer';
 import { useGroupLive } from './useGroupLive';
@@ -87,6 +89,10 @@ export function GroupInfo({ chatId }: { chatId: string }) {
   const memberCount = members?.length ?? 0;
 
   const [photoMenu, setPhotoMenu] = useState(false);
+  // 0181: the disappearing setting is on the chat row (shared with the thread's cache).
+  const chatInfo = useQuery({ queryKey: chatKeys.info(chatId), queryFn: () => fetchChatInfo(chatId) });
+  const disappearing = chatInfo.data?.disappearing ?? null;
+  const [disappearSheet, setDisappearSheet] = useState(false);
 
   // Admins: who may add people (0163).
   const canAddToggle = useMutation({
@@ -484,6 +490,8 @@ export function GroupInfo({ chatId }: { chatId: string }) {
 
   const footer = (
     <View style={[styles.actions, { borderTopColor: colors.border }]}>
+      <MediaSummaryRow chatId={chatId} />
+      {disappearing ? <DisappearingRow mode={disappearing} onPress={() => setDisappearSheet(true)} /> : null}
       <ActionRow icon="color-palette-outline" label={t('chatTheme.title')} onPress={() => router.push(`/chat-theme/${chatId}` as Href)} />
       {admin ? (
         <ActionRow
@@ -532,6 +540,15 @@ export function GroupInfo({ chatId }: { chatId: string }) {
         onClose={() => setMemberMenu(null)}
       />
       <ImageViewer uri={viewing} onClose={() => setViewing(null)} />
+      {disappearing ? (
+        <DisappearingSheet
+          chatId={chatId}
+          visible={disappearSheet}
+          current={disappearing}
+          canChange={admin}
+          onClose={() => setDisappearSheet(false)}
+        />
+      ) : null}
     </Screen>
   );
 }
