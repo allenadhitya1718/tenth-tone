@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type AccessibilityActionEvent, StyleSheet, View } from 'react-native';
@@ -15,9 +16,12 @@ import type { WalkieControls } from './useWalkie';
 const TAP_MS = 250;
 const A11Y_ACTIONS = [{ name: 'activate' as const }];
 
-type Props = Pick<WalkieControls, 'status' | 'talking' | 'startTalking' | 'stopTalking'>;
+type Props = Pick<WalkieControls, 'status' | 'talking' | 'startTalking' | 'stopTalking'> & {
+  // Someone else is talking: the button waits, like a real walkie-talkie.
+  busyName?: string | null;
+};
 
-export const PushToTalkButton = memo(function PushToTalkButton({ status, talking, startTalking, stopTalking }: Props) {
+export const PushToTalkButton = memo(function PushToTalkButton({ status, talking, startTalking, stopTalking, busyName }: Props) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const [latched, setLatched] = useState(false);
@@ -25,6 +29,10 @@ export const PushToTalkButton = memo(function PushToTalkButton({ status, talking
   const pressedAt = useRef(0);
   const stopOnRelease = useRef(false);
   const ready = status === 'connected' || status === 'reconnecting';
+  const blocked = busyName !== undefined && busyName !== null && !talking;
+  const blockedRef = useRef(blocked);
+  blockedRef.current = blocked;
+  const ignoreRelease = useRef(false);
 
   // The talk ended on its own (time limit, walkie off, screen left).
   useEffect(() => {
@@ -43,6 +51,12 @@ export const PushToTalkButton = memo(function PushToTalkButton({ status, talking
         .enabled(ready)
         .onBegin(() => {
           pressedAt.current = Date.now();
+          if (blockedRef.current && !latchedRef.current) {
+            ignoreRelease.current = true;
+            void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+            return;
+          }
+          ignoreRelease.current = false;
           if (latchedRef.current) {
             stopOnRelease.current = true;
             return;
@@ -51,6 +65,10 @@ export const PushToTalkButton = memo(function PushToTalkButton({ status, talking
           startTalking();
         })
         .onFinalize(() => {
+          if (ignoreRelease.current) {
+            ignoreRelease.current = false;
+            return;
+          }
           if (stopOnRelease.current) {
             stopOnRelease.current = false;
             latchedRef.current = false;
@@ -70,6 +88,7 @@ export const PushToTalkButton = memo(function PushToTalkButton({ status, talking
 
   const onA11y = (e: AccessibilityActionEvent) => {
     if (e.nativeEvent.actionName !== 'activate' || !ready) return;
+    if (blockedRef.current && !talking && !latchedRef.current) return;
     if (talking || latchedRef.current) {
       latchedRef.current = false;
       setLatched(false);
@@ -87,14 +106,16 @@ export const PushToTalkButton = memo(function PushToTalkButton({ status, talking
       <View
         style={[
           styles.round,
-          { backgroundColor: live ? colors.danger : ready ? colors.success : colors.muted2 },
+          { backgroundColor: live ? colors.danger : ready && !blocked ? colors.success : colors.muted2 },
           live && styles.big,
         ]}
         accessible
         accessibilityRole="button"
-        accessibilityLabel={live ? t('walkie.stopTalking') : t('walkie.holdToTalk')}
+        accessibilityLabel={
+          live ? t('walkie.stopTalking') : blocked ? t('walkie.waitForTalker', { name: busyName || t('walkie.someone') }) : t('walkie.holdToTalk')
+        }
         accessibilityHint={t('walkie.talkHint')}
-        accessibilityState={{ disabled: !ready, selected: live || latched }}
+        accessibilityState={{ disabled: !ready || blocked, selected: live || latched }}
         accessibilityActions={A11Y_ACTIONS}
         onAccessibilityAction={onA11y}
       >

@@ -34,6 +34,9 @@
       "notifications": "请开启 FLYP 的通知，否则有人说话时声音无法传到你这里。",
       "battery": "如果听不到，请在设置中将 FLYP 的电池使用设为“无限制”。",
       "failed": "无法更改，请重试。"
-    }
+    },
+    "waitForTalker": "请等待，{{name}} 正在讲话",
+    "waitTurn": "{{name}} 正在讲话 · 请等候",
+    "onTapForOptions": "已开启 · 点按查看选项"
   }
 }

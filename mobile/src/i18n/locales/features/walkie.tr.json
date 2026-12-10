@@ -36,6 +36,9 @@
       "notifications": "FLYP bildirimlerini aç; yoksa biri konuştuğunda ses sana ulaşamaz.",
       "battery": "Duymuyorsan, Ayarlar'da FLYP'nin pil kullanımını \"Kısıtlanmamış\" yap.",
       "failed": "Değiştirilemedi. Tekrar dene."
-    }
+    },
+    "waitForTalker": "Bekle, {{name}} konuşuyor",
+    "waitTurn": "{{name}} konuşuyor · sıranı bekle",
+    "onTapForOptions": "Açık · seçenekler için dokun"
   }
 }

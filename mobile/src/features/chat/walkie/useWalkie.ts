@@ -267,8 +267,16 @@ export function useWalkie({ chatId, me, myName, others, allowed, chatName = null
     pushSignal({ on: shared.current.on, talking: false });
   }, [pushSignal]);
 
+  // One talker at a time, like a real walkie-talkie: while someone else is
+  // talking, pressing to talk does nothing (the button says who to wait for).
+  const othersTalking = useRef(false);
+
   const startTalking = useCallback(() => {
     if (wantTalk.current) return;
+    if (othersTalking.current) {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+      return;
+    }
     wantTalk.current = true;
     void (async () => {
       const engine = engineRef.current;
@@ -542,6 +550,10 @@ export function useWalkie({ chatId, me, myName, others, allowed, chatName = null
       return { id, name: o?.name || o?.handle || null };
     });
   }, [others, audioTalkers, presence, eventTalkers, me]);
+
+  useEffect(() => {
+    othersTalking.current = speakers.length > 0;
+  }, [speakers]);
 
   const listeners = useMemo(() => presence.filter((p) => p.on).length, [presence]);
 

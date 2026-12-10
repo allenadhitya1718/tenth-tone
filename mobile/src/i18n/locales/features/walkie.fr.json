@@ -38,6 +38,9 @@
       "notifications": "Activez les notifications de FLYP, sinon il ne pourra pas se réveiller quand quelqu’un parle.",
       "battery": "Si vous n’entendez rien, réglez l’utilisation de la batterie de FLYP sur « Sans restriction » dans les Réglages.",
       "failed": "Impossible de modifier. Réessayez."
-    }
+    },
+    "waitForTalker": "Attends, {{name}} parle",
+    "waitTurn": "{{name}} parle · attends ton tour",
+    "onTapForOptions": "Activé · touche pour les options"
   }
 }

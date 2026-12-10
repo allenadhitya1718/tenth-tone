@@ -36,6 +36,9 @@
       "notifications": "Turn on notifications for FLYP, or it can't wake up when someone talks.",
       "battery": "If you don't hear it, set FLYP's battery use to \"Unrestricted\" in Settings.",
       "failed": "Couldn't change this. Try again."
-    }
+    },
+    "waitForTalker": "Wait, {{name}} is talking",
+    "waitTurn": "{{name}} is talking · wait your turn",
+    "onTapForOptions": "On · tap for options"
   }
 }

@@ -402,6 +402,7 @@ export const Composer = memo(function Composer({
             talking={walkie.talking}
             startTalking={walkie.startTalking}
             stopTalking={walkie.stopTalking}
+            busyName={walkie.speakers.length ? (walkie.speakers[0]?.name ?? '') : null}
           />
         ) : rec.recording && locked ? (
           <Pressable

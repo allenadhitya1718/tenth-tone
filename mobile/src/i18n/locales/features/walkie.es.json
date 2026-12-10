@@ -38,6 +38,9 @@
       "notifications": "Activa las notificaciones de FLYP; si no, no podrá avisarte cuando alguien hable.",
       "battery": "Si no lo oyes, pon el uso de batería de FLYP en «Sin restricciones» en Ajustes.",
       "failed": "No se pudo cambiar. Inténtalo de nuevo."
-    }
+    },
+    "waitForTalker": "Espera, {{name}} está hablando",
+    "waitTurn": "{{name}} está hablando · espera tu turno",
+    "onTapForOptions": "Activado · toca para ver opciones"
   }
 }

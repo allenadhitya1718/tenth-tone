@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { TFunction } from 'i18next';
-import { memo } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
@@ -9,20 +9,33 @@ import { useTheme } from '@/providers/ThemeProvider';
 import type { WalkieControls } from './useWalkie';
 import type { WalkieBackground } from './useWalkieBackground';
 
+// How long the full explanation stays up after walkie is turned on.
+const EXPLAIN_MS = 5000;
+
 // The strip above the composer while walkie is on: what state the channel is
 // in, who else is listening or talking, the way out, and (0179) the switch
-// that keeps this chat's walkie-talkie heard when FLYP is closed.
+// that keeps this chat's walkie-talkie heard when FLYP is closed. The long
+// explanation shows when walkie comes on, then folds away by itself into one
+// short line (client request); tapping the strip opens it again.
 export const WalkieBar = memo(function WalkieBar({ walkie }: { walkie: WalkieControls }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const { status, error, talking, speakers, listeners } = walkie;
+  const [expanded, setExpanded] = useState(true);
+
+  useEffect(() => {
+    if (!expanded) return;
+    const id = setTimeout(() => setExpanded(false), EXPLAIN_MS);
+    return () => clearTimeout(id);
+  }, [expanded]);
 
   let line: string;
   if (error) line = t(`walkie.errors.${error}`);
   else if (status === 'connecting') line = t('walkie.connecting');
   else if (status === 'reconnecting') line = t('walkie.reconnecting');
   else if (talking) line = t('walkie.youAreLive');
-  else if (speakers.length) line = talkingLine(speakers, t);
+  else if (speakers.length) line = speakers.length === 1 ? t('walkie.waitTurn', { name: speakers[0]?.name || t('walkie.someone') }) : talkingLine(speakers, t);
+  else if (!expanded) line = t('walkie.onTapForOptions');
   else line = listeners ? t('walkie.listening', { count: listeners }) : t('walkie.nobodyListening');
 
   const busy = !error && (status === 'connecting' || status === 'reconnecting');
@@ -36,19 +49,24 @@ export const WalkieBar = memo(function WalkieBar({ walkie }: { walkie: WalkieCon
         ) : (
           <View style={[styles.dot, { backgroundColor: dot }]} />
         )}
-        <View style={styles.body}>
+        <Pressable
+          style={styles.body}
+          onPress={() => setExpanded((v) => !v)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded }}
+        >
           <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
             {t('walkie.title')}
           </Text>
           <Text
             style={[styles.line, { color: error ? colors.danger : colors.muted }]}
-            numberOfLines={2}
+            numberOfLines={expanded ? 2 : 1}
             accessibilityLiveRegion="polite"
             accessibilityRole={error ? 'alert' : 'text'}
           >
             {line}
           </Text>
-        </View>
+        </Pressable>
         {error === 'mic_denied' ? (
           <Pressable
             onPress={() => void Linking.openSettings()}
@@ -80,7 +98,9 @@ export const WalkieBar = memo(function WalkieBar({ walkie }: { walkie: WalkieCon
           <Ionicons name="close" size={22} color={colors.muted} />
         </Pressable>
       </View>
-      {walkie.background.available ? <BackgroundRow bg={walkie.background} /> : null}
+      {walkie.background.available && (expanded || walkie.background.failed || walkie.background.hint === 'notifications') ? (
+        <BackgroundRow bg={walkie.background} />
+      ) : null}
     </View>
   );
 });
