@@ -38,9 +38,13 @@ export async function fetchTrendingHashtags(limit = 8): Promise<Hashtag[]> {
   const { data, error } = await supabase
     .from('hashtags')
     .select('tag, usage_count')
+    .gt('usage_count', 0)
     .order('usage_count', { ascending: false })
     .limit(limit);
-  if (error) return [];
+  if (error) {
+    console.warn('[discover] trending hashtags failed', error.message);
+    return [];
+  }
   return (data ?? []) as Hashtag[];
 }
 
@@ -190,8 +194,22 @@ export async function searchAll(query: string): Promise<SearchResults> {
       .eq('is_draft', false)
       .limit(20),
     supabase.from('sounds').select('*').or(soundFilter.join(',')).limit(20),
-    supabase.from('hashtags').select('tag, usage_count').ilike('tag', tagTerm).order('usage_count', { ascending: false }).limit(12),
+    // A tag nobody uses any more (usage_count 0) would open an empty page.
+    supabase
+      .from('hashtags')
+      .select('tag, usage_count')
+      .ilike('tag', tagTerm)
+      .gt('usage_count', 0)
+      .order('usage_count', { ascending: false })
+      .limit(12),
   ]);
+  // A failed hashtag query used to read as "no hashtags": say so in the logs,
+  // and fail the whole search when nothing else came back either, so the
+  // screen shows "Couldn't load" with Try again instead of an empty list.
+  if (tagsRes.error) console.warn('[search] hashtag query failed', tagsRes.error.message);
+  if (videosRes.error) console.warn('[search] video query failed', videosRes.error.message);
+  if (soundsRes.error) console.warn('[search] sound query failed', soundsRes.error.message);
+  if (tagsRes.error && videosRes.error && soundsRes.error && !profiles?.length) throw tagsRes.error;
   return {
     hashtags: (tagsRes.data ?? []) as Hashtag[],
     profiles: profiles ?? [],

@@ -27,7 +27,13 @@
       "videosCount_two": "فيديوان",
       "videosCount_few": "{{n}} فيديوهات",
       "videosCount_many": "{{n}} فيديو",
-      "videosCount_other": "{{n}} فيديو"
+      "videosCount_other": "{{n}} فيديو",
+      "postsCount_zero": "لا منشورات",
+      "postsCount_one": "منشور واحد",
+      "postsCount_two": "منشوران",
+      "postsCount_few": "{{n}} منشورات",
+      "postsCount_many": "{{n}} منشورًا",
+      "postsCount_other": "{{n}} منشور"
     },
     "follow": {
       "follow": "متابعة",
@@ -55,7 +61,9 @@
       "recent": "عمليات البحث الأخيرة",
       "clearAll": "مسح الكل",
       "recentHint": "يعيد البحث",
-      "removeRecent": "إزالة {{q}} من عمليات البحث الأخيرة"
+      "removeRecent": "إزالة {{q}} من عمليات البحث الأخيرة",
+      "noTags": "لا توجد هاشتاجات تطابق \"{{q}}\"",
+      "noTagsSub": "تظهر الهاشتاجات هنا عندما يستخدمها أحد في وصف مقطع. جرّب كلمة أقصر."
     },
     "sections": {
       "trending": "هاشتاجات رائجة",
@@ -68,8 +76,9 @@
       "create": "إنشاء فيديو"
     },
     "hashtag": {
-      "empty": "لا توجد فيديوهات بهذا الهاشتاج بعد",
-      "emptySub": "كن أول من ينشر واحدًا."
+      "empty": "لا توجد مقاطع بهذا الهاشتاج بعد",
+      "emptySub": "أضف #{{tag}} إلى وصف مقطع أو مقطع صوتي وسيظهر هنا.",
+      "videos": "الفيديوهات"
     },
     "sound": {
       "title": "الصوت",

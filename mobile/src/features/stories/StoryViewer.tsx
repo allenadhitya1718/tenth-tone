@@ -42,12 +42,14 @@ import {
   type UserStory,
 } from '@/api/stories';
 import { fetchProfile, profileKeys } from '@/api/profiles';
+import { fetchSound, type Sound } from '@/api/sounds';
 import { showAlert } from '@/components/Dialog';
 import { showToast } from '@/components/Toast';
 import { pauseIfPlaying, setPlaybackMode, voiceSessionActive } from '@/lib/audioSession';
 import { timeAgo } from '@/lib/timeAgo';
 import { useAuth } from '@/providers/AuthProvider';
 
+import { openStoryWithSound, soundLine } from './clipSound';
 import { ImageStory, UnavailableStory, VideoStory } from './StoryMedia';
 import { storyHref } from './StoryTray';
 import { ViewersSheet } from './ViewersSheet';
@@ -64,7 +66,7 @@ const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 // Client notes 22 / 25 / 31: the full-screen story player. Tap the end side
 // to go on, the start side to go back (mirrored in RTL), hold to pause,
 // swipe down to close. Photos run 5 s (15 s with a song), videos their own
-// length. Each story is marked seen once it has actually been shown.
+// length (a video with a sound plays it muted, with the sound over it). Each story is marked seen once it has actually been shown.
 export function StoryViewer({ userId }: { userId: string }) {
   const { t, i18n } = useTranslation();
   const qc = useQueryClient();
@@ -170,8 +172,11 @@ export function StoryViewer({ userId }: { userId: string }) {
   }, [failedHere, story?.id, next]);
 
   // ---------- photo timer ----------
-  const hasSound = !!story && story.media_kind === 'image' && !!story.sound_audio_url;
-  const total = hasSound ? IMAGE_WITH_SOUND_MS : IMAGE_MS;
+  // A photo or a video may carry a sound (a video's own audio is then off,
+  // client item 6); a shared feed video never does.
+  const hasSound = !!story && !story.shared_video_id && !!story.sound_id && !!story.sound_audio_url;
+  const isPhoto = !!story && story.media_kind === 'image';
+  const total = hasSound && isPhoto ? IMAGE_WITH_SOUND_MS : IMAGE_MS;
 
   useEffect(() => {
     progress.setValue(0);
@@ -199,7 +204,7 @@ export function StoryViewer({ userId }: { userId: string }) {
     };
   }, [story, ready, paused, total, progress, next, autoAdvance, round]);
 
-  // ---------- song for photo stories (from sound_start_ms) ----------
+  // ---------- the story's sound (from sound_start_ms) ----------
   const audio = useAudioPlayer(null);
   const audioStatus = useAudioPlayerStatus(audio);
   const seekedFor = useRef<string | null>(null);
@@ -211,11 +216,13 @@ export function StoryViewer({ userId }: { userId: string }) {
     seekedFor.current = null;
     if (hasSound && story?.sound_audio_url) audio.replace({ uri: story.sound_audio_url });
   }, [audio, hasSound, story?.id, story?.sound_audio_url]);
+  // Again from the start when the story is replayed (round).
   useEffect(() => {
-    if (!hasSound || !story || !audioStatus.isLoaded || seekedFor.current === story.id) return;
-    seekedFor.current = story.id;
+    const key = story ? `${story.id}#${round}` : '';
+    if (!hasSound || !story || !audioStatus.isLoaded || seekedFor.current === key) return;
+    seekedFor.current = key;
     void audio.seekTo((story.sound_start_ms || 0) / 1000).catch(() => {});
-  }, [audio, hasSound, story, audioStatus.isLoaded]);
+  }, [audio, hasSound, story, audioStatus.isLoaded, round]);
   useEffect(() => {
     // No song during a call, live stage or walkie-talkie (lib/audioSession).
     if (hasSound && ready && !paused && audioStatus.isLoaded && !voiceSessionActive()) audio.play();
@@ -315,6 +322,43 @@ export function StoryViewer({ userId }: { userId: string }) {
     const text = reply.trim();
     if (!story || !text || send.isPending) return;
     send.mutate({ s: story, text });
+  };
+
+  // ---------- use this sound (client item 6) ----------
+  // The pill names the sound; a tap offers it for your own story, as
+  // Snapchat / TikTok do. The story holds while the question is up.
+  const offerSound = () => {
+    if (!story?.sound_id) return;
+    const s = story;
+    const line = soundLine({ title: s.sound_title, author_name: s.sound_author }, t);
+    setSheetOpen(true);
+    showAlert(
+      t('stories.useSoundQ'),
+      line,
+      [
+        { text: t('common.cancel'), style: 'cancel', onPress: () => setSheetOpen(false) },
+        {
+          text: t('stories.useSoundInStory'),
+          onPress: () => {
+            setSheetOpen(false);
+            // The full row brings the cover and length; what the story
+            // already has is enough when it cannot be read.
+            const fallback: Sound = {
+              id: s.sound_id!,
+              title: s.sound_title,
+              author_name: s.sound_author,
+              audio_url: s.sound_audio_url,
+              cover_url: null,
+              duration: null,
+            };
+            void fetchSound(s.sound_id!)
+              .catch(() => null)
+              .then((full) => openStoryWithSound(full?.audio_url ? full : fallback));
+          },
+        },
+      ],
+      { cancelable: true, onDismiss: () => setSheetOpen(false) },
+    );
   };
 
   const confirmDelete = () => {
@@ -423,6 +467,7 @@ export function StoryViewer({ userId }: { userId: string }) {
             onReady={setReadyId}
             onFail={setFailedId}
             onEnd={() => autoAdvance && next()}
+            muted={hasSound}
           />
         ) : (
           <ImageStory key={story.id} story={story} onReady={setReadyId} onFail={setFailedId} />
@@ -525,14 +570,22 @@ export function StoryViewer({ userId }: { userId: string }) {
           style={[styles.bottom, { paddingBottom: kbHeight > 0 ? kbHeight + 8 : insets.bottom + 14 }]}
           pointerEvents="box-none"
         >
-          {hasSound && story.sound_title ? (
-            <View style={styles.soundPill} pointerEvents="none">
+          {hasSound ? (
+            <Pressable
+              onPress={offerSound}
+              hitSlop={6}
+              style={({ pressed }) => [styles.soundPill, pressed && { opacity: 0.7 }]}
+              accessibilityRole="button"
+              accessibilityLabel={t('stories.useSoundA11y', {
+                sound: soundLine({ title: story.sound_title, author_name: story.sound_author }, t),
+              })}
+            >
               <Ionicons name="musical-notes" size={14} color="#fff" />
               <Text style={styles.soundText} numberOfLines={1}>
-                {story.sound_title}
-                {story.sound_author ? ` · ${story.sound_author}` : ''}
+                {soundLine({ title: story.sound_title, author_name: story.sound_author }, t)}
               </Text>
-            </View>
+              <Text style={styles.soundUse}>{t('stories.useSoundShort')}</Text>
+            </Pressable>
           ) : null}
           {story.caption ? (
             <Text style={styles.caption} pointerEvents="none">
@@ -771,12 +824,24 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     paddingHorizontal: 12,
+    minHeight: 36,
     paddingVertical: 6,
-    borderRadius: 16,
+    borderRadius: 18,
     backgroundColor: 'rgba(255,255,255,0.16)',
     maxWidth: '85%',
   },
   soundText: { color: '#fff', fontSize: 13, fontWeight: '600', flexShrink: 1 },
+  soundUse: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: '800',
+    marginStart: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 10,
+    overflow: 'hidden',
+    backgroundColor: 'rgba(255,255,255,0.22)',
+  },
   caption: {
     color: '#fff',
     fontSize: 16,

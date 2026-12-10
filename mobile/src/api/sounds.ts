@@ -5,8 +5,9 @@
 // audio_url points at the origin video file; players happily play just the
 // audio track of an mp4, so no separate audio file is extracted.
 //
-// ApiError codes introduced here: none (only the shared 'not_signed_in').
-import { requireUid, supabase, uid } from './client';
+// ApiError codes introduced here: clip_not_found, clip_private, needs_update
+// (the clip sound functions at the end; see there).
+import { ApiError, requireUid, supabase, uid } from './client';
 import type { Iso, UserSummary, Uuid } from './types';
 import type { VideoTile } from './videos';
 
@@ -16,6 +17,7 @@ export const soundKeys = {
   favorited: (id: Uuid) => ['soundFavorited', id] as const,
   list: () => ['sounds'] as const,
   byUser: (userId: Uuid) => ['sounds', 'by', userId] as const,
+  clips: () => ['sounds', 'clips'] as const,
   hashtag: (tag: string) => ['hashtag', normalizeTag(tag)] as const,
   hashtagVideos: (tag: string) => ['hashtagVideos', normalizeTag(tag)] as const,
 };
@@ -30,6 +32,8 @@ export type Sound = {
   usage_count?: number | null;
   created_by?: Uuid | null;
   origin_video_id?: Uuid | null;
+  /** The clip (live_highlights) this sound was taken from (0184). */
+  origin_highlight_id?: Uuid | null;
   is_original?: boolean | null;
   created_at?: Iso;
   creator?: Pick<UserSummary, 'id' | 'name' | 'handle' | 'avatar_url'> | null;
@@ -151,8 +155,9 @@ export async function fetchUserSounds(userId: Uuid, limit = 60): Promise<Sound[]
 // ---------- Hashtags ----------
 // Lookups go through the video_hashtags join table (0025), so a tag match is
 // exact and indexed. The old path was a LIKE over captions, which also
-// matched #travelling when you asked for #travel. Counts are maintained by
-// the sync_hashtags trigger (0016).
+// matched #travelling when you asked for #travel. usage_count is maintained
+// by the triggers and counts videos AND clips (0180); the clips of a tag come
+// from fetchHighlightsByTag in highlights.ts.
 
 function normalizeTag(tag: string | null | undefined) {
   return String(tag ?? '').replace(/^#/, '').toLowerCase();
@@ -160,7 +165,8 @@ function normalizeTag(tag: string | null | undefined) {
 
 export async function fetchHashtag(tag: string): Promise<Hashtag> {
   const clean = normalizeTag(tag);
-  const { data } = await supabase.from('hashtags').select('*').eq('tag', clean).maybeSingle();
+  const { data, error } = await supabase.from('hashtags').select('*').eq('tag', clean).maybeSingle();
+  if (error) console.warn('[hashtags] fetchHashtag failed', error.message);
   return (data as Hashtag | null) ?? { tag: clean, usage_count: 0 };
 }
 
@@ -188,4 +194,56 @@ export async function fetchHashtagVideos(tag: string, limit = 60): Promise<Video
     .order('likes_count', { ascending: false });
   if (error) throw error;
   return (data ?? []) as VideoTile[];
+}
+
+// ---------- Clip sounds (0184) ----------
+// A clip (a live highlight or voice clip, live_highlights) used as a story
+// sound. Each clip has at most one sounds row, made on first use by the
+// server and credited to the clip's host; its audio_url is the clip's own
+// file. The story then points at that row as for any sound.
+//
+// ApiError codes: clip_not_found (gone, hidden, or a block), clip_private
+// (the host's account is private), needs_update (0184 not applied yet).
+
+export type ClipSound = {
+  id: Uuid;
+  title: string | null;
+  audio_url: string;
+  cover_url: string | null;
+  duration_ms: number;
+  plays_count: number;
+  host_id: Uuid;
+  host: (Pick<UserSummary, 'id' | 'name' | 'handle' | 'avatar_url'> & { is_private?: boolean | null }) | null;
+};
+
+const CLIP_SOUND_ERRORS = new Set(['clip_not_found', 'clip_private']);
+
+export async function soundFromHighlight(highlightId: Uuid): Promise<Sound> {
+  await requireUid();
+  const { data, error, status } = await supabase.rpc('sound_from_highlight', { p_highlight_id: highlightId });
+  if (error) {
+    if (error.code === 'PGRST202' || error.code === '42883' || status === 404) throw new ApiError('needs_update', error.message, error);
+    if (CLIP_SOUND_ERRORS.has(error.message)) throw new ApiError(error.message, error.message, error);
+    throw error;
+  }
+  const row = (Array.isArray(data) ? data[0] : data) as Sound | null;
+  if (!row?.id) throw new ApiError('clip_not_found');
+  return row;
+}
+
+// Clips whose sound can be used, most played first: the "From clips" list
+// of the story sound picker. A private account's clips are left out (the
+// server refuses them), except your own. Never throws: an error gives an
+// empty list.
+export async function fetchClipSounds(limit = 40): Promise<ClipSound[]> {
+  const me = await uid();
+  const { data, error } = await supabase
+    .from('live_highlights')
+    .select('id, title, audio_url, cover_url, duration_ms, plays_count, host_id, host:profiles!live_highlights_host_id_fkey (id, name, handle, avatar_url, is_private)')
+    .eq('is_hidden', false)
+    .order('plays_count', { ascending: false })
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  if (error) return [];
+  return ((data ?? []) as unknown as ClipSound[]).filter((c) => !!c.audio_url && (c.host_id === me || !c.host?.is_private));
 }

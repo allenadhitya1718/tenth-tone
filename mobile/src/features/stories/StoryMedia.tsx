@@ -47,7 +47,7 @@ export function UnavailableStory({ story, onReady }: Omit<Common, 'onFail'>) {
 }
 
 // A video story: plays once, its own duration is the story's length, and the
-// progress bar follows the playhead.
+// progress bar follows the playhead. `muted` when the story has a sound.
 export function VideoStory({
   story,
   paused,
@@ -55,7 +55,8 @@ export function VideoStory({
   onReady,
   onFail,
   onEnd,
-}: Common & { paused: boolean; progress: Animated.Value; onEnd: () => void }) {
+  muted = false,
+}: Common & { paused: boolean; progress: Animated.Value; onEnd: () => void; muted?: boolean }) {
   const player = useVideoPlayer({ uri: story.media_url, useCaching: true }, (p) => {
     p.loop = false;
     p.timeUpdateEventInterval = 0.1;
@@ -72,6 +73,13 @@ export function VideoStory({
     progress.setValue(1);
     onEnd();
   });
+
+  // A story with its own sound plays the video silent (client item 6).
+  useEffect(() => {
+    // expo-video's player is a mutable object; assigning is how it is driven.
+    // eslint-disable-next-line react-hooks/immutability
+    player.muted = muted;
+  }, [player, muted]);
 
   useEffect(() => {
     if (paused) player.pause();

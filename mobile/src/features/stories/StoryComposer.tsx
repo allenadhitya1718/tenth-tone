@@ -34,6 +34,7 @@ import { launchCameraFor, takeRecoveredCamera } from '@/lib/pendingCamera';
 import { useAuth } from '@/providers/AuthProvider';
 import { useTheme } from '@/providers/ThemeProvider';
 
+import { soundTitle } from './clipSound';
 import { storyError } from './errors';
 import { clearPendingStorySound, peekPendingStorySound } from './pendingStorySound';
 import { formatClock, SoundPicker } from './SoundPicker';
@@ -102,8 +103,9 @@ async function prepareVideo(a: ImagePicker.ImagePickerAsset): Promise<Picked> {
   };
 }
 
-// Client notes 22 / 25 / 31: post a story. Pick a photo or a video, add a
-// caption, a song for photos, choose who sees it, post with progress.
+// Client notes 22 / 25 / 31, item 6: post a story. Pick a photo or a video,
+// add a caption and a sound (a song or a clip's sound; on a video it plays
+// instead of the video's own audio), choose who sees it, post with progress.
 export function StoryComposer() {
   const { t, i18n } = useTranslation();
   const { colors, isDark } = useTheme();
@@ -168,8 +170,9 @@ export function StoryComposer() {
     setPreparing(true);
     try {
       const p = kind === 'image' ? await preparePhoto(a) : await prepareVideo(a);
+      // A sound stays when a video is chosen: the story then plays the
+      // sound with the video's own audio off (client item 6).
       setPicked(p);
-      if (p.kind === 'video') chooseSound(null);
     } finally {
       setPreparing(false);
     }
@@ -229,8 +232,8 @@ export function StoryComposer() {
         media: picked.media,
         kind: picked.kind,
         poster: picked.poster,
-        soundId: picked.kind === 'image' ? sound?.id ?? null : null,
-        soundStartMs: picked.kind === 'image' && sound ? startS * 1000 : 0,
+        soundId: sound?.id ?? null,
+        soundStartMs: sound ? startS * 1000 : 0,
         caption: caption.trim(),
         audience,
         onProgress: (sent, total) => total > 0 && setProgress(sent / total),
@@ -273,6 +276,23 @@ export function StoryComposer() {
           <AppText variant="subtitle" muted center>
             {t('stories.chooseLead')}
           </AppText>
+          {/* A sound brought from a clip, a sound page or a story: say it
+              is coming along, and let it be dropped here. */}
+          {sound ? (
+            <View style={[styles.carried, { backgroundColor: colors.bg2, borderColor: colors.border }]}>
+              <Ionicons name="musical-notes" size={18} color={tint} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <AppText numberOfLines={1} style={{ fontWeight: '700' }}>
+                  {soundTitle(sound, t)}
+                  {sound.author_name ? ` · ${sound.author_name}` : ''}
+                </AppText>
+                <AppText variant="small" muted>
+                  {t('stories.soundCarried')}
+                </AppText>
+              </View>
+              <IconButton icon="close" label={t('stories.removeSong')} onPress={() => chooseSound(null)} />
+            </View>
+          ) : null}
           {preparing ? (
             <View style={{ alignItems: 'center', gap: 8 }} accessibilityLiveRegion="polite">
               <ActivityIndicator color={tint} />
@@ -362,64 +382,80 @@ export function StoryComposer() {
             <SuggestedHashtags image={picked.media} caption={caption} max={MAX_CAPTION} onChange={setCaption} disabled={busy} />
           ) : null}
 
-          {picked.kind === 'image' ? (
-            <Section title={t('stories.song')}>
-              {sound ? (
-                <View style={{ paddingVertical: 10, gap: 10 }}>
-                  <View style={styles.songRow}>
-                    <View style={[styles.songCover, { backgroundColor: colors.bg3 }]}>
-                      {sound.cover_url ? (
-                        <Image source={{ uri: sound.cover_url }} style={StyleSheet.absoluteFill} contentFit="cover" />
-                      ) : (
-                        <Ionicons name="musical-notes" size={18} color={colors.muted} />
-                      )}
-                    </View>
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <AppText numberOfLines={1} style={{ fontWeight: '700' }}>
-                        {sound.title || t('stories.untitledSong')}
+          {/* Photos and videos both take a sound; on a video it replaces
+              the video's own audio. */}
+          <Section title={t('stories.song')}>
+            {sound ? (
+              <View style={{ paddingVertical: 10, gap: 10 }}>
+                <View style={styles.songRow}>
+                  <View style={[styles.songCover, { backgroundColor: colors.bg3 }]}>
+                    {sound.cover_url ? (
+                      <Image source={{ uri: sound.cover_url }} style={StyleSheet.absoluteFill} contentFit="cover" />
+                    ) : (
+                      <Ionicons name="musical-notes" size={18} color={colors.muted} />
+                    )}
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <AppText numberOfLines={1} style={{ fontWeight: '700' }}>
+                      {soundTitle(sound, t)}
+                    </AppText>
+                    {sound.author_name ? (
+                      <AppText variant="small" muted numberOfLines={1}>
+                        {sound.author_name}
                       </AppText>
-                      {sound.author_name ? (
-                        <AppText variant="small" muted numberOfLines={1}>
-                          {sound.author_name}
-                        </AppText>
-                      ) : null}
-                    </View>
-                    <IconButton
-                      icon={previewing ? 'pause' : 'play'}
-                      label={previewing ? t('stories.stopPreview') : t('stories.preview')}
-                      onPress={() => setPreviewing((p) => !p)}
-                    />
-                    <IconButton icon="close" label={t('stories.removeSong')} onPress={() => chooseSound(null)} />
+                    ) : null}
                   </View>
-                  <View style={styles.startRow}>
-                    <AppText variant="small" muted style={{ flex: 1 }}>
-                      {t('stories.startsAt')}
-                    </AppText>
-                    <IconButton icon="remove" label={t('stories.earlier', { n: STEP_S })} onPress={() => nudge(-STEP_S)} disabled={startS <= 0} />
-                    <AppText
-                      style={styles.clock}
-                      accessibilityLiveRegion="polite"
-                      accessibilityLabel={t('stories.startsAtA11y', { time: formatClock(startS) })}
-                    >
-                      {formatClock(startS)}
-                    </AppText>
-                    <IconButton icon="add" label={t('stories.later', { n: STEP_S })} onPress={() => nudge(STEP_S)} disabled={startS >= maxStart} />
-                  </View>
+                  <IconButton
+                    icon={previewing ? 'pause' : 'play'}
+                    label={previewing ? t('stories.stopPreview') : t('stories.preview')}
+                    onPress={() => setPreviewing((p) => !p)}
+                  />
+                  <IconButton icon="close" label={t('stories.removeSong')} onPress={() => chooseSound(null)} />
                 </View>
-              ) : (
-                <Pressable
-                  onPress={() => setPickerOpen(true)}
-                  style={styles.option}
-                  accessibilityRole="button"
-                  disabled={busy}
-                >
-                  <Ionicons name="musical-notes-outline" size={20} color={colors.text} />
-                  <AppText style={{ flex: 1 }}>{t('stories.addSong')}</AppText>
-                  <Ionicons name={I18nManager.isRTL ? 'chevron-back' : 'chevron-forward'} size={18} color={colors.muted} />
+                <View style={styles.startRow}>
+                  <AppText variant="small" muted style={{ flex: 1 }}>
+                    {t('stories.startsAt')}
+                  </AppText>
+                  <IconButton icon="remove" label={t('stories.earlier', { n: STEP_S })} onPress={() => nudge(-STEP_S)} disabled={startS <= 0} />
+                  <AppText
+                    style={styles.clock}
+                    accessibilityLiveRegion="polite"
+                    accessibilityLabel={t('stories.startsAtA11y', { time: formatClock(startS) })}
+                  >
+                    {formatClock(startS)}
+                  </AppText>
+                  <IconButton icon="add" label={t('stories.later', { n: STEP_S })} onPress={() => nudge(STEP_S)} disabled={startS >= maxStart} />
+                </View>
+                {picked.kind === 'video' ? (
+                  <View style={styles.muteNote}>
+                    <Ionicons name="volume-mute-outline" size={16} color={colors.muted} />
+                    <AppText variant="small" muted style={{ flex: 1 }}>
+                      {t('stories.videoMutedForSound')}
+                    </AppText>
+                  </View>
+                ) : null}
+                <Pressable onPress={() => setPickerOpen(true)} disabled={busy} style={styles.changeSound} accessibilityRole="button">
+                  <AppText style={{ color: tint, fontWeight: '700' }}>{t('stories.changeSound')}</AppText>
                 </Pressable>
-              )}
-            </Section>
-          ) : null}
+              </View>
+            ) : (
+              <Pressable
+                onPress={() => setPickerOpen(true)}
+                style={styles.option}
+                accessibilityRole="button"
+                disabled={busy}
+              >
+                <Ionicons name="musical-notes-outline" size={20} color={colors.text} />
+                <View style={{ flex: 1 }}>
+                  <AppText>{t('stories.addSong')}</AppText>
+                  <AppText variant="small" muted>
+                    {t('stories.addSongHint')}
+                  </AppText>
+                </View>
+                <Ionicons name={I18nManager.isRTL ? 'chevron-back' : 'chevron-forward'} size={18} color={colors.muted} />
+              </Pressable>
+            )}
+          </Section>
 
           <Section title={t('stories.audience')}>
             <View accessibilityRole="radiogroup">
@@ -613,6 +649,19 @@ const styles = StyleSheet.create({
   songRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   songCover: { width: 44, height: 44, borderRadius: 8, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   startRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  muteNote: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  changeSound: { alignSelf: 'flex-start', minHeight: 36, justifyContent: 'center' },
+  carried: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 12,
+    paddingStart: 14,
+    paddingEnd: 6,
+    paddingVertical: 6,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
   clock: { minWidth: 48, textAlign: 'center', fontWeight: '700', fontVariant: ['tabular-nums'] },
   iconBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   bar: { height: 6, borderRadius: 3, overflow: 'hidden' },

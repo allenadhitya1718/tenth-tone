@@ -1,0 +1,24 @@
+{
+  "homeFeed": {
+    "liveRow": "Live now",
+    "liveRowA11y": "{{name}} is live. Opens the live",
+    "liveBadge": "LIVE",
+    "join": "Join live",
+    "listening_one": "{{formatted}} listening",
+    "listening_other": "{{formatted}} listening",
+    "liveA11y": "{{name}} is live: {{title}}. Opens the live",
+    "nextLive": "Swipe up for the next live",
+    "goLive": "Go live",
+    "livesEndTitle": "That's everyone live right now",
+    "livesEndBody": "Pull down to refresh, or start your own live.",
+    "noneTitle": "Follow people to see their clips",
+    "noneBody": "Clips, voice clips and lives from people you follow show up here.",
+    "quietTitle": "Nothing new from people you follow",
+    "quietBody": "Their new clips and lives will show up here. Follow more people, or watch For You.",
+    "suggested": "Suggested for you",
+    "toForYou": "Watch For You",
+    "findPeople": "Find people",
+    "someone": "Someone",
+    "noTitle": "Live with {{name}}"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "homeFeed": {
+    "liveRow": "En directo",
+    "liveRowA11y": "{{name}} está en directo. Abre el directo",
+    "liveBadge": "EN DIRECTO",
+    "join": "Unirse al directo",
+    "listening_one": "{{formatted}} escuchando",
+    "listening_other": "{{formatted}} escuchando",
+    "liveA11y": "{{name}} está en directo: {{title}}. Abre el directo",
+    "nextLive": "Desliza hacia arriba para el siguiente directo",
+    "goLive": "Iniciar directo",
+    "livesEndTitle": "Eso es todo lo que hay en directo ahora",
+    "livesEndBody": "Desliza hacia abajo para actualizar o inicia tu propio directo.",
+    "noneTitle": "Sigue a gente para ver sus clips",
+    "noneBody": "Aquí aparecen los clips, clips de voz y directos de quienes sigues.",
+    "quietTitle": "Nada nuevo de quienes sigues",
+    "quietBody": "Sus nuevos clips y directos aparecerán aquí. Sigue a más gente o mira Para ti.",
+    "suggested": "Sugerencias para ti",
+    "toForYou": "Ver Para ti",
+    "findPeople": "Buscar personas",
+    "someone": "Alguien",
+    "noTitle": "Directo con {{name}}"
+  }
+}

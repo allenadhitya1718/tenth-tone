@@ -10,13 +10,17 @@ import { FeedList, type Pin } from './FeedList';
 import { LiveTab } from './LiveTab';
 
 const TABS = ['following', 'live', 'forYou'] as const;
-// Lives are the heart of FLYP (client, Nov 2026): Live sits in the middle and
-// Home opens on it.
+const FOLLOWING_PAGE = 0;
+// Lives are the heart of FLYP (client, Nov 2026): Live sits in the middle.
 const LIVE_PAGE = 1;
+// Home opens on For You, like TikTok (client item 3, Dec 2026).
 const FOR_YOU_PAGE = 2;
 
-// Home: Following / Live / For You. Client note 24: the tabs switch by
-// swiping as well as tapping, so they sit in a native horizontal pager.
+// Home: Following / Live / For You, every tab full-screen vertical reels
+// like TikTok (client item 3, Dec 2026): Following = clips of the people you
+// follow with who of them is live on top, Live = one live per page, For You
+// = everyone's clips. Client note 24: the tabs switch by swiping as well as
+// tapping, so they sit in a native horizontal pager.
 export function HomeFeed({ pin }: { pin?: Pin }) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -31,7 +35,7 @@ export function HomeFeed({ pin }: { pin?: Pin }) {
   const pinKey = pin ? `${pin.id}:${pin.at}` : '';
   const shownPin = useRef(pinKey);
   const focusedRef = useRef(false);
-  const [page, setPage] = useState(pinKey ? FOR_YOU_PAGE : LIVE_PAGE);
+  const [page, setPage] = useState(FOR_YOU_PAGE);
   const showPin = useCallback(() => {
     if (!pinKey || shownPin.current === pinKey || !focusedRef.current) return;
     shownPin.current = pinKey;
@@ -57,6 +61,7 @@ export function HomeFeed({ pin }: { pin?: Pin }) {
   function go(i: number) {
     pager.current?.setPage(i);
   }
+  const openForYou = useCallback(() => pager.current?.setPage(FOR_YOU_PAGE), []);
 
   return (
     // While a sheet route (comments, share...) is open over the feed this
@@ -74,7 +79,7 @@ export function HomeFeed({ pin }: { pin?: Pin }) {
       <PagerView
         ref={pager}
         style={StyleSheet.absoluteFill}
-        initialPage={pinKey ? FOR_YOU_PAGE : LIVE_PAGE}
+        initialPage={FOR_YOU_PAGE}
         layoutDirection={I18nManager.isRTL ? 'rtl' : 'ltr'}
         onPageSelected={(e) => {
           setPage(e.nativeEvent.position);
@@ -82,8 +87,14 @@ export function HomeFeed({ pin }: { pin?: Pin }) {
         }}
       >
         <View key="following">
-          {/* Following: lives from people you follow (owner, Nov 2026). */}
-          <LiveTab height={height} focused={screenFocused && page === 0} followingOnly />
+          <FeedList
+            tab="following"
+            height={height}
+            focused={screenFocused && page === FOLLOWING_PAGE}
+            muted={muted}
+            onToggleMute={toggleMute}
+            onOpenForYou={openForYou}
+          />
         </View>
         <View key="live">
           <LiveTab height={height} focused={screenFocused && page === LIVE_PAGE} />

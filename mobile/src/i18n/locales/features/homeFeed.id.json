@@ -1,0 +1,24 @@
+{
+  "homeFeed": {
+    "liveRow": "Sedang live",
+    "liveRowA11y": "{{name}} sedang live. Membuka live",
+    "liveBadge": "LIVE",
+    "join": "Gabung live",
+    "listening_one": "{{formatted}} mendengarkan",
+    "listening_other": "{{formatted}} mendengarkan",
+    "liveA11y": "{{name}} sedang live: {{title}}. Membuka live",
+    "nextLive": "Geser ke atas untuk live berikutnya",
+    "goLive": "Mulai live",
+    "livesEndTitle": "Itu semua yang sedang live sekarang",
+    "livesEndBody": "Tarik ke bawah untuk memuat ulang, atau mulai live-mu sendiri.",
+    "noneTitle": "Ikuti orang untuk melihat klip mereka",
+    "noneBody": "Klip, klip suara, dan live dari orang yang kamu ikuti muncul di sini.",
+    "quietTitle": "Belum ada yang baru dari yang kamu ikuti",
+    "quietBody": "Klip dan live baru mereka akan muncul di sini. Ikuti lebih banyak orang, atau tonton Untuk Anda.",
+    "suggested": "Disarankan untukmu",
+    "toForYou": "Tonton Untuk Anda",
+    "findPeople": "Cari orang",
+    "someone": "Seseorang",
+    "noTitle": "Live bersama {{name}}"
+  }
+}

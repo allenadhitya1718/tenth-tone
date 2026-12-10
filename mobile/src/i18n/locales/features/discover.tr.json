@@ -13,7 +13,9 @@
       "videosCount_one": "{{n}} video",
       "videosCount_other": "{{n}} video",
       "followers_other": "{{n}} takipçi",
-      "plays_other": "{{n}} oynatma"
+      "plays_other": "{{n}} oynatma",
+      "postsCount_one": "{{n}} gönderi",
+      "postsCount_other": "{{n}} gönderi"
     },
     "follow": {
       "follow": "Takip et",
@@ -41,7 +43,9 @@
       "recent": "Son aramalar",
       "clearAll": "Tümünü temizle",
       "recentHint": "Tekrar arar",
-      "removeRecent": "Son aramalardan kaldır: {{q}}"
+      "removeRecent": "Son aramalardan kaldır: {{q}}",
+      "noTags": "\"{{q}}\" ile eşleşen hashtag yok",
+      "noTagsSub": "Hashtag’ler biri onları bir klip açıklamasında kullandığında burada görünür. Daha kısa bir kelime dene."
     },
     "sections": {
       "trending": "Trend hashtag'ler",
@@ -54,8 +58,9 @@
       "create": "Video oluştur"
     },
     "hashtag": {
-      "empty": "Bu hashtag ile henüz video yok",
-      "emptySub": "İlk paylaşan sen ol."
+      "empty": "Bu hashtag ile henüz klip yok",
+      "emptySub": "Bir klibin veya ses klibinin açıklamasına #{{tag}} ekle, burada görünsün.",
+      "videos": "Videolar"
     },
     "sound": {
       "title": "Ses",

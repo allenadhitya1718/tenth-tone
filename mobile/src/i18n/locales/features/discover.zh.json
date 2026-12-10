@@ -12,7 +12,8 @@
       "share": "分享",
       "videosCount_other": "{{n}} 个视频",
       "followers_other": "{{n}} 粉丝",
-      "plays_other": "{{n}} 次播放"
+      "plays_other": "{{n}} 次播放",
+      "postsCount_other": "{{n}} 条内容"
     },
     "follow": {
       "follow": "关注",
@@ -40,7 +41,9 @@
       "recent": "最近搜索",
       "clearAll": "全部清除",
       "recentHint": "再次搜索",
-      "removeRecent": "从最近搜索中移除 {{q}}"
+      "removeRecent": "从最近搜索中移除 {{q}}",
+      "noTags": "没有与“{{q}}”匹配的话题",
+      "noTagsSub": "有人在片段标题里使用话题后，它会出现在这里。换个更短的词试试。"
     },
     "sections": {
       "trending": "热门话题",
@@ -53,8 +56,9 @@
       "create": "创作视频"
     },
     "hashtag": {
-      "empty": "该话题下暂无视频",
-      "emptySub": "来发布第一条吧。"
+      "empty": "该话题下暂无片段",
+      "emptySub": "在片段或语音片段的标题里加上 #{{tag}}，就会出现在这里。",
+      "videos": "视频"
     },
     "sound": {
       "title": "声音",

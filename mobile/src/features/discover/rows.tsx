@@ -125,7 +125,8 @@ export const VideoTileCell = memo(function VideoTileCell({
 export const HashtagRow = memo(function HashtagRow({ tag, onOpen }: { tag: Hashtag; onOpen?: (tag: string) => void }) {
   const { t } = useTranslation();
   const th = useThemed();
-  const count = t('discover.common.videosCount', { n: formatCount(tag.usage_count), count: Number(tag.usage_count ?? 0) });
+  // Counts videos and clips (0180), so "posts", not "videos".
+  const count = t('discover.common.postsCount', { n: formatCount(tag.usage_count), count: Number(tag.usage_count ?? 0) });
   return (
     <Pressable
       style={styles.listRow}

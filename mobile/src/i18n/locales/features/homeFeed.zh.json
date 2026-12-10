@@ -1,0 +1,24 @@
+{
+  "homeFeed": {
+    "liveRow": "正在直播",
+    "liveRowA11y": "{{name}} 正在直播。打开直播",
+    "liveBadge": "直播",
+    "join": "加入直播",
+    "listening_one": "{{formatted}} 人在听",
+    "listening_other": "{{formatted}} 人在听",
+    "liveA11y": "{{name}} 正在直播：{{title}}。打开直播",
+    "nextLive": "上滑查看下一个直播",
+    "goLive": "开始直播",
+    "livesEndTitle": "目前正在直播的就这些",
+    "livesEndBody": "下拉刷新，或开始你自己的直播。",
+    "noneTitle": "关注别人即可看到他们的片段",
+    "noneBody": "你关注的人的片段、语音片段和直播会显示在这里。",
+    "quietTitle": "你关注的人暂无新内容",
+    "quietBody": "他们的新片段和直播会显示在这里。关注更多人，或看看「推荐」。",
+    "suggested": "为你推荐",
+    "toForYou": "看看「推荐」",
+    "findPeople": "找人",
+    "someone": "某人",
+    "noTitle": "{{name}} 的直播"
+  }
+}

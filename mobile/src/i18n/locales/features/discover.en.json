@@ -15,7 +15,9 @@
       "followers_one": "{{n}} follower",
       "followers_other": "{{n}} followers",
       "plays_one": "{{n}} play",
-      "plays_other": "{{n}} plays"
+      "plays_other": "{{n}} plays",
+      "postsCount_one": "{{n}} post",
+      "postsCount_other": "{{n}} posts"
     },
     "follow": {
       "follow": "Follow",
@@ -43,7 +45,9 @@
       "recent": "Recent",
       "clearAll": "Clear all",
       "recentHint": "Searches again",
-      "removeRecent": "Remove {{q}} from recent searches"
+      "removeRecent": "Remove {{q}} from recent searches",
+      "noTags": "No hashtags match \"{{q}}\"",
+      "noTagsSub": "Hashtags appear here once someone uses them in a clip caption. Try a shorter word."
     },
     "sections": {
       "trending": "Trending hashtags",
@@ -56,8 +60,9 @@
       "create": "Create a video"
     },
     "hashtag": {
-      "empty": "No videos with this hashtag yet",
-      "emptySub": "Be the first to post one."
+      "empty": "No clips with this hashtag yet",
+      "emptySub": "Add #{{tag}} to the caption of a clip or voice clip and it shows up here.",
+      "videos": "Videos"
     },
     "sound": {
       "title": "Sound",

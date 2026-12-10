@@ -41,6 +41,7 @@ export const highlightKeys = {
   recent: () => ['highlights', 'recent'] as const,
   following: () => ['highlights', 'following'] as const,
   byUser: (userId: string) => ['highlights', 'user', userId] as const,
+  byTag: (tag: string) => ['highlights', 'tag', tag] as const,
   one: (id: string) => ['highlights', 'one', id] as const,
   saved: () => ['highlights', 'saved'] as const,
   savedIds: () => ['highlights', 'saved', 'ids'] as const,
@@ -99,6 +100,43 @@ export async function fetchFollowingHighlights(limit = 50): Promise<LiveHighligh
 export async function fetchUserHighlights(userId: string, limit = 60): Promise<LiveHighlight[]> {
   const data = must(
     await supabase.from('live_highlights').select(COLS).eq('host_id', userId).order('created_at', { ascending: false }).limit(limit),
+  );
+  return (data ?? []) as unknown as LiveHighlight[];
+}
+
+/** Visible clips whose title carries #tag (no '#', lower case), newest
+ *  first: the hashtag page. Goes through highlight_hashtags (0180); before
+ *  that migration is applied it falls back to a title search, re-checked
+ *  here so #travel does not match #travelling. */
+export async function fetchHighlightsByTag(tag: string, limit = 60): Promise<LiveHighlight[]> {
+  const clean = tag.replace(/^#+/, '').toLowerCase();
+  if (!clean) return [];
+  const link = await supabase
+    .from('highlight_hashtags')
+    .select('highlight_id')
+    .eq('tag', clean)
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  if (link.error) {
+    console.warn('[highlights] tag index unavailable, searching titles', link.error.message);
+    const data = must(
+      await supabase
+        .from('live_highlights')
+        .select(COLS)
+        .eq('is_hidden', false)
+        .ilike('title', `%#${clean.replace(/[\\%_]/g, '\\$&')}%`)
+        .order('created_at', { ascending: false })
+        .limit(limit),
+    );
+    const re = /#([^\s#]{1,60})/g;
+    return ((data ?? []) as unknown as LiveHighlight[]).filter((h) =>
+      Array.from(h.title?.matchAll(re) ?? []).some((m) => m[1].toLowerCase() === clean),
+    );
+  }
+  const ids = ((link.data ?? []) as { highlight_id: Uuid }[]).map((r) => r.highlight_id);
+  if (!ids.length) return [];
+  const data = must(
+    await supabase.from('live_highlights').select(COLS).in('id', ids).eq('is_hidden', false).order('created_at', { ascending: false }),
   );
   return (data ?? []) as unknown as LiveHighlight[];
 }

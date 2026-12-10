@@ -1,0 +1,24 @@
+{
+  "homeFeed": {
+    "liveRow": "Şu an canlı",
+    "liveRowA11y": "{{name}} canlı yayında. Yayını açar",
+    "liveBadge": "CANLI",
+    "join": "Yayına katıl",
+    "listening_one": "{{formatted}} dinliyor",
+    "listening_other": "{{formatted}} dinliyor",
+    "liveA11y": "{{name}} canlı yayında: {{title}}. Yayını açar",
+    "nextLive": "Sonraki yayın için yukarı kaydır",
+    "goLive": "Canlı yayın başlat",
+    "livesEndTitle": "Şu an canlı olanların hepsi bu",
+    "livesEndBody": "Yenilemek için aşağı çek ya da kendi yayınını başlat.",
+    "noneTitle": "Kliplerini görmek için insanları takip et",
+    "noneBody": "Takip ettiklerinin klipleri, ses klipleri ve canlı yayınları burada görünür.",
+    "quietTitle": "Takip ettiklerinden yeni bir şey yok",
+    "quietBody": "Yeni klipleri ve yayınları burada görünecek. Daha fazla kişiyi takip et ya da Sana Özel'i izle.",
+    "suggested": "Senin için öneriler",
+    "toForYou": "Sana Özel'i izle",
+    "findPeople": "Kişi bul",
+    "someone": "Biri",
+    "noTitle": "{{name}} ile canlı"
+  }
+}

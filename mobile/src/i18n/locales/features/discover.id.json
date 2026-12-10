@@ -12,7 +12,8 @@
       "share": "Bagikan",
       "videosCount_other": "{{n}} video",
       "followers_other": "{{n}} pengikut",
-      "plays_other": "{{n}} kali diputar"
+      "plays_other": "{{n}} kali diputar",
+      "postsCount_other": "{{n}} postingan"
     },
     "follow": {
       "follow": "Ikuti",
@@ -40,7 +41,9 @@
       "recent": "Terbaru",
       "clearAll": "Hapus semua",
       "recentHint": "Cari lagi",
-      "removeRecent": "Hapus {{q}} dari pencarian terbaru"
+      "removeRecent": "Hapus {{q}} dari pencarian terbaru",
+      "noTags": "Tidak ada hashtag yang cocok dengan \"{{q}}\"",
+      "noTagsSub": "Hashtag muncul di sini setelah seseorang memakainya di keterangan klip. Coba kata yang lebih pendek."
     },
     "sections": {
       "trending": "Hashtag trending",
@@ -53,8 +56,9 @@
       "create": "Buat video"
     },
     "hashtag": {
-      "empty": "Belum ada video dengan hashtag ini",
-      "emptySub": "Jadilah yang pertama memposting."
+      "empty": "Belum ada klip dengan hashtag ini",
+      "emptySub": "Tambahkan #{{tag}} ke keterangan klip atau klip suara dan klip itu muncul di sini.",
+      "videos": "Video"
     },
     "sound": {
       "title": "Suara",

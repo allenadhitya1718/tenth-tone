@@ -18,7 +18,10 @@
       "followers_other": "{{n}} abonnés",
       "plays_one": "{{n}} vue",
       "plays_many": "{{n}} de vues",
-      "plays_other": "{{n}} vues"
+      "plays_other": "{{n}} vues",
+      "postsCount_one": "{{n}} publication",
+      "postsCount_many": "{{n}} de publications",
+      "postsCount_other": "{{n}} publications"
     },
     "follow": {
       "follow": "Suivre",
@@ -46,7 +49,9 @@
       "recent": "Récentes",
       "clearAll": "Tout effacer",
       "recentHint": "Relance la recherche",
-      "removeRecent": "Retirer {{q}} des recherches récentes"
+      "removeRecent": "Retirer {{q}} des recherches récentes",
+      "noTags": "Aucun hashtag ne correspond à « {{q}} »",
+      "noTagsSub": "Les hashtags apparaissent ici dès que quelqu’un les utilise dans la légende d’un clip. Essayez un mot plus court."
     },
     "sections": {
       "trending": "Hashtags tendance",
@@ -59,8 +64,9 @@
       "create": "Créer une vidéo"
     },
     "hashtag": {
-      "empty": "Aucune vidéo avec ce hashtag pour le moment",
-      "emptySub": "Soyez le premier à en publier une."
+      "empty": "Aucun clip avec ce hashtag pour le moment",
+      "emptySub": "Ajoutez #{{tag}} à la légende d’un clip ou d’un clip vocal et il apparaîtra ici.",
+      "videos": "Vidéos"
     },
     "sound": {
       "title": "Son",

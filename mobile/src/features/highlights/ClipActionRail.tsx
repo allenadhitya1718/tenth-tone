@@ -16,6 +16,7 @@ import { showToast, type ToastOptions } from '@/components/Toast';
 import { go, isImageUrl, userPath } from '@/features/discover/nav';
 import { formatCount } from '@/features/feed/format';
 import { SendToSheet } from '@/features/share/SendToSheet';
+import { ClipSoundDisc } from '@/features/stories/ClipSoundDisc';
 import { useAuth } from '@/providers/AuthProvider';
 
 import { bumpHighlightCount } from './cache';
@@ -31,7 +32,8 @@ export const highlightDeletedHere = (id: string) => deletedIds.has(id);
 
 // The TikTok-style column on a highlight / voice clip page (client, 3 Dec
 // 2026), top to bottom: the creator's photo (a "+" follows them), Like,
-// Comment, Save, Repost, Share, and Delete on your own clip. On the trailing
+// Comment, Save, Repost, Share, Delete on your own clip, and the sound disc
+// (use this sound in your story, client item 6). On the trailing
 // edge, as on the video cards (so on the left in Arabic, like the rest of
 // the app's mirrored layout).
 //
@@ -255,6 +257,10 @@ export function ClipActionRail({ item }: { item: LiveHighlight }) {
       ) : null}
       <RailButton icon="arrow-redo" a11y={t('feed.share')} onPress={() => setShareOpen(true)} />
       {isMine ? <RailButton icon="trash-outline" a11y={t('live.highlight.delete')} busy={deleting} onPress={remove} /> : null}
+      {/* Use this clip's sound in your story (client item 6), as TikTok's disc. */}
+      {isMine || !item.host?.is_private ? (
+        <ClipSoundDisc highlightId={item.id} cover={isImageUrl(item.cover_url) ? item.cover_url : avatar} hostName={host} />
+      ) : null}
 
       {shareOpen ? (
         <SendToSheet

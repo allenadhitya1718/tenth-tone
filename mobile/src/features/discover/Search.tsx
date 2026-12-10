@@ -146,7 +146,7 @@ export function Search() {
           ) : !results.data ? (
             <LoadingState />
           ) : (
-            <Results tab={tab} data={results.data} onOpen={remember} onMore={setTab} />
+            <Results tab={tab} data={results.data} query={body} onOpen={remember} onMore={setTab} />
           )}
         </>
       ) : (
@@ -184,11 +184,14 @@ function TabBar({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
 function Results({
   tab,
   data,
+  query,
   onOpen,
   onMore,
 }: {
   tab: Tab;
   data: SearchResults;
+  /** What was searched, without a leading @ or #. */
+  query: string;
   onOpen: () => void;
   onMore: (t: Tab) => void;
 }) {
@@ -251,7 +254,9 @@ function Results({
           renderItem={renderTag}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
-          ListEmptyComponent={noResults}
+          ListEmptyComponent={
+            <EmptyState icon="pricetag-outline" title={t('discover.search.noTags', { q: query })} sub={t('discover.search.noTagsSub')} />
+          }
         />
       );
     default:

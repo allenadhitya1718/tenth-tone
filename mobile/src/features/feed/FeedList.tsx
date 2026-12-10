@@ -13,9 +13,11 @@ import {
   Text,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { fetchHighlight, fetchRecentHighlights, highlightKeys, type LiveHighlight } from '@/api/highlights';
-import { fetchProfile, profileKeys } from '@/api/profiles';
+import { fetchFollowingHighlights, fetchHighlight, fetchRecentHighlights, highlightKeys, type LiveHighlight } from '@/api/highlights';
+import { fetchLiveStreams, liveKeys } from '@/api/live';
+import { fetchFollowingIds, fetchProfile, profileKeys } from '@/api/profiles';
 import { fetchFollowingReposts, type FollowingRepost, type RepostedBy, repostKeys } from '@/api/reposts';
 import type { Video } from '@/api/types';
 import { type FeedTab, fetchVideo } from '@/api/videos';
@@ -24,16 +26,24 @@ import { HighlightFeedCard, highlightDeletedHere } from '@/features/highlights/H
 import { Button } from '@/components/ui';
 import { useAuth } from '@/providers/AuthProvider';
 
-import { useFeed } from './useFeed';
+import { FollowingEmpty } from './FollowingEmpty';
+import { FollowingLiveRow } from './FollowingLiveRow';
 import { wasDeletedHere } from './useDeleteVideo';
 import { VideoCard } from './VideoCard';
+import './strings';
+
+// Following refreshes when you come back to it after this long.
+const FOLLOWING_STALE = 60_000;
 
 type ViewToken = { isViewable: boolean; index?: number | null };
 
 // A page of the feed: a video, or a live highlight (lives are audio, and
 // permanent posts are gone). For You is highlights only (client, Nov 2026);
-// Following keeps the videos of the people you follow, plus the highlights
-// they reposted (0176), placed at the time of the repost.
+// Following (client item 3, Dec 2026: like TikTok) is the highlights and
+// voice clips of the people you follow, plus the clips they reposted (0176)
+// placed at the time of the repost, newest first, with the people you follow
+// who are live right now in a row of avatars at the top. A video only shows
+// when it is pinned (an old link): the videos table is empty.
 type FeedItem =
   | { kind: 'video'; id: string; at: number; v: Video }
   | { kind: 'highlight'; id: string; at: number; h: LiveHighlight; by?: RepostedBy };
@@ -48,7 +58,7 @@ const asRepost = (r: FollowingRepost): FeedItem => ({ kind: 'highlight', id: r.h
 export type Pin = { kind: 'video' | 'highlight'; id: string; at: string };
 
 // One tab of the home feed: a vertical pager of full-height clips (For You:
-// everyone's highlights, newest first; Following: videos of the people you
+// everyone's highlights, newest first; Following: clips of the people you
 // follow). It snaps
 // every `height` with interval momentum off, so any flick, however light,
 // or a drag past half way moves exactly one clip, as on Reels / TikTok.
@@ -61,6 +71,7 @@ export function FeedList({
   focused,
   muted,
   onToggleMute,
+  onOpenForYou,
 }: {
   tab: FeedTab;
   pin?: Pin;
@@ -69,22 +80,26 @@ export function FeedList({
   focused: boolean;
   muted: boolean;
   onToggleMute: () => void;
+  /** Following: turns Home to For You (empty state, end of the feed). */
+  onOpenForYou?: () => void;
 }) {
   const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
   // A pinned clip the user has just deleted is dropped (the normal feed
   // shows) rather than turning into "Video not found".
   const pin =
     pinProp && !(pinProp.kind === 'video' ? wasDeletedHere(pinProp.id) : highlightDeletedHere(pinProp.id)) ? pinProp : undefined;
   const forYou = tab === 'foryou';
-  // For You: highlights. Following: videos (their query stays off on For You).
-  const q = useFeed(tab, !forYou);
   const [index, setIndex] = useState(0);
   const list = useRef<FlatList<FeedItem>>(null);
+  // Both under highlightKeys, so a like / save / repost on a card patches the
+  // counters here too (features/highlights/cache).
   const hl = useQuery({
-    queryKey: highlightKeys.recent(),
-    queryFn: () => fetchRecentHighlights(50),
-    enabled: forYou,
+    queryKey: forYou ? highlightKeys.recent() : highlightKeys.following(),
+    queryFn: () => (forYou ? fetchRecentHighlights(50) : fetchFollowingHighlights(50)),
     staleTime: 30_000,
+    // For You stays as it was dealt; Following catches up on return (below).
+    refetchOnWindowFocus: false,
   });
   // Reposts by the people you follow (0176): their own pages on Following,
   // and a "<name> reposted" line on the same clip in For You. null before
@@ -115,29 +130,72 @@ export function FeedList({
     },
     enabled: !!pin,
   });
-  const feed = q.data?.pages;
-  // An empty Following tab: "follow people" only when you follow nobody;
-  // when you do but none of them has posted, say that instead (run 9).
-  const followsSomeone = useQuery({
+  // Following: how many people you follow (shared with the profile screen,
+  // whose cache every Follow button refreshes). It picks the empty-state
+  // wording, and a change (someone followed from the suggestions, a card or
+  // a profile) reloads the tab.
+  const following = !forYou;
+  const followingCount = useQuery({
     queryKey: profileKeys.profile(me ?? ''),
     queryFn: () => fetchProfile(me),
-    enabled: tab === 'following' && !!me && q.isSuccess && !(feed?.some((p) => p.length) ?? false) && !reposts.data?.length,
-    select: (p) => (p?.following_count ?? 0) > 0,
+    enabled: following && !!me,
+    select: (p) => p?.following_count ?? 0,
   });
+  // The people you follow who are live right now (the avatar row).
+  const lives = useQuery({
+    queryKey: liveKeys.list(),
+    queryFn: fetchLiveStreams,
+    enabled: following && focused,
+    refetchInterval: following && focused ? 20_000 : false,
+  });
+  const follows = useQuery({ queryKey: ['follows', 'ids'], queryFn: fetchFollowingIds, enabled: following && !!me, staleTime: 60_000 });
+  const liveNow = useMemo(
+    () => (following ? (lives.data ?? []).filter((s) => !!s.host?.id && s.host.id !== me && !!follows.data?.has(s.host.id)) : []),
+    [following, lives.data, follows.data, me],
+  );
+  const { refetch: refetchHl } = hl;
+  const { refetch: refetchReposts } = reposts;
+  const { refetch: refetchFollows } = follows;
+  const count = followingCount.data;
+  const seenCount = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (!following || count === undefined) return;
+    if (seenCount.current !== undefined && seenCount.current !== count) {
+      void refetchFollows();
+      void refetchHl();
+      void refetchReposts();
+    }
+    seenCount.current = count;
+  }, [following, count, refetchFollows, refetchHl, refetchReposts]);
+  // Back on Following after a while: new clips from the people you follow.
+  const hlUpdated = hl.dataUpdatedAt;
+  useEffect(() => {
+    if (following && focused && hlUpdated && Date.now() - hlUpdated > FOLLOWING_STALE) {
+      void refetchHl();
+      void refetchReposts();
+    }
+  }, [following, focused, hlUpdated, refetchHl, refetchReposts]);
+
   const videos = useMemo(() => {
     const first = pin && pinned.data?.kind === pin.kind && pinned.data.id === pin.id ? pinned.data : null;
-    const all = forYou
-      ? (hl.data ?? []).map((h) => asHighlight(h, repostedBy.get(h.id)))
-      : [...(feed?.flat() ?? []).map(asVideo), ...(reposts.data ?? []).map(asRepost)];
+    let all: FeedItem[];
+    if (forYou) {
+      all = (hl.data ?? []).map((h) => asHighlight(h, repostedBy.get(h.id)));
+    } else {
+      // A clip both posted by someone you follow and reposted by another
+      // shows once, as the original.
+      const own = (hl.data ?? []).map((h) => asHighlight(h));
+      const ids = new Set(own.map((x) => x.id));
+      all = [...own, ...(reposts.data ?? []).filter((r) => !ids.has(r.highlight.id)).map(asRepost)];
+    }
     const rest = all.filter((x) => !(first && x.kind === first.kind && x.id === first.id)).sort((a, b) => b.at - a.at);
     // A pinned clip stays first.
     return first ? [first, ...rest] : rest;
-  }, [forYou, feed, hl.data, pin, pinned.data, reposts.data, repostedBy]);
+  }, [forYou, hl.data, pin, pinned.data, reposts.data, repostedBy]);
 
   // For You loops: after the last highlight the same ones follow again
   // instead of the "all caught up" card. Following still ends.
   const looping = forYou && hl.isSuccess && videos.length > 0;
-  const hasMore = !forYou && q.hasNextPage;
   const [rounds, setRounds] = useState(1);
   const items = useMemo(() => {
     if (!looping) return videos;
@@ -198,7 +256,7 @@ export function FeedList({
 
   // Wait for the pinned clip too, so the feed is not re-sorted under the
   // viewer when it arrives.
-  if ((forYou ? hl.isLoading : q.isLoading || reposts.isLoading) || height === 0 || (pin && pinned.isLoading)) {
+  if (hl.isLoading || (following && reposts.isLoading) || height === 0 || (pin && pinned.isLoading)) {
     return (
       <View style={[styles.center, { height }]}>
         <ActivityIndicator color="#fff" />
@@ -220,25 +278,32 @@ export function FeedList({
     );
   }
 
-  if (forYou ? hl.isError : q.isError) {
+  if (hl.isError) {
     return (
       <View style={[styles.center, { height }]}>
         <Text style={styles.msg}>{t('feed.error')}</Text>
-        <Button title={t('feed.retry')} onPress={() => void (forYou ? hl.refetch() : q.refetch())} style={{ paddingHorizontal: 28 }} />
+        <Button title={t('feed.retry')} onPress={() => void hl.refetch()} style={{ paddingHorizontal: 28 }} />
       </View>
     );
   }
 
+  // Under the Home tabs (Following · Live · For You).
+  const rowTop = insets.top + 44;
+  const liveRow = <FollowingLiveRow streams={liveNow} top={rowTop} />;
+
   if (!videos.length) {
-    // Following with nothing to show: say why (posts are gone, highlights
-    // are what appears here) and give a way on, instead of bare text.
-    if (tab === 'following') {
+    // Following with nothing to show: say why, suggest people to follow and
+    // offer For You, instead of a dead end. Who is live still shows on top.
+    if (following) {
       return (
-        <View style={[styles.center, { height }]}>
-          <Ionicons name="mic-outline" size={48} color="#fff" />
-          <Text style={styles.endTitle}>{t(followsSomeone.data ? 'live.highlight.followingQuietTitle' : 'live.highlight.followingNoneTitle')}</Text>
-          <Text style={styles.msg}>{t(followsSomeone.data ? 'live.highlight.followingQuiet' : 'live.highlight.followingNone')}</Text>
-          <Button title={t('live.highlight.toExplore')} onPress={() => router.navigate('/discover')} style={{ paddingHorizontal: 28 }} />
+        <View style={{ height }}>
+          <FollowingEmpty
+            height={height}
+            followsSomeone={(count ?? 0) > 0}
+            topInset={liveNow.length ? rowTop + 96 : insets.top + 64}
+            onOpenForYou={onOpenForYou}
+          />
+          {liveRow}
         </View>
       );
     }
@@ -250,59 +315,67 @@ export function FeedList({
   }
 
   return (
-    <FlatList
-      ref={list}
-      data={items}
-      // Repeated rounds reuse ids, so the round goes into the key.
-      keyExtractor={(v, i) => (i < videos.length ? `${v.kind}:${v.id}` : `${v.kind}:${v.id}:${Math.floor(i / videos.length)}`)}
-      renderItem={renderItem}
-      snapToInterval={height}
-      snapToAlignment="start"
-      disableIntervalMomentum
-      decelerationRate="fast"
-      onMomentumScrollEnd={onSettled}
-      showsVerticalScrollIndicator={false}
-      getItemLayout={(_, i) => ({ length: height, offset: height * i, index: i })}
-      onViewableItemsChanged={onViewable}
-      viewabilityConfig={{ itemVisiblePercentThreshold: 80 }}
-      windowSize={3}
-      initialNumToRender={2}
-      maxToRenderPerBatch={2}
-      removeClippedSubviews
-      onEndReachedThreshold={2}
-      onEndReached={() => {
-        if (hasMore) {
-          if (!q.isFetchingNextPage) void q.fetchNextPage();
-        } else if (looping) {
-          setRounds((r) => Math.min(r + 1, 50));
+    <View style={{ height }}>
+      <FlatList
+        ref={list}
+        data={items}
+        // Repeated rounds reuse ids, so the round goes into the key.
+        keyExtractor={(v, i) => (i < videos.length ? `${v.kind}:${v.id}` : `${v.kind}:${v.id}:${Math.floor(i / videos.length)}`)}
+        renderItem={renderItem}
+        snapToInterval={height}
+        snapToAlignment="start"
+        disableIntervalMomentum
+        decelerationRate="fast"
+        onMomentumScrollEnd={onSettled}
+        showsVerticalScrollIndicator={false}
+        getItemLayout={(_, i) => ({ length: height, offset: height * i, index: i })}
+        onViewableItemsChanged={onViewable}
+        viewabilityConfig={{ itemVisiblePercentThreshold: 80 }}
+        windowSize={3}
+        initialNumToRender={2}
+        maxToRenderPerBatch={2}
+        removeClippedSubviews
+        onEndReachedThreshold={2}
+        onEndReached={() => {
+          if (looping) setRounds((r) => Math.min(r + 1, 50));
+        }}
+        // A full-height last page, so a swipe past the final video always lands
+        // somewhere and says why there is nothing more (like Instagram).
+        ListFooterComponent={
+          looping ? undefined : (
+            <View style={[styles.center, { height }]}>
+              <Ionicons name="checkmark-circle-outline" size={56} color="#fff" />
+              <Text style={styles.endTitle}>{t('feed.caughtUpTitle')}</Text>
+              <Text style={styles.msg}>{t('feed.caughtUpBody')}</Text>
+              {following && onOpenForYou ? <Button title={t('homeFeed.toForYou')} onPress={onOpenForYou} style={styles.endBtn} /> : null}
+              <Button
+                title={t('feed.caughtUpCta')}
+                variant={following && onOpenForYou ? 'secondary' : 'primary'}
+                onPress={() => router.navigate('/discover')}
+                style={styles.endBtn}
+              />
+            </View>
+          )
         }
-      }}
-      // A full-height last page, so a swipe past the final video always lands
-      // somewhere and says why there is nothing more (like Instagram).
-      ListFooterComponent={
-        hasMore || looping ? undefined : (
-          <View style={[styles.center, { height }]}>
-            <Ionicons name="checkmark-circle-outline" size={56} color="#fff" />
-            <Text style={styles.endTitle}>{t('feed.caughtUpTitle')}</Text>
-            <Text style={styles.msg}>{t('feed.caughtUpBody')}</Text>
-            <Button title={t('feed.caughtUpCta')} onPress={() => router.navigate('/discover')} style={{ paddingHorizontal: 28 }} />
-          </View>
-        )
-      }
-      refreshControl={
-        <RefreshControl
-          refreshing={forYou ? hl.isRefetching : q.isRefetching && !q.isFetchingNextPage}
-          onRefresh={() => {
-            setIndex(0);
-            setRounds(1);
-            void (forYou ? hl.refetch() : q.refetch());
-            void reposts.refetch();
-          }}
-          tintColor="#fff"
-          colors={['#1e56d6']}
-        />
-      }
-    />
+        refreshControl={
+          <RefreshControl
+            refreshing={hl.isRefetching}
+            onRefresh={() => {
+              setIndex(0);
+              setRounds(1);
+              void hl.refetch();
+              void reposts.refetch();
+              if (following) void lives.refetch();
+            }}
+            tintColor="#fff"
+            colors={['#1e56d6']}
+          />
+        }
+      />
+      {/* The live row belongs to the top of the feed, like TikTok's: it goes
+        away once you swipe on to the next clip. */}
+      {following && index === 0 ? liveRow : null}
+    </View>
   );
 }
 
@@ -310,4 +383,5 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center', gap: 14, paddingHorizontal: 32, backgroundColor: '#000' },
   msg: { color: '#fff', fontSize: 15, textAlign: 'center', lineHeight: 22 },
   endTitle: { color: '#fff', fontSize: 20, fontWeight: '800', textAlign: 'center' },
+  endBtn: { alignSelf: 'stretch', paddingHorizontal: 28 },
 });
