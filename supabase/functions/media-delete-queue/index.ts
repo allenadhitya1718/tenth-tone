@@ -204,6 +204,22 @@ function keyFrom(value: string): string | null {
 }
 
 type QueueRow = { id: number; url: string; source: string; attempts: number };
+
+// ".../storage/v1/object/sign/chat-media/<path>?token=..." (or /public/,
+// /authenticated/) → "<path>". Null for anything else, or a path that tries
+// to climb out of the bucket.
+function chatMediaPath(url: string): string | null {
+  const m = /\/storage\/v1\/object\/(?:sign|public|authenticated)\/chat-media\/([^?#]+)/.exec(url);
+  if (!m) return null;
+  let path: string;
+  try {
+    path = decodeURIComponent(m[1]);
+  } catch {
+    return null;
+  }
+  if (!path || path.includes('..') || path.startsWith('/')) return null;
+  return path;
+}
 type Outcome = 'done' | 'kept' | 'skipped' | 'retry' | 'release';
 
 Deno.serve(async (req) => {
@@ -254,6 +270,41 @@ Deno.serve(async (req) => {
     if (!DRY && Date.now() - started > TIME_BUDGET_MS) {
       await settle(row, 'release', null);
       counts.released++;
+      continue;
+    }
+
+    // ── 0. A chat attachment in Supabase Storage (0181: disappearing
+    // messages). These are signed URLs to the private chat-media bucket, not
+    // R2: remove the object through the Storage API, unless another message
+    // (a forwarded copy) still points at the same file.
+    const chatPath = row.source === 'messages' ? chatMediaPath(row.url) : null;
+    if (chatPath) {
+      const { data: still, error: refErr } = await db
+        .from('messages')
+        .select('id')
+        .like('attachment_url', `%/chat-media/${chatPath}%`)
+        .limit(1);
+      if (refErr) {
+        await settle(row, 'retry', null, `chat_ref_check_failed: ${refErr.message}`);
+        continue;
+      }
+      if (still && still.length) {
+        counts.kept++;
+        kept.push({ url: row.url, by: ['messages'] });
+        await settle(row, 'kept', 'still_referenced');
+        continue;
+      }
+      if (DRY) {
+        wouldDelete.push({ url: row.url, key: `chat-media/${chatPath}`, ledgered: false });
+        continue;
+      }
+      const { error: rmErr } = await db.storage.from('chat-media').remove([chatPath]);
+      if (rmErr) {
+        await settle(row, 'retry', null, `chat_media_delete_failed: ${rmErr.message}`);
+        continue;
+      }
+      counts.deleted++;
+      await settle(row, 'done', 'deleted_chat_media');
       continue;
     }
 
