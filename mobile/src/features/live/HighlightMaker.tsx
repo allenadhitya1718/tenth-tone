@@ -11,7 +11,6 @@ import { ApiError } from '@/api/client';
 import { highlightKeys, postHighlight } from '@/api/highlights';
 import { fetchLiveStream, liveKeys } from '@/api/live';
 import { showAlert } from '@/components/Dialog';
-import { showToast } from '@/components/Toast';
 import { AppText, Button, Screen, TopBar } from '@/components/ui';
 import { useCoverEditing } from '@/features/highlights/CoverEditor';
 import { type CoverFit, CoverFitPicker, HighlightCover } from '@/features/highlights/HighlightCover';
@@ -33,6 +32,8 @@ const STEP_S = 5;
 // How close (px) a touch must be to an end of the selection to drag that end.
 const HANDLE_PX = 24;
 const MAX_TITLE = 150; // the caption (0170)
+// Highlights one live can have (0170 highlight_limit_live).
+const MAX_PER_LIVE = 10;
 // At most this many activity bars on the trim bar, however long the live.
 const MAX_BARS = 90;
 
@@ -92,6 +93,9 @@ export function HighlightMaker({ liveId }: { liveId: string }) {
   const [title, setTitle] = useState('');
   const [busy, setBusy] = useState(false);
   const [postedId, setPostedId] = useState<string | null>(null);
+  // Posted from this screen so far. The host stays here after each post and
+  // can make more, up to 10 per live (client: "only one clip could be saved").
+  const [postedCount, setPostedCount] = useState(0);
   useEffect(() => {
     if (postedId) router.replace(`/highlight/${postedId}` as Href);
   }, [postedId]);
@@ -209,11 +213,20 @@ export function HighlightMaker({ liveId }: { liveId: string }) {
         setProgress,
       );
       void qc.invalidateQueries({ queryKey: highlightKeys.all });
-      showToast(t('live.highlight.posted'));
-      // Straight to the new highlight, so the host hears what they posted.
-      // Opens it once the leave guard is off (else Back-guard asked "Discard?"
-      // right after a successful post, phone test 25 Nov 2026).
-      setPostedId(posted.id);
+      const n = postedCount + 1;
+      setPostedCount(n);
+      setTitle('');
+      // The next part starts where this one ended, ready for another post.
+      setPicked(Math.min(maxStart, startS + windowS));
+      // Viewing opens it once the leave guard is off (else Back-guard asked
+      // "Discard?" right after a successful post, phone test 25 Nov 2026).
+      const view = { text: t('live.highlight.viewIt'), onPress: () => setPostedId(posted.id) };
+      if (n >= MAX_PER_LIVE) showAlert(t('live.highlight.postedCountTitle', { count: n, max: MAX_PER_LIVE }), t('live.highlight.allPosted'), [view]);
+      else
+        showAlert(t('live.highlight.postedCountTitle', { count: n, max: MAX_PER_LIVE }), t('live.highlight.postedMore'), [
+          { text: t('live.highlight.makeAnother'), style: 'cancel' },
+          view,
+        ]);
     } catch (e) {
       // The alert is generic; the real reason goes to the error log (0164).
       reportError('handled', e, true, 'highlight-post');
@@ -245,7 +258,8 @@ export function HighlightMaker({ liveId }: { liveId: string }) {
   useEffect(() => {
     if (leaving) router.back();
   }, [leaving]);
-  useLeaveGuard(!!(ce.cover || title.trim()) && !busy && !leaving && !postedId, t('live.highlight.leaveTitle'), t('live.highlight.leaveBody'), t('live.highlight.leave'), stop);
+  // After a post the kept cover is not unsaved work; a new caption is.
+  useLeaveGuard(!!((ce.cover && !postedCount) || title.trim()) && !busy && !leaving && !postedId, t('live.highlight.leaveTitle'), t('live.highlight.leaveBody'), t('live.highlight.leave'), stop);
 
   function discard() {
     showAlert(t('live.highlight.discardTitle'), t('live.highlight.discardBody'), [
@@ -470,10 +484,15 @@ export function HighlightMaker({ liveId }: { liveId: string }) {
         <CoverFitPicker value={coverFit} onChange={(f) => void ce.setFit(f)} disabled={busy || ce.rendering} />
       </View>
 
+      {postedCount ? (
+        <Text style={[styles.small, { color: colors.success, fontWeight: '700', textAlign: 'center' }]} accessibilityLiveRegion="polite">
+          {t('live.highlight.postedCount', { count: postedCount, max: MAX_PER_LIVE })}
+        </Text>
+      ) : null}
       <Button
         title={busy ? `${t('live.highlight.posting')} ${progress ? Math.round(progress * 100) + '%' : ''}`.trim() : t('live.highlight.post')}
         onPress={() => void post()}
-        disabled={!ready || busy || ce.rendering || windowS < MIN_S}
+        disabled={!ready || busy || ce.rendering || windowS < MIN_S || postedCount >= MAX_PER_LIVE}
         loading={busy}
       />
       <Pressable onPress={discard} disabled={busy} style={styles.discard} accessibilityRole="button">

@@ -543,7 +543,13 @@
       "fit_full": "Plein écran",
       "leaveTitle": "Quitter sans publier ?",
       "leaveBody": "Le titre et la couverture seront perdus. L'enregistrement du live est conservé, vous pourrez créer l'extrait plus tard.",
-      "leave": "Quitter"
+      "leave": "Quitter",
+      "postedCountTitle": "Publié {{count}} sur {{max}}",
+      "postedMore": "Tu peux publier une autre partie de ce live comme un autre moment fort.",
+      "makeAnother": "En faire un autre",
+      "viewIt": "Le voir",
+      "postedCount": "{{count}} sur {{max}} moments forts publiés pour ce live",
+      "allPosted": "Les 10 moments forts de ce live sont publiés."
     },
     "followingNoLive": "Personne que vous suivez n’est en live.",
     "bgBlurOn": "Flouter l'arrière-plan",

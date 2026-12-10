@@ -527,7 +527,13 @@
       "fit_full": "Layar penuh",
       "leaveTitle": "Keluar tanpa memposting?",
       "leaveBody": "Judul dan sampul akan hilang. Rekaman live tetap ada, jadi kamu bisa membuat sorotan nanti.",
-      "leave": "Keluar"
+      "leave": "Keluar",
+      "postedCountTitle": "Diposting {{count}} dari {{max}}",
+      "postedMore": "Kamu bisa memposting bagian lain dari live ini sebagai sorotan baru.",
+      "makeAnother": "Buat lagi",
+      "viewIt": "Lihat",
+      "postedCount": "{{count}} dari {{max}} sorotan diposting dari live ini",
+      "allPosted": "Semua 10 sorotan dari live ini sudah diposting."
     },
     "followingNoLive": "Tidak ada yang kamu ikuti sedang live.",
     "bgBlurOn": "Buramkan latar",

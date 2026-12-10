@@ -527,7 +527,13 @@
       "fit_full": "全屏",
       "leaveTitle": "不发布就离开？",
       "leaveBody": "标题和封面将会丢失。直播录音会保留，你可以稍后再制作精彩片段。",
-      "leave": "离开"
+      "leave": "离开",
+      "postedCountTitle": "已发布 {{count}}/{{max}}",
+      "postedMore": "你可以把这场直播的另一段发布为新的精彩片段。",
+      "makeAnother": "再做一个",
+      "viewIt": "查看",
+      "postedCount": "这场直播已发布 {{count}}/{{max}} 个精彩片段",
+      "allPosted": "这场直播的 10 个精彩片段已全部发布。"
     },
     "followingNoLive": "你关注的人现在都没有在直播。",
     "bgBlurOn": "模糊背景",

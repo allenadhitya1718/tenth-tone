@@ -556,7 +556,13 @@
       "fit_full": "Full screen",
       "leaveTitle": "Leave without posting?",
       "leaveBody": "Your title and cover will be lost. The live's recording stays, so you can make the highlight later.",
-      "leave": "Leave"
+      "leave": "Leave",
+      "postedCountTitle": "Posted {{count}} of {{max}}",
+      "postedMore": "You can post another part of this live as its own highlight.",
+      "makeAnother": "Make another",
+      "viewIt": "View it",
+      "postedCount": "{{count}} of {{max}} highlights posted from this live",
+      "allPosted": "That's all 10 highlights from this live."
     },
     "followingNoLive": "Nobody you follow is live right now.",
     "bgBlurOn": "Blur background",

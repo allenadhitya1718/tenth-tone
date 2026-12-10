@@ -535,7 +535,13 @@
       "fit_full": "Tam ekran",
       "leaveTitle": "Paylaşmadan çıkılsın mı?",
       "leaveBody": "Başlık ve kapak kaybolacak. Canlı yayın kaydı kalır, öne çıkan anı daha sonra yapabilirsin.",
-      "leave": "Çık"
+      "leave": "Çık",
+      "postedCountTitle": "{{max}} içinden {{count}} paylaşıldı",
+      "postedMore": "Bu canlı yayının başka bir bölümünü ayrı bir öne çıkan olarak paylaşabilirsin.",
+      "makeAnother": "Bir tane daha yap",
+      "viewIt": "Gör",
+      "postedCount": "Bu canlı yayından {{max}} içinden {{count}} öne çıkan paylaşıldı",
+      "allPosted": "Bu canlı yayının 10 öne çıkanının hepsi paylaşıldı."
     },
     "followingNoLive": "Takip ettiklerinden şu an canlı yayında olan yok.",
     "bgBlurOn": "Arka planı bulanıklaştır",
