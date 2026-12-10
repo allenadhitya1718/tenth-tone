@@ -84,11 +84,16 @@ export function PlacePicker({
   onClose,
   onPick,
   precise = false,
+  title,
+  hint,
 }: {
   open: boolean;
   onClose: () => void;
   onPick: (place: VideoPlace) => void;
   precise?: boolean;
+  // Override the header and the privacy line (the profile's saved places).
+  title?: string;
+  hint?: string;
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -169,7 +174,7 @@ export function PlacePicker({
             <Ionicons name="close" size={26} color={colors.text} />
           </Pressable>
           <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">
-            {t('place.pickerTitle')}
+            {title ?? t('place.pickerTitle')}
           </Text>
           <View style={{ width: 26 }} />
         </View>
@@ -241,7 +246,7 @@ export function PlacePicker({
               </Text>
             ) : undefined
           }
-          ListFooterComponent={<Text style={[styles.note, { color: colors.muted }]}>{t('place.privacyHint')}</Text>}
+          ListFooterComponent={<Text style={[styles.note, { color: colors.muted }]}>{hint ?? t('place.privacyHint')}</Text>}
         />
       </SafeAreaView>
     </Modal>
