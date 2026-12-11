@@ -8,6 +8,7 @@ import { I18nManager, Pressable, StyleSheet, Text, useWindowDimensions, View } f
 import Animated, { FadeIn, FadeInDown, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CTA, DARK } from '@/components/DarkAuth';
 import { LanguageSwitch } from '@/components/LanguageSwitch';
 import { ART_H, ART_W, OnboardingArt, type ArtKind } from '@/components/OnboardingArt';
 import { markOnboarded } from '@/lib/onboarding';
@@ -21,8 +22,7 @@ const SLIDES: { art: ArtKind; key: string; glow: [string, string, string] }[] = 
   { art: 'chat', key: 'chat', glow: ['rgba(16,185,129,0.25)', 'rgba(59,130,246,0.25)', 'transparent'] },
 ];
 
-const BG = '#07080D';
-const CTA: [string, string, string] = ['#3B82F6', '#6366F1', '#8B5CF6'];
+const BG = DARK.bg;
 
 function Glow({ colors, on }: { colors: [string, string, string]; on: boolean }) {
   const a = useAnimatedStyle(() => ({ opacity: withTiming(on ? 1 : 0, { duration: 450 }) }));
@@ -36,7 +36,7 @@ function Glow({ colors, on }: { colors: [string, string, string]; on: boolean })
 function Dot({ active }: { active: boolean }) {
   const a = useAnimatedStyle(() => ({
     width: withTiming(active ? 28 : 8, { duration: 250 }),
-    backgroundColor: active ? '#6366F1' : 'rgba(255,255,255,0.2)',
+    backgroundColor: active ? DARK.link : 'rgba(255,255,255,0.2)',
   }));
   return <Animated.View style={[styles.dot, a]} />;
 }
@@ -121,7 +121,7 @@ export default function Onboarding() {
         <Pressable onPress={() => step(1)} accessibilityRole="button" style={({ pressed }) => [styles.ctaWrap, pressed && { opacity: 0.9, transform: [{ scale: 0.985 }] }]}>
           <LinearGradient colors={CTA} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.cta}>
             <Text style={styles.ctaTxt}>{last ? t('onboarding.start') : t('common.next')}</Text>
-            <Ionicons name="arrow-forward" size={20} color="#fff" style={rtl ? { transform: [{ scaleX: -1 }] } : undefined} />
+            <Ionicons name="arrow-forward" size={20} color={DARK.ink} style={rtl ? { transform: [{ scaleX: -1 }] } : undefined} />
           </LinearGradient>
         </Pressable>
       </View>
@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
   sub: { color: '#94A3B8', fontSize: 15, lineHeight: 22, textAlign: 'center', maxWidth: '88%' },
   dots: { flexDirection: 'row', gap: 7, marginTop: 20, marginBottom: 20, alignItems: 'center' },
   dot: { height: 8, borderRadius: 4 },
-  ctaWrap: { alignSelf: 'stretch', borderRadius: 28, shadowColor: '#6366F1', shadowOpacity: 0.55, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 10 },
+  ctaWrap: { alignSelf: 'stretch', borderRadius: 28, shadowColor: '#F5B700', shadowOpacity: 0.3, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 10 },
   cta: { height: 56, borderRadius: 28, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  ctaTxt: { color: '#fff', fontSize: 17, fontWeight: '700' },
+  ctaTxt: { color: DARK.ink, fontSize: 17, fontWeight: '700' },
 });

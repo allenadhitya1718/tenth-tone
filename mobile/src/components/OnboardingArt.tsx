@@ -268,7 +268,7 @@ export function OnboardingArt({ kind, scale = 1 }: { kind: ArtKind; scale?: numb
       >
         <View style={styles.clip}>
           <Image source={set[kind]} style={[StyleSheet.absoluteFill, { width: '100%', height: '100%', objectFit: 'cover' }]} accessibilityIgnoresInvertColors />
-          <LinearGradient colors={['rgba(7,8,13,0)', 'rgba(7,8,13,0.85)', '#07080D']} style={styles.fade} pointerEvents="none" />
+          <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.85)', '#000000']} style={styles.fade} pointerEvents="none" />
           <Sim kind={kind} />
         </View>
         <Pill kind={kind} />
@@ -285,7 +285,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#11131F',
     borderWidth: BEZEL,
     borderColor: 'rgba(255,255,255,0.18)',
-    shadowColor: '#6366F1',
+    shadowColor: '#F5B700',
     shadowOpacity: 0.45,
     shadowRadius: 34,
     shadowOffset: { width: 0, height: 16 },

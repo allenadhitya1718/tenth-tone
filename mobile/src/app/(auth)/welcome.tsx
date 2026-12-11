@@ -55,7 +55,7 @@ export default function Welcome() {
             <Card source={require('../../../assets/auth/shot-create.jpg')} w={135} h={230} rot={-12} dx={-55} dy={15} />
             <Card source={require('../../../assets/auth/shot-live.jpg')} w={135} h={230} rot={12} dx={55} dy={15} />
             <Card source={require('../../../assets/auth/shot-watch.jpg')} w={155} h={260} rot={0} dx={0} dy={0} top />
-            <LinearGradient pointerEvents="none" colors={['rgba(7,8,13,0)', 'rgba(7,8,13,0.7)', DARK.bg]} style={styles.fade} />
+            <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.7)', DARK.bg]} style={styles.fade} />
           </View>
         </View>
 

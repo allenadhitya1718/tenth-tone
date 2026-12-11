@@ -5,28 +5,31 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, I18nManager, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
 // Shared pieces of the dark entry screens (welcome, login). They ignore the
-// theme on purpose: the FLYP logo sits on its own navy ground, so a dark page
-// lets it blend in instead of looking like a sticker.
+// theme on purpose: black with the Night Owl logo's yellow (client choice,
+// Dec 2026). Yellow is the main button and the links; fields stay quiet.
 
 export const DARK = {
-  bg: '#07080D',
-  surface: '#111420',
-  surfaceFocus: '#15192B',
+  bg: '#000000',
+  surface: '#0E121C',
+  surfaceFocus: '#141A28',
   border: 'rgba(255,255,255,0.10)',
   text: '#FFFFFF',
-  sub: '#94A3B8',
-  faint: '#64748B',
-  link: '#60A5FA',
-  blue: '#3B82F6',
+  sub: '#9CA3B4',
+  faint: '#6B7385',
+  link: '#F5B700',
+  // Focus ring and icon of the field being typed in.
+  blue: '#F5B700',
+  ink: '#0B1530',
 };
-export const CTA: [string, string, string] = ['#3B82F6', '#6366F1', '#8B5CF6'];
+// The owl's gold, a touch warmer at the end.
+export const CTA: [string, string, string] = ['#F5B700', '#F5B700', '#F7A21B'];
 
-/** Soft blue glow at the top of the page. */
+/** Soft gold glow at the top of the page. */
 export function TopGlow() {
   return (
     <LinearGradient
       pointerEvents="none"
-      colors={['rgba(59,130,246,0.25)', 'rgba(99,102,241,0.08)', 'transparent']}
+      colors={['rgba(245,183,0,0.16)', 'rgba(245,183,0,0.04)', 'transparent']}
       style={{ position: 'absolute', top: 0, start: 0, end: 0, height: 380 }}
     />
   );
@@ -42,8 +45,8 @@ export function GradientButton({ title, onPress, loading }: { title: string; onP
       style={({ pressed }) => [styles.ctaWrap, pressed && { opacity: 0.9, transform: [{ scale: 0.985 }] }]}
     >
       <LinearGradient colors={CTA} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.cta}>
-        {loading ? <ActivityIndicator color="#fff" /> : null}
-        <Text style={styles.ctaText}>{title}</Text>
+        {loading ? <ActivityIndicator color={DARK.ink} /> : null}
+        <Text style={[styles.ctaText, { color: DARK.ink }]}>{title}</Text>
       </LinearGradient>
     </Pressable>
   );
@@ -114,7 +117,7 @@ export function GlassField({
 }
 
 const styles = StyleSheet.create({
-  ctaWrap: { borderRadius: 28, shadowColor: '#4F46E5', shadowOpacity: 0.35, shadowRadius: 12, shadowOffset: { width: 0, height: 8 }, elevation: 8 },
+  ctaWrap: { borderRadius: 28, shadowColor: '#F5B700', shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 8 }, elevation: 8 },
   cta: { height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
   ctaText: { color: '#fff', fontSize: 17, fontWeight: '700' },
   glass: { height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },

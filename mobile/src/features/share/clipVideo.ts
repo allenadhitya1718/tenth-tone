@@ -77,7 +77,7 @@ async function download(url: string, name: string): Promise<string> {
 
 let logoUri: Promise<string | null> | null = null;
 function logo(): Promise<string | null> {
-  // White FLYP logo on transparent (the one the app draws on its navy card).
+  // The Night Owl logo with white letters, on transparent.
   logoUri ??= Asset.fromModule(require('../../../assets/flyp-logo-mark.png'))
     .downloadAsync()
     .then((a) => a.localUri ?? null)

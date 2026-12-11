@@ -161,7 +161,7 @@ const styles = StyleSheet.create({
   fitBtn: { flex: 1, alignItems: 'center', gap: 3, paddingVertical: 8, borderRadius: 12, borderWidth: 1.5 },
   fitText: { fontSize: 11.5, fontWeight: '700' },
   brand: { alignItems: 'center', justifyContent: 'center', gap: 10, overflow: 'hidden' },
-  logo: { width: '62%', aspectRatio: 472 / 230 },
-  logoSmall: { width: '70%', aspectRatio: 472 / 230 },
+  logo: { width: '62%', aspectRatio: 685 / 230 },
+  logoSmall: { width: '70%', aspectRatio: 685 / 230 },
   name: { color: 'rgba(255,255,255,0.85)', fontWeight: '700', fontSize: 15, maxWidth: '80%' },
 });
