@@ -15,7 +15,7 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#000421",
+    "backgroundColor": "#000000",
     "ios": {
       "bundleIdentifier": "com.flyp.social",
       "supportsTablet": true,
@@ -106,8 +106,8 @@
         }
       ],
       "adaptiveIcon": {
-        "backgroundColor": "#000421",
-        "foregroundImage": "./assets/icon.png"
+        "backgroundColor": "#0B1530",
+        "foregroundImage": "./assets/adaptive-icon.png"
       },
       "predictiveBackGestureEnabled": false,
       "permissions": [
@@ -141,12 +141,12 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/flyp-logo-mark.png",
-          "imageWidth": 180,
-          "backgroundColor": "#000421",
+          "image": "./assets/owl-splash.png",
+          "imageWidth": 150,
+          "backgroundColor": "#000000",
           "dark": {
-            "image": "./assets/flyp-logo-mark.png",
-            "backgroundColor": "#000421"
+            "image": "./assets/owl-splash.png",
+            "backgroundColor": "#000000"
           }
         }
       ],

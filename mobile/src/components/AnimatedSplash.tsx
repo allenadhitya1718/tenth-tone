@@ -13,21 +13,21 @@ import Animated, {
 } from 'react-native-reanimated';
 
 // Boot screen shown over the app while it signs in. It opens exactly as the
-// native splash in app.json ends: the FLYP logo on the night navy, same size
-// and place, so the hand-over cannot be seen. A soft glow comes up behind
+// native splash in app.json ends: the Night Owl logo on black, same size
+// and place, so the hand-over cannot be seen. A soft gold glow comes up behind
 // the logo, then the screen fades into the app. (Owner, Nov 2026: no
 // spinning dots, no plain blue screen; the FLYP screen straight away.)
 //
-// LOGO_W must equal expo-splash-screen's imageWidth in app.json. 180 is the
-// largest this wide logo can be and still fit the circle Android 12+ clips
-// the native splash icon to (192 dp across).
+// LOGO_W must equal expo-splash-screen's imageWidth in app.json. At 150 the
+// owl's ear tips stay inside the circle Android 12+ clips the native splash
+// icon to (192 dp across).
 //
 // Never holds the app back for longer than MIN_MS. With Reduce Motion on,
 // there is no glow pulse and no zoom.
-export const SPLASH_BG = '#000421';
+export const SPLASH_BG = '#000000';
 const MARK = 200;
-const LOGO_W = 180;
-const LOGO_H = (LOGO_W * 230) / 472; // flyp-logo-mark.png is 472x230
+const LOGO_W = 150;
+const LOGO_H = LOGO_W; // owl-splash.png is square
 const GLOW_MAX = 0.6;
 
 // Timeline (ms).
@@ -96,7 +96,7 @@ export function AnimatedSplash({ ready, onShown, onFinish }: { ready: boolean; o
 
       <Animated.View style={[styles.center, logo]}>
         <Image
-          source={require('../../assets/flyp-logo-mark.png')}
+          source={require('../../assets/owl-splash.png')}
           style={{ width: LOGO_W, height: LOGO_H }}
           resizeMode="contain"
           accessibilityIgnoresInvertColors
