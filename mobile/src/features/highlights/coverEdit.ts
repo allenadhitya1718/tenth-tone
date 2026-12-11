@@ -153,7 +153,7 @@ function isLight(hex: string) {
 /** Draws the edit into a W x H canvas. Returns where each text is (for taps). */
 export function drawCover(canvas: SkCanvas, img: SkImage | null, e: CoverEdit, W: number, H: number, selectedId?: string | null): TextBounds[] {
   const bg = Skia.Paint();
-  bg.setColor(Skia.Color('#000421'));
+  bg.setColor(Skia.Color('#000000'));
   canvas.drawRect(Skia.XYWHRect(0, 0, W, H), bg);
 
   if (img) {

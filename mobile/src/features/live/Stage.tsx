@@ -208,7 +208,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
-    borderColor: '#000421',
+    borderColor: '#000000',
   },
   mutedBadge: {
     position: 'absolute',

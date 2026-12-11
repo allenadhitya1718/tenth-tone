@@ -186,7 +186,7 @@ function Sound({ item, active, muted }: { item: LiveHighlight; active: boolean; 
 }
 
 const styles = StyleSheet.create({
-  card: { width: '100%', backgroundColor: '#000421', overflow: 'hidden' },
+  card: { width: '100%', backgroundColor: '#000000', overflow: 'hidden' },
   shade: { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, backgroundColor: 'rgba(0,4,33,0.55)' },
   // Full-screen cover: only a light veil, so the photo is the page.
   shadeLight: { backgroundColor: 'rgba(0,4,33,0.08)' },

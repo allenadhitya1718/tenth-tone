@@ -13,14 +13,16 @@ type IconName = keyof typeof Ionicons.glyphMap;
 // Same five items as bottomNav() in web/js/helpers.js.
 export default function TabsLayout() {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const unread = useQuery({ queryKey: chatKeys.unreadCount(), queryFn: countUnreadChats });
   // On Home (the video feed) the bar is black in both themes, as on
   // Instagram's Reels, so it does not cut a white strip under the video.
   const onFeed = usePathname() === '/';
+  // On a black bar the active tab takes the owl's yellow (Night Owl logo);
+  // on white it stays dark, since yellow on white is too faint to read.
   const bar = onFeed
-    ? { bg: '#000000', border: 'rgba(255,255,255,0.08)', active: '#FFFFFF', inactive: 'rgba(255,255,255,0.6)' }
-    : { bg: colors.tabBar, border: colors.border, active: colors.text, inactive: colors.muted };
+    ? { bg: '#000000', border: 'rgba(255,255,255,0.08)', active: colors.brand, inactive: 'rgba(255,255,255,0.6)' }
+    : { bg: colors.tabBar, border: colors.border, active: isDark ? colors.brand : colors.text, inactive: colors.muted };
 
   const icon = (on: IconName, off: IconName) =>
     function TabIcon({ focused, size }: { focused: boolean; size: number }) {
@@ -74,12 +76,12 @@ export default function TabsLayout() {
                 width: 46,
                 height: 32,
                 borderRadius: 10,
-                backgroundColor: colors.primary,
+                backgroundColor: colors.brand,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <Ionicons name="add" size={24} color={colors.onPrimary} />
+              <Ionicons name="add" size={24} color={colors.onBrand} />
             </View>
           ),
         }}

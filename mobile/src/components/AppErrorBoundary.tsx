@@ -59,7 +59,7 @@ export function AppErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#000421', alignItems: 'center', justifyContent: 'center', padding: 28, gap: 12 },
+  root: { flex: 1, backgroundColor: '#000000', alignItems: 'center', justifyContent: 'center', padding: 28, gap: 12 },
   icon: { width: 84, height: 84, borderRadius: 42, backgroundColor: '#0F1A45', alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
   title: { color: '#fff', fontSize: 21, fontWeight: '800', textAlign: 'center' },
   body: { color: 'rgba(255,255,255,0.75)', fontSize: 15, lineHeight: 21, textAlign: 'center', maxWidth: 340, marginBottom: 10 },

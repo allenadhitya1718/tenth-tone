@@ -99,7 +99,7 @@ import {
 
 // Lives whose highlight notice this app already showed (once per live).
 const toldAboutHighlights = new Set<string>();
-const BG = '#000421';
+const BG = '#000000';
 const DIM = 'rgba(255,255,255,0.72)';
 
 export function LiveRoom({ liveId, hostHint }: { liveId: string; hostHint: boolean }) {

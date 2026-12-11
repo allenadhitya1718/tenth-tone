@@ -72,7 +72,7 @@ const OUTPUT_KEY: Record<AudioOutput, string> = {
 // Always dark, whatever the app theme: it sits over a photo or a video.
 const INK = '#FFFFFF';
 const INK_SOFT = 'rgba(255,255,255,0.72)';
-const GROUND = '#000421';
+const GROUND = '#000000';
 const RED = '#EF4444';
 const GREEN = '#22C55E';
 // How long the end of a call stays on screen before it closes.

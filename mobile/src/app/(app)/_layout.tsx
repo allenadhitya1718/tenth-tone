@@ -20,7 +20,7 @@ const CALL_SCREEN = {
   presentation: 'fullScreenModal',
   animation: 'slide_from_bottom',
   gestureEnabled: false,
-  contentStyle: { backgroundColor: '#000421' },
+  contentStyle: { backgroundColor: '#000000' },
 } as const;
 
 export default function AppLayout() {
@@ -86,7 +86,7 @@ export default function AppLayout() {
       />
       <Stack.Screen name="search" options={{ animation: 'fade' }} />
       <Stack.Screen name="camera" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
-      <Stack.Screen name="live/[id]" options={{ animation: 'fade', contentStyle: { backgroundColor: '#000421' } }} />
+      <Stack.Screen name="live/[id]" options={{ animation: 'fade', contentStyle: { backgroundColor: '#000000' } }} />
       {/* The story is a transparent modal so a swipe down shows the feed behind it. */}
       <Stack.Screen
         name="stories/[userId]"
@@ -100,7 +100,7 @@ export default function AppLayout() {
       />
       <Stack.Screen name="map" options={{ animation: 'slide_from_bottom' }} />
       {/* /highlight/<id> only redirects into the For You feed. */}
-      <Stack.Screen name="highlight/[id]" options={{ animation: 'none', contentStyle: { backgroundColor: '#000421' } }} />
+      <Stack.Screen name="highlight/[id]" options={{ animation: 'none', contentStyle: { backgroundColor: '#000000' } }} />
       <Stack.Screen name="confirm-birthday" options={{ gestureEnabled: false }} />
       <Stack.Screen name="call/[id]" options={CALL_SCREEN} />
       <Stack.Screen name="call/dial" options={CALL_SCREEN} />

@@ -28,7 +28,7 @@ export default function DebugCrash() {
   if (!enabled) return null;
   if (kind === 'render') return <Boom />;
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#000421' }}>
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#000000' }}>
       <Text style={{ color: '#fff' }}>debug-crash: {kind ?? 'none'}</Text>
     </View>
   );

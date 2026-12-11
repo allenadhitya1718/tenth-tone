@@ -41,8 +41,8 @@ export function HighlightCover({
   }
   return (
     <View style={[StyleSheet.absoluteFill, styles.brand, style]} pointerEvents="none">
-      {/* Stops short of the app's navy (#000421), so the card's edge shows on a navy page. */}
-      <LinearGradient colors={['#13246e', '#081245']} style={StyleSheet.absoluteFill} />
+      {/* Lighter than the app's black, so the card's edge shows on a black page. */}
+      <LinearGradient colors={['#1A2238', '#0B1020']} style={StyleSheet.absoluteFill} />
       {blurRadius ? null : (
         <>
           <Image

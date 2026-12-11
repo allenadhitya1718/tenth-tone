@@ -271,12 +271,12 @@ export function LiveCard({ stream }: { stream: LiveStreamSummary }) {
 const HOST = 132;
 
 const styles = StyleSheet.create({
-  center: { alignItems: 'center', justifyContent: 'center', gap: 14, paddingHorizontal: 32, backgroundColor: '#000421' },
+  center: { alignItems: 'center', justifyContent: 'center', gap: 14, paddingHorizontal: 32, backgroundColor: '#000000' },
   msg: { color: '#fff', fontSize: 15, textAlign: 'center', lineHeight: 22 },
   endTitle: { color: '#fff', fontSize: 20, fontWeight: '800', textAlign: 'center' },
   btn: { alignSelf: 'stretch', paddingHorizontal: 28 },
 
-  page: { width: '100%', backgroundColor: '#000421', overflow: 'hidden' },
+  page: { width: '100%', backgroundColor: '#000000', overflow: 'hidden' },
   shade: { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, backgroundColor: 'rgba(0,4,33,0.45)' },
   topShade: { position: 'absolute', top: 0, left: 0, right: 0, height: 140 },
   bottomShade: { position: 'absolute', bottom: 0, left: 0, right: 0, height: '45%' },

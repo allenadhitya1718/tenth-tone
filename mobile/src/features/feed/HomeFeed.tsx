@@ -126,5 +126,5 @@ const styles = StyleSheet.create({
     textShadowColor: 'rgba(0,0,0,0.5)',
     textShadowRadius: 4,
   },
-  tabOn: { color: '#fff', borderBottomWidth: 2, borderBottomColor: '#fff' },
+  tabOn: { color: '#fff', borderBottomWidth: 2, borderBottomColor: '#F5B700' },
 });

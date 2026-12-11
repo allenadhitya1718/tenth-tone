@@ -20,7 +20,7 @@ import { atHandle } from '@/lib/handle';
 // Always dark, like the call screen it leads to.
 const INK = '#FFFFFF';
 const INK_SOFT = 'rgba(255,255,255,0.72)';
-const GROUND = '#000421';
+const GROUND = '#000000';
 const GREEN = '#22C55E';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

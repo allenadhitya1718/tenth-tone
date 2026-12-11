@@ -613,7 +613,7 @@ export function useCoverEditing(fallbackUri: string | null, failTitle: string) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#000421' },
+  root: { flex: 1, backgroundColor: '#000000' },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, height: 52 },
   topBtn: { minWidth: 64, paddingVertical: 8 },
   topText: { color: '#fff', fontSize: 16, fontWeight: '600' },
