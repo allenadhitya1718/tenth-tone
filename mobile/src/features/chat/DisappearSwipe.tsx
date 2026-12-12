@@ -22,7 +22,10 @@ import { useTheme } from '@/providers/ThemeProvider';
 // scroll (plain touch events get cancelled on Android once the list claims
 // the drag). Screen coordinates are used because the list is drawn flipped.
 const THRESHOLD = 90; // dp of upward pull needed
-const START_AT_END = 4; // offset that still counts as 'at the newest message'
+const START_AT_END = 4; // offset that still counts as "at the newest message"
+// A fast flick (someone jumping to the newest message) must not switch it:
+// only a deliberate pull that is let go slowly counts.
+const MAX_RELEASE_SPEED = 900; // dp per second
 
 type Phase = 'idle' | 'pull' | 'ready';
 
@@ -84,8 +87,8 @@ export function useDisappearSwipe({
     [progress, reset],
   );
 
-  const end = useCallback(() => {
-    const fire = !!start.current && armed.current;
+  const end = useCallback((speed: number) => {
+    const fire = !!start.current && armed.current && Math.abs(speed) < MAX_RELEASE_SPEED;
     reset();
     if (fire) onToggle();
   }, [onToggle, reset]);
@@ -99,7 +102,7 @@ export function useDisappearSwipe({
       .minDistance(0)
       .onBegin((e) => begin(e.absoluteX, e.absoluteY))
       .onUpdate((e) => move(e.absoluteX, e.absoluteY))
-      .onFinalize(() => end());
+      .onFinalize((e) => end(e.velocityY));
     return Gesture.Simultaneous(Gesture.Native(), pan);
   }, [begin, move, end]);
   /* eslint-enable react-hooks/refs */
