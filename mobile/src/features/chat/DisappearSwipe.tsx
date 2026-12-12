@@ -1,29 +1,30 @@
-import { Ionicons } from "@expo/vector-icons";
-import * as Haptics from "expo-haptics";
-import { useCallback, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Animated,
-  type GestureResponderEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   StyleSheet,
   Text,
   View,
-} from "react-native";
+} from 'react-native';
+import { Gesture } from 'react-native-gesture-handler';
 
-import { useTheme } from "@/providers/ThemeProvider";
+import { useTheme } from '@/providers/ThemeProvider';
 
 // Instagram-style vanish swipe (owner, Dec 2026): at the newest message, pull
 // the chat up past the end and let go to turn disappearing messages on
 // ("After seen"); do it again to turn them off. The chat list is inverted, so
 // the newest message is at scroll offset 0 and pulling up past it cannot
-// scroll; the touches are read on a wrapper View, which works on Android
-// (no bounce) and iOS (bounce keeps the offset at or below 0).
+// scroll. A gesture-handler pan runs together with the list's own native
+// scroll (plain touch events get cancelled on Android once the list claims
+// the drag). Screen coordinates are used because the list is drawn flipped.
 const THRESHOLD = 90; // dp of upward pull needed
-const START_AT_END = 4; // offset that still counts as "at the newest message"
+const START_AT_END = 4; // offset that still counts as 'at the newest message'
 
-type Phase = "idle" | "pull" | "ready";
+type Phase = 'idle' | 'pull' | 'ready';
 
 export function useDisappearSwipe({
   enabled,
@@ -38,36 +39,33 @@ export function useDisappearSwipe({
   const atEnd = useRef(true);
   const start = useRef<{ x: number; y: number } | null>(null);
   const armed = useRef(false);
-  const [phase, setPhase] = useState<Phase>("idle");
+  const [phase, setPhase] = useState<Phase>('idle');
 
   const reset = useCallback(() => {
     start.current = null;
     armed.current = false;
     progress.setValue(0);
-    setPhase("idle");
+    setPhase('idle');
   }, [progress]);
 
   const onScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
     atEnd.current = e.nativeEvent.contentOffset.y <= START_AT_END;
   }, []);
 
-  const onTouchStart = useCallback(
-    (e: GestureResponderEvent) => {
-      start.current =
-        enabled && atEnd.current
-          ? { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY }
-          : null;
+  const begin = useCallback(
+    (x: number, y: number) => {
+      start.current = enabled && atEnd.current ? { x, y } : null;
       armed.current = false;
     },
     [enabled],
   );
 
-  const onTouchMove = useCallback(
-    (e: GestureResponderEvent) => {
+  const move = useCallback(
+    (x: number, y: number) => {
       const s = start.current;
       if (!s) return;
-      const dy = s.y - e.nativeEvent.pageY;
-      const dx = Math.abs(e.nativeEvent.pageX - s.x);
+      const dy = s.y - y;
+      const dx = Math.abs(x - s.x);
       // Scrolling back into older messages, or a sideways swipe (reply): not ours.
       if (!atEnd.current || (dx > 24 && dx > dy)) {
         reset();
@@ -80,24 +78,37 @@ export function useDisappearSwipe({
         armed.current = ready;
         if (ready) void Haptics.selectionAsync().catch(() => {});
       }
-      const next: Phase = ready ? "ready" : dy > 14 ? "pull" : "idle";
+      const next: Phase = ready ? 'ready' : dy > 14 ? 'pull' : 'idle';
       setPhase((prev) => (prev === next ? prev : next));
     },
     [progress, reset],
   );
 
-  const onTouchEnd = useCallback(() => {
+  const end = useCallback(() => {
     const fire = !!start.current && armed.current;
     reset();
     if (fire) onToggle();
   }, [onToggle, reset]);
 
-  const touch = { onTouchStart, onTouchMove, onTouchEnd, onTouchCancel: reset };
+  // The handlers only run on touch events, never during render; the refs
+  // rule cannot see that through the gesture builder.
+  /* eslint-disable react-hooks/refs */
+  const gesture = useMemo(() => {
+    const pan = Gesture.Pan()
+      .runOnJS(true)
+      .minDistance(0)
+      .onBegin((e) => begin(e.absoluteX, e.absoluteY))
+      .onUpdate((e) => move(e.absoluteX, e.absoluteY))
+      .onFinalize(() => end());
+    return Gesture.Simultaneous(Gesture.Native(), pan);
+  }, [begin, move, end]);
+  /* eslint-enable react-hooks/refs */
+
   const indicator =
-    phase === "idle" ? null : (
+    phase === 'idle' ? null : (
       <SwipeHint phase={phase} on={on} progress={progress} />
     );
-  return { onScroll, touch, indicator };
+  return { onScroll, gesture, indicator };
 }
 
 function SwipeHint({
@@ -111,10 +122,10 @@ function SwipeHint({
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const ready = phase === "ready";
+  const ready = phase === 'ready';
   const label = on
-    ? t(ready ? "chatDisappear.releaseOff" : "chatDisappear.swipeOff")
-    : t(ready ? "chatDisappear.releaseOn" : "chatDisappear.swipeOn");
+    ? t(ready ? 'chatDisappear.releaseOff' : 'chatDisappear.swipeOff')
+    : t(ready ? 'chatDisappear.releaseOn' : 'chatDisappear.swipeOn');
   const scale = progress.interpolate({
     inputRange: [0, 1],
     outputRange: [0.6, 1.1],
@@ -136,7 +147,7 @@ function SwipeHint({
         ]}
       >
         <Ionicons
-          name={on ? "timer-outline" : "timer"}
+          name={on ? 'timer-outline' : 'timer'}
           size={20}
           color={ready ? colors.onPrimary : colors.muted}
         />
@@ -150,11 +161,11 @@ function SwipeHint({
 
 const styles = StyleSheet.create({
   wrap: {
-    position: "absolute",
+    position: 'absolute',
     start: 0,
     end: 0,
     bottom: 10,
-    alignItems: "center",
+    alignItems: 'center',
     gap: 8,
   },
   circle: {
@@ -162,9 +173,9 @@ const styles = StyleSheet.create({
     height: 40,
     borderRadius: 20,
     borderWidth: 2,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   pill: { borderRadius: 16, paddingHorizontal: 14, paddingVertical: 7 },
-  text: { fontSize: 13, fontWeight: "600", textAlign: "center" },
+  text: { fontSize: 13, fontWeight: '600', textAlign: 'center' },
 });
