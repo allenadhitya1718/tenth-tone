@@ -126,13 +126,15 @@ function SwipeHint({
   const label = on
     ? t(ready ? 'chatDisappear.releaseOff' : 'chatDisappear.swipeOff')
     : t(ready ? 'chatDisappear.releaseOn' : 'chatDisappear.swipeOn');
+  // Fully visible almost at once, so the label never sits half-faded over chat text.
+  const opacity = progress.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 1, 1] });
   const scale = progress.interpolate({
     inputRange: [0, 1],
     outputRange: [0.6, 1.1],
   });
   return (
     <Animated.View
-      style={[styles.wrap, { opacity: progress }]}
+      style={[styles.wrap, { opacity }]}
       pointerEvents="none"
       accessibilityLiveRegion="polite"
     >
