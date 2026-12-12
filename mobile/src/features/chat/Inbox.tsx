@@ -132,6 +132,16 @@ export function Inbox() {
         <View style={styles.headerActions}>
           {/* The friends map lives here now (owner), not in Discover. */}
           <MapButton />
+          {/* A group gets its own button (owner, Dec 2026: it was too hard to find). */}
+          <Pressable
+            onPress={() => router.push('/chat-new?mode=group' as Href)}
+            hitSlop={6}
+            style={styles.headerBtn}
+            accessibilityRole="button"
+            accessibilityLabel={t('chat.newGroup')}
+          >
+            <Ionicons name="people-outline" size={26} color={colors.text} />
+          </Pressable>
           <Pressable
             onPress={() => router.push('/chat-new' as Href)}
             hitSlop={10}
@@ -217,12 +227,20 @@ export function Inbox() {
                   {deferredQuery.trim() ? t('chat.noResults') : t('chat.empty')}
                 </Text>
                 {!deferredQuery.trim() ? (
-                  <Button
-                    title={t('chat.newMessage')}
-                    variant="secondary"
-                    onPress={() => router.push('/chat-new' as Href)}
-                    style={styles.retry}
-                  />
+                  <>
+                    <Button
+                      title={t('chat.newMessage')}
+                      variant="secondary"
+                      onPress={() => router.push('/chat-new' as Href)}
+                      style={styles.retry}
+                    />
+                    <Button
+                      title={t('chat.newGroup')}
+                      variant="secondary"
+                      onPress={() => router.push('/chat-new?mode=group' as Href)}
+                      style={styles.retry}
+                    />
+                  </>
                 ) : null}
               </View>
             )

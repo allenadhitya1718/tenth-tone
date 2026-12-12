@@ -136,6 +136,35 @@ export function NewChat({ initialGroup = false }: { initialGroup?: boolean }) {
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       contentContainerStyle={styles.listContent}
+      ListHeaderComponent={
+        // Making a group used to hide behind a small icon in the corner (owner,
+        // Dec 2026): a clear first row, as on WhatsApp.
+        !group && !debounced ? (
+          <Pressable
+            onPress={() => {
+              setGroup(true);
+              setError(null);
+            }}
+            style={({ pressed }) => [styles.groupRow, pressed && { backgroundColor: colors.bg2 }]}
+            accessibilityRole="button"
+            accessibilityLabel={t('chat.newGroup')}
+            accessibilityHint={t('chat.newGroupSub')}
+          >
+            <View style={[styles.groupIcon, { backgroundColor: colors.primary }]}>
+              <Ionicons name="people" size={22} color={colors.onPrimary} />
+            </View>
+            <View style={styles.groupText}>
+              <Text style={[styles.groupTitle, { color: colors.text }]}>{t('chat.newGroup')}</Text>
+              <Text style={[styles.groupSub, { color: colors.muted }]} numberOfLines={1}>
+                {t('chat.newGroupSub')}
+              </Text>
+            </View>
+            <Ionicons name={I18nManager.isRTL ? 'chevron-back' : 'chevron-forward'} size={20} color={colors.muted} />
+          </Pressable>
+        ) : group && !selected.size ? (
+          <Text style={[styles.groupHint, { color: colors.muted }]}>{t('chat.groupHint')}</Text>
+        ) : undefined
+      }
       ListEmptyComponent={
         source.isLoading ? (
           <ActivityIndicator style={styles.loading} color={colors.primary} accessibilityLabel={t('chat.loading')} />
@@ -312,6 +341,12 @@ const styles = StyleSheet.create({
   chip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, minHeight: 32, borderRadius: 16, maxWidth: 160 },
   chipText: { fontSize: 13, fontWeight: '600', flexShrink: 1 },
   listContent: { flexGrow: 1, paddingBottom: 16 },
+  groupRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10, minHeight: 64 },
+  groupIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  groupText: { flex: 1, minWidth: 0 },
+  groupTitle: { fontSize: 16, fontWeight: '700', textAlign: 'left' },
+  groupSub: { fontSize: 13, textAlign: 'left' },
+  groupHint: { fontSize: 13, paddingHorizontal: 16, paddingVertical: 8, textAlign: 'left' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 9, minHeight: 64 },
   rowBody: { flex: 1, minWidth: 0 },
   nameLine: { flexDirection: 'row', alignItems: 'center', gap: 4 },

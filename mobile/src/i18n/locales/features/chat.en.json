@@ -122,7 +122,9 @@
       "undone": "Notifications on",
       "failed": "Couldn't change notifications. Try again.",
       "mutedA11y": "Muted"
-    }
+    },
+    "newGroupSub": "Chat with several people at once",
+    "groupHint": "Pick the people for your group, then give it a name."
   },
   "chatMedia": {
     "title": "Media, links and docs",

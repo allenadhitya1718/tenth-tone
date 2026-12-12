@@ -125,7 +125,9 @@
       "undone": "Notifications activées",
       "failed": "Impossible de modifier les notifications. Réessaie.",
       "mutedA11y": "En sourdine"
-    }
+    },
+    "newGroupSub": "Discutez avec plusieurs personnes à la fois",
+    "groupHint": "Choisissez les personnes du groupe, puis donnez-lui un nom."
   },
   "chatMedia": {
     "title": "Médias, liens et documents",

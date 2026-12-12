@@ -119,7 +119,9 @@
       "undone": "已开启通知",
       "failed": "无法更改通知，请重试。",
       "mutedA11y": "免打扰"
-    }
+    },
+    "newGroupSub": "同时和多个人聊天",
+    "groupHint": "先选择群成员，再给群起个名字。"
   },
   "chatMedia": {
     "title": "媒体、链接和文档",

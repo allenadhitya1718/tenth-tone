@@ -122,7 +122,9 @@
       "undone": "Bildirimler açık",
       "failed": "Bildirimler değiştirilemedi. Tekrar dene.",
       "mutedA11y": "Sessiz"
-    }
+    },
+    "newGroupSub": "Aynı anda birkaç kişiyle sohbet et",
+    "groupHint": "Grubun kişilerini seç, sonra gruba bir ad ver."
   },
   "chatMedia": {
     "title": "Medya, bağlantılar ve belgeler",

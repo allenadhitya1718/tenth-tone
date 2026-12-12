@@ -125,7 +125,9 @@
       "undone": "Notificaciones activadas",
       "failed": "No se pudieron cambiar las notificaciones. Inténtalo de nuevo.",
       "mutedA11y": "Silenciado"
-    }
+    },
+    "newGroupSub": "Chatea con varias personas a la vez",
+    "groupHint": "Elige a las personas del grupo y luego ponle un nombre."
   },
   "chatMedia": {
     "title": "Multimedia, enlaces y documentos",

@@ -119,7 +119,9 @@
       "undone": "Notifikasi aktif",
       "failed": "Gagal mengubah notifikasi. Coba lagi.",
       "mutedA11y": "Dibisukan"
-    }
+    },
+    "newGroupSub": "Chat dengan beberapa orang sekaligus",
+    "groupHint": "Pilih orang untuk grupmu, lalu beri nama."
   },
   "chatMedia": {
     "title": "Media, tautan, dan dokumen",
