@@ -9,81 +9,95 @@ import Animated, {
   useSharedValue,
   withRepeat,
   withSequence,
+  withDelay,
   withTiming,
 } from 'react-native-reanimated';
 
 // Boot screen shown over the app while it signs in. It opens exactly as the
-// native splash in app.json ends: the Night Owl logo on black, same size
-// and place, so the hand-over cannot be seen. Plain black with no glow
-// (owner, Dec 2026: Instagram style); after a short beat the screen fades
-// into the app. (Owner, Nov 2026: no
-// spinning dots, no plain blue screen; the FLYP screen straight away.)
+// native splash in app.json ends: the Night Owl logo on black, same size and
+// place, so the hand-over cannot be seen. While FLYP gets ready the owl
+// breathes softly; then it dips a little and grows through the screen as the
+// black fades, revealing the app behind it (owner, Dec 2026: a nicer opening).
+// No glow, no spinner, no vibration.
 //
 // LOGO_W must equal expo-splash-screen's imageWidth in app.json. At 150 the
 // owl's ear tips stay inside the circle Android 12+ clips the native splash
 // icon to (192 dp across).
 //
 // Never holds the app back for longer than MIN_MS. With Reduce Motion on,
-// there is no glow pulse and no zoom.
+// there is no breathing and no zoom: the screen just fades.
 export const SPLASH_BG = '#000000';
 const LOGO_W = 150;
 const LOGO_H = LOGO_W; // owl-splash.png is square
 
 // Timeline (ms).
-const GLOW_IN_MS = 600; // the glow comes up behind the logo
-const MIN_MS = GLOW_IN_MS + 200;
-const OUT_MS = 400;
+const MIN_MS = 700; // the logo is always seen for a moment
+const DIP_MS = 160; // the owl gathers itself...
+const GROW_MS = 460; // ...and flies through the screen
+const BG_DELAY = 180; // the black starts to clear while the owl grows
+const BG_MS = 380;
 
-const SOFT = Easing.bezier(0.22, 1, 0.36, 1);
 const BREATHE = Easing.inOut(Easing.sin);
 
 export function AnimatedSplash({ ready, onShown, onFinish }: { ready: boolean; onShown?: () => void; onFinish: () => void }) {
   const calm = useReducedMotion();
   const [minPassed, setMinPassed] = useState(false);
 
-  const glow = useSharedValue(0);
-  const out = useSharedValue(0);
+  const breath = useSharedValue(1); // the soft breathing while waiting
+  const zoom = useSharedValue(1); // the exit: dip, then fly through
+  const logoFade = useSharedValue(1);
+  const bgFade = useSharedValue(1);
 
   useEffect(() => {
-    glow.value = calm
-      ? withTiming(1, { duration: 400 })
-      : withSequence(
-          withTiming(1, { duration: GLOW_IN_MS, easing: SOFT }),
-          // A slow, shallow breath while sign-in finishes.
-          withRepeat(
-            withSequence(withTiming(0.8, { duration: 1500, easing: BREATHE }), withTiming(1, { duration: 1500, easing: BREATHE })),
-            -1,
-          ),
-        );
-    const t = setTimeout(() => setMinPassed(true), calm ? 500 : MIN_MS);
+    if (!calm) {
+      // A slow, shallow breath while sign-in finishes.
+      breath.value = withDelay(
+        250,
+        withRepeat(
+          withSequence(withTiming(1.035, { duration: 1100, easing: BREATHE }), withTiming(1, { duration: 1100, easing: BREATHE })),
+          -1,
+        ),
+      );
+    }
+    const t = setTimeout(() => setMinPassed(true), calm ? 400 : MIN_MS);
     return () => {
       clearTimeout(t);
-      cancelAnimation(glow);
+      cancelAnimation(breath);
     };
-  }, [calm, glow]);
+  }, [calm, breath]);
 
   useEffect(() => {
     if (!ready || !minPassed) return;
-    out.value = withTiming(1, { duration: OUT_MS, easing: Easing.inOut(Easing.cubic) }, (fin) => {
+    const done = (fin?: boolean) => {
+      'worklet';
       if (fin) runOnJS(onFinish)();
-    });
-  }, [ready, minPassed, out, onFinish]);
+    };
+    if (calm) {
+      bgFade.value = withTiming(0, { duration: 300 }, done);
+      logoFade.value = withTiming(0, { duration: 300 });
+      return;
+    }
+    zoom.value = withSequence(
+      withTiming(0.9, { duration: DIP_MS, easing: Easing.out(Easing.quad) }),
+      withTiming(6, { duration: GROW_MS, easing: Easing.in(Easing.cubic) }),
+    );
+    logoFade.value = withDelay(DIP_MS + GROW_MS * 0.45, withTiming(0, { duration: GROW_MS * 0.55, easing: Easing.in(Easing.quad) }));
+    bgFade.value = withDelay(DIP_MS + BG_DELAY, withTiming(0, { duration: BG_MS, easing: Easing.inOut(Easing.cubic) }, done));
+  }, [ready, minPassed, calm, zoom, logoFade, bgFade, onFinish]);
 
   // Safety net: the app must never stay behind the splash.
   useEffect(() => {
     if (!ready || !minPassed) return;
-    const t = setTimeout(onFinish, OUT_MS + 600);
+    const t = setTimeout(onFinish, DIP_MS + GROW_MS + 800);
     return () => clearTimeout(t);
   }, [ready, minPassed, onFinish]);
 
-  const root = useAnimatedStyle(() => ({ opacity: 1 - out.value }));
-  // On screen from the first frame, as the native splash left it; a slight
-  // zoom as the splash fades out (none with Reduce Motion).
-  const logo = useAnimatedStyle(() => ({ transform: [{ scale: 1 + (calm ? 0 : out.value * 0.04) }] }));
-
+  const bg = useAnimatedStyle(() => ({ opacity: bgFade.value }));
+  const logo = useAnimatedStyle(() => ({ opacity: logoFade.value, transform: [{ scale: breath.value * zoom.value }] }));
 
   return (
-    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.root, root]} onLayout={onShown}>
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.root]} onLayout={onShown}>
+      <Animated.View style={[StyleSheet.absoluteFill, styles.bg, bg]} />
       <Animated.View style={[styles.center, logo]}>
         <Image
           source={require('../../assets/owl-splash.png')}
@@ -93,11 +107,12 @@ export function AnimatedSplash({ ready, onShown, onFinish }: { ready: boolean; o
         />
       </Animated.View>
       <View accessible accessibilityLabel="FLYP" style={StyleSheet.absoluteFill} />
-    </Animated.View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { backgroundColor: SPLASH_BG, alignItems: 'center', justifyContent: 'center', zIndex: 1000, overflow: 'hidden' },
+  root: { alignItems: 'center', justifyContent: 'center', zIndex: 1000, overflow: 'hidden' },
+  bg: { backgroundColor: SPLASH_BG },
   center: { position: 'absolute' },
 });

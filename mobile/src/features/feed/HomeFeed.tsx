@@ -82,8 +82,11 @@ export function HomeFeed({ pin }: { pin?: Pin }) {
         initialPage={FOR_YOU_PAGE}
         layoutDirection={I18nManager.isRTL ? 'rtl' : 'ltr'}
         onPageSelected={(e) => {
-          setPage(e.nativeEvent.position);
-          void Haptics.selectionAsync();
+          const next = e.nativeEvent.position;
+          // Android reports the first page once on load (as the app opens):
+          // only a real tab change gets the tick (owner: no buzz on opening).
+          if (next !== page) void Haptics.selectionAsync();
+          setPage(next);
         }}
       >
         <View key="following">
