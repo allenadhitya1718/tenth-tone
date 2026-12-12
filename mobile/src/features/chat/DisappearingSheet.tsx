@@ -30,20 +30,7 @@ export function DisappearingSheet({
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const qc = useQueryClient();
-
-  const save = useMutation({
-    mutationFn: (mode: DisappearingMode) => setChatDisappearing(chatId, mode),
-    onSuccess: (mode) => {
-      qc.setQueryData<ChatInfo>(chatKeys.info(chatId), (d) => (d ? { ...d, disappearing: mode } : d));
-      void qc.invalidateQueries({ queryKey: chatKeys.info(chatId) });
-      onClose();
-      const msg = mode === 'off' ? t('chatDisappear.savedOff') : t('chatDisappear.savedOn', { mode: disappearingLabel(mode, t) });
-      showToast(msg, mode === 'off' ? 'timer-outline' : 'timer');
-      AccessibilityInfo.announceForAccessibility(msg);
-    },
-    onError: (e) => showAlert(t(disappearingErrorKey(e))),
-  });
+  const save = useSaveDisappearing(chatId, onClose);
 
   const pick = (mode: DisappearingMode) => {
     if (!canChange || save.isPending) return;
@@ -94,10 +81,29 @@ export function DisappearingSheet({
         );
       })}
       <Text style={[styles.note, { color: colors.muted }]}>
-        {canChange ? t('chatDisappear.seenNote') : t('chatDisappear.adminsOnly')}
+        {canChange ? `${t('chatDisappear.seenNote')}\n${t('chatDisappear.swipeTip')}` : t('chatDisappear.adminsOnly')}
       </Text>
     </BottomSheet>
   );
+}
+
+// Saves the chat's mode (the sheet and the swipe in the chat both use it):
+// the server writes the "X turned on ..." line, and a toast says what is set.
+export function useSaveDisappearing(chatId: string, onDone?: () => void) {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (mode: DisappearingMode) => setChatDisappearing(chatId, mode),
+    onSuccess: (mode) => {
+      qc.setQueryData<ChatInfo>(chatKeys.info(chatId), (d) => (d ? { ...d, disappearing: mode } : d));
+      void qc.invalidateQueries({ queryKey: chatKeys.info(chatId) });
+      onDone?.();
+      const msg = mode === 'off' ? t('chatDisappear.savedOff') : t('chatDisappear.savedOn', { mode: disappearingLabel(mode, t) });
+      showToast(msg, mode === 'off' ? 'timer-outline' : 'timer');
+      AccessibilityInfo.announceForAccessibility(msg);
+    },
+    onError: (e) => showAlert(t(disappearingErrorKey(e))),
+  });
 }
 
 export function disappearingErrorKey(e: unknown): string {

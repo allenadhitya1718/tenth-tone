@@ -163,7 +163,12 @@
     "sysOn": "{{actor}} 开启了限时消息：{{mode}}",
     "sysOff": "{{actor}} 关闭了限时消息",
     "selected": "已选择",
-    "unavailable": "限时消息暂不可用。"
+    "unavailable": "限时消息暂不可用。",
+    "swipeOn": "上滑开启阅后即焚",
+    "releaseOn": "松手开启阅后即焚",
+    "swipeOff": "上滑关闭阅后即焚",
+    "releaseOff": "松手关闭阅后即焚",
+    "swipeTip": "提示：在聊天中，最新消息处继续上滑即可开启或关闭「查看后」。"
   },
   "dmInfo": {
     "title": "聊天信息",

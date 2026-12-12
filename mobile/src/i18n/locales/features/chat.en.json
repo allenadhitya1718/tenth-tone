@@ -166,7 +166,12 @@
     "sysOn": "{{actor}} turned on disappearing messages: {{mode}}",
     "sysOff": "{{actor}} turned off disappearing messages",
     "selected": "Selected",
-    "unavailable": "Disappearing messages aren't available yet."
+    "unavailable": "Disappearing messages aren't available yet.",
+    "swipeOn": "Swipe up to turn on disappearing messages",
+    "releaseOn": "Release to turn on disappearing messages",
+    "swipeOff": "Swipe up to turn off disappearing messages",
+    "releaseOff": "Release to turn off disappearing messages",
+    "swipeTip": "Tip: in a chat, swipe up past the newest message to turn After seen on or off."
   },
   "dmInfo": {
     "title": "Chat info",

@@ -166,7 +166,12 @@
     "sysOn": "{{actor}} süreli mesajları açtı: {{mode}}",
     "sysOff": "{{actor}} süreli mesajları kapattı",
     "selected": "Seçili",
-    "unavailable": "Süreli mesajlar henüz kullanılamıyor."
+    "unavailable": "Süreli mesajlar henüz kullanılamıyor.",
+    "swipeOn": "Süreli mesajları açmak için yukarı kaydır",
+    "releaseOn": "Süreli mesajları açmak için bırak",
+    "swipeOff": "Süreli mesajları kapatmak için yukarı kaydır",
+    "releaseOff": "Süreli mesajları kapatmak için bırak",
+    "swipeTip": "İpucu: sohbette en yeni mesajın ötesine yukarı kaydırarak \"Görüldükten sonra\" seçeneğini aç veya kapat."
   },
   "dmInfo": {
     "title": "Sohbet bilgisi",

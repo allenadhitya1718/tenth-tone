@@ -169,7 +169,12 @@
     "sysOn": "{{actor}} a activé les messages éphémères : {{mode}}",
     "sysOff": "{{actor}} a désactivé les messages éphémères",
     "selected": "Sélectionné",
-    "unavailable": "Les messages éphémères ne sont pas encore disponibles."
+    "unavailable": "Les messages éphémères ne sont pas encore disponibles.",
+    "swipeOn": "Balayez vers le haut pour activer les messages éphémères",
+    "releaseOn": "Relâchez pour activer les messages éphémères",
+    "swipeOff": "Balayez vers le haut pour désactiver les messages éphémères",
+    "releaseOff": "Relâchez pour désactiver les messages éphémères",
+    "swipeTip": "Astuce : dans une discussion, balayez vers le haut après le dernier message pour activer ou désactiver « Après lecture »."
   },
   "dmInfo": {
     "title": "Infos de la discussion",

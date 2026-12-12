@@ -163,7 +163,12 @@
     "sysOn": "{{actor}} mengaktifkan pesan sementara: {{mode}}",
     "sysOff": "{{actor}} menonaktifkan pesan sementara",
     "selected": "Dipilih",
-    "unavailable": "Pesan sementara belum tersedia."
+    "unavailable": "Pesan sementara belum tersedia.",
+    "swipeOn": "Geser ke atas untuk mengaktifkan pesan sementara",
+    "releaseOn": "Lepaskan untuk mengaktifkan pesan sementara",
+    "swipeOff": "Geser ke atas untuk menonaktifkan pesan sementara",
+    "releaseOff": "Lepaskan untuk menonaktifkan pesan sementara",
+    "swipeTip": "Tips: di chat, geser ke atas melewati pesan terbaru untuk menyalakan atau mematikan \"Setelah dilihat\"."
   },
   "dmInfo": {
     "title": "Info chat",

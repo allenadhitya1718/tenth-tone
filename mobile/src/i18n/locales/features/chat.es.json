@@ -169,7 +169,12 @@
     "sysOn": "{{actor}} activó los mensajes temporales: {{mode}}",
     "sysOff": "{{actor}} desactivó los mensajes temporales",
     "selected": "Seleccionado",
-    "unavailable": "Los mensajes temporales aún no están disponibles."
+    "unavailable": "Los mensajes temporales aún no están disponibles.",
+    "swipeOn": "Desliza hacia arriba para activar los mensajes temporales",
+    "releaseOn": "Suelta para activar los mensajes temporales",
+    "swipeOff": "Desliza hacia arriba para desactivar los mensajes temporales",
+    "releaseOff": "Suelta para desactivar los mensajes temporales",
+    "swipeTip": "Consejo: en un chat, desliza hacia arriba tras el último mensaje para activar o desactivar «Después de verlo»."
   },
   "dmInfo": {
     "title": "Info. del chat",
