@@ -8,6 +8,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ShareIntentProvider } from 'expo-share-intent';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { fetchRecentHighlights, highlightKeys } from '@/api/highlights';
 import { bootQueryCache, queryClient } from '@/api/queryClient';
 import { usePttListener } from '@/features/chat/walkie/usePttListener';
 import { useLiveLocationResume } from '@/features/map/live/useLiveLocationResume';
@@ -74,6 +75,9 @@ export default function RootLayout() {
   );
 }
 
+// How much longer the opening may wait for the first For You clips.
+const FEED_WAIT_MS = 2500;
+
 function RootNavigator() {
   const { session, ready, recovering } = useAuth();
   // Error reports: which screen was on show, and send any left from before
@@ -96,14 +100,37 @@ function RootNavigator() {
   // nothing on Android or on builds without the native module.
   usePttListener(ready && !recovering ? (session?.user.id ?? null) : undefined);
 
+  const signedIn = !!session && !recovering;
+
+  // The opening animation reveals For You, so it waits for the first clips
+  // (at most FEED_WAIT_MS more) instead of opening onto a loading spinner.
+  const [feedReady, setFeedReady] = useState(false);
+  useEffect(() => {
+    if (!ready || !signedIn) return;
+    let live = true;
+    const finish = () => {
+      if (live) setFeedReady(true);
+    };
+    const t = setTimeout(finish, FEED_WAIT_MS);
+    void queryClient
+      .prefetchQuery({ queryKey: highlightKeys.recent(), queryFn: () => fetchRecentHighlights(50) })
+      .finally(finish);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [ready, signedIn]);
+
   const [splashDone, setSplashDone] = useState(false);
   const splash = splashDone ? null : (
     // The native splash stays up until this overlay has drawn its first frame,
     // so the two look like one continuous screen.
-    <AnimatedSplash ready={ready} onShown={() => SplashScreen.hideAsync().catch(() => {})} onFinish={() => setSplashDone(true)} />
+    <AnimatedSplash
+      ready={ready && (!signedIn || feedReady)}
+      onShown={() => SplashScreen.hideAsync().catch(() => {})}
+      onFinish={() => setSplashDone(true)}
+    />
   );
-
-  const signedIn = !!session && !recovering;
 
   // The splash keeps one place in the tree whether or not the app is ready:
   // moving it (it used to be returned alone, then nested below) remounted

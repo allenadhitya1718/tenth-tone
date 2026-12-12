@@ -31,7 +31,8 @@ export function Discover() {
     queryFn: fetchLiveStreams,
     refetchInterval: focused ? 20_000 : false,
   });
-  const clips = useQuery({ queryKey: highlightKeys.recent(), queryFn: () => fetchRecentHighlights(30) });
+  // Same request as For You (same cache key), so both share one copy.
+  const clips = useQuery({ queryKey: highlightKeys.recent(), queryFn: () => fetchRecentHighlights(50) });
   const { refetch } = lives;
   const { refetch: refetchClips } = clips;
   const onRefresh = useCallback(() => {
@@ -86,7 +87,7 @@ export function Discover() {
             </View>
           )
         }
-        ListFooterComponent={<ClipsSection items={clips.data ?? []} loading={clips.isLoading} />}
+        ListFooterComponent={<ClipsSection items={(clips.data ?? []).slice(0, 30)} loading={clips.isLoading} />}
       />
     </SafeAreaView>
   );
