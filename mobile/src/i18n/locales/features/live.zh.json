@@ -544,7 +544,7 @@
     "createOption": "录制语音片段",
     "record": "录制",
     "stop": "停止",
-    "startHint": "点按麦克风开始，最长 2 分钟。",
+    "startHint": "点按麦克风开始，时长 5 秒到 2 分钟。",
     "recordingHint": "正在录制…点按停止。",
     "yourClip": "你的语音片段",
     "again": "重新录制",

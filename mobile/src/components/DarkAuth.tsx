@@ -10,8 +10,8 @@ import { ActivityIndicator, I18nManager, Pressable, StyleSheet, Text, TextInput,
 
 export const DARK = {
   bg: '#000000',
-  surface: '#0E121C',
-  surfaceFocus: '#141A28',
+  surface: '#121212',
+  surfaceFocus: '#1C1C1E',
   border: 'rgba(255,255,255,0.10)',
   text: '#FFFFFF',
   sub: '#9CA3B4',

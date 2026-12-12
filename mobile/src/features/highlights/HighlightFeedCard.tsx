@@ -8,7 +8,7 @@ import { Animated, I18nManager, Pressable, StyleSheet, Text, useWindowDimensions
 
 import { countHighlightPlay, type LiveHighlight } from '@/api/highlights';
 import type { RepostedBy } from '@/api/reposts';
-import { go, userPath } from '@/features/discover/nav';
+import { go, tagPath, userPath } from '@/features/discover/nav';
 import { formatClock } from '@/features/stories/SoundPicker';
 import { pauseIfPlaying, voiceSessionActive } from '@/lib/audioSession';
 
@@ -128,7 +128,7 @@ export const HighlightFeedCard = memo(function HighlightFeedCard({ item, height,
           </Text>
         </Pressable>
         <Text style={styles.title} numberOfLines={2}>
-          {item.title || t(clipByKey(item.kind), { name: host })}
+          {item.title ? <CaptionWithTags text={item.title} /> : t(clipByKey(item.kind), { name: host })}
         </Text>
         <View style={styles.metaRow}>
           <Ionicons name="time-outline" size={13} color="rgba(255,255,255,0.85)" />
@@ -182,6 +182,26 @@ function Sound({ item, active, muted }: { item: LiveHighlight; active: boolean; 
     <View style={styles.track} pointerEvents="none">
       <View style={[styles.fill, { width: `${pct * 100}%` }]} />
     </View>
+  );
+}
+
+// Hashtags in a caption open their page, as on TikTok (client item 12).
+const TAG_RE = /(#[^\s#]+)/; // same rule as the database (0180)
+function CaptionWithTags({ text }: { text: string }) {
+  const parts = text.split(TAG_RE);
+  if (parts.length === 1) return <>{text}</>;
+  return (
+    <>
+      {parts.map((part, i) =>
+        i % 2 === 1 ? (
+          <Text key={i} style={styles.tag} onPress={() => go(tagPath(part))} accessibilityRole="link" suppressHighlighting>
+            {part}
+          </Text>
+        ) : (
+          part
+        ),
+      )}
+    </>
   );
 }
 
@@ -239,6 +259,7 @@ const styles = StyleSheet.create({
   who: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', maxWidth: '100%' },
   handle: { flexShrink: 1, color: '#fff', fontWeight: '800', fontSize: 15, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 4 },
   title: { color: '#fff', fontSize: 15, lineHeight: 21, fontWeight: '600', textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 4 },
+  tag: { fontWeight: '800' },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   repostLine: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', maxWidth: '100%' },
   repostText: { flexShrink: 1, color: 'rgba(255,255,255,0.9)', fontSize: 13, fontWeight: '700', textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 4 },

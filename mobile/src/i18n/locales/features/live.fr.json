@@ -560,7 +560,7 @@
     "createOption": "Enregistrer un clip vocal",
     "record": "Enregistrer",
     "stop": "Arrêter",
-    "startHint": "Touchez le micro pour commencer. Jusqu’à 2 minutes.",
+    "startHint": "Touchez le micro pour commencer. De 5 secondes à 2 minutes.",
     "recordingHint": "Enregistrement… touchez pour arrêter.",
     "yourClip": "Votre clip vocal",
     "again": "Recommencer",

@@ -30,21 +30,20 @@ export const light = {
 export type Colors = typeof light;
 
 export const dark: Colors = {
-  // Black, to match the Night Owl logo (client choice, Dec 2026), replacing
-  // the navy. Cards lift just off it with the logo's ink (#0B1530) tint.
+  // Black with neutral greys, like Instagram's dark mode (owner, Dec 2026).
   bg: '#000000',
-  bg2: '#0E121C',
-  bg3: '#171C28',
-  text: '#F2F4F8',
-  muted: '#9CA3B4',
-  muted2: '#5B6274',
-  border: '#1F2432',
+  bg2: '#121212',
+  bg3: '#262626',
+  text: '#F5F5F5',
+  muted: '#A8A8A8',
+  muted2: '#5E5E5E',
+  border: '#262626',
   primary: '#1E56D6',
   // Blue text on a dark card needs the lighter tone to clear 4.5:1, the same
   // swap the web app makes in body.dark.
   primary2: '#5B9BF5',
   primaryPressed: '#1745AE',
-  primarySoft: '#111A30',
+  primarySoft: '#262626',
   onPrimary: '#FFFFFF',
   accent: '#3D7BFF',
   pink: '#FF6FA3',
