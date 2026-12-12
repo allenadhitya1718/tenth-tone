@@ -76,7 +76,7 @@ export default function RootLayout() {
 }
 
 // How much longer the opening may wait for the first For You clips.
-const FEED_WAIT_MS = 2500;
+const FEED_WAIT_MS = 1200;
 
 function RootNavigator() {
   const { session, ready, recovering } = useAuth();
