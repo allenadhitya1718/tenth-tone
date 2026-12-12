@@ -13,16 +13,14 @@ type IconName = keyof typeof Ionicons.glyphMap;
 // Same five items as bottomNav() in web/js/helpers.js.
 export default function TabsLayout() {
   const { t } = useTranslation();
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const unread = useQuery({ queryKey: chatKeys.unreadCount(), queryFn: countUnreadChats });
   // On Home (the video feed) the bar is black in both themes, as on
   // Instagram's Reels, so it does not cut a white strip under the video.
   const onFeed = usePathname() === '/';
-  // On a black bar the active tab takes the owl's yellow (Night Owl logo);
-  // on white it stays dark, since yellow on white is too faint to read.
   const bar = onFeed
-    ? { bg: '#000000', border: 'rgba(255,255,255,0.08)', active: colors.brand, inactive: 'rgba(255,255,255,0.6)' }
-    : { bg: colors.tabBar, border: colors.border, active: isDark ? colors.brand : colors.text, inactive: colors.muted };
+    ? { bg: '#000000', border: 'rgba(255,255,255,0.08)', active: '#FFFFFF', inactive: 'rgba(255,255,255,0.6)' }
+    : { bg: colors.tabBar, border: colors.border, active: colors.text, inactive: colors.muted };
 
   const icon = (on: IconName, off: IconName) =>
     function TabIcon({ focused, size }: { focused: boolean; size: number }) {
@@ -70,18 +68,20 @@ export default function TabsLayout() {
           title: t('tabs.create'),
           tabBarShowLabel: false,
           tabBarAccessibilityLabel: t('tabs.create'),
+          // An outlined +, black or white like the other tabs (Instagram style).
           tabBarIcon: () => (
             <View
               style={{
-                width: 46,
-                height: 32,
-                borderRadius: 10,
-                backgroundColor: colors.brand,
+                width: 30,
+                height: 30,
+                borderRadius: 9,
+                borderWidth: 2,
+                borderColor: bar.active,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <Ionicons name="add" size={24} color={colors.onBrand} />
+              <Ionicons name="add" size={22} color={bar.active} />
             </View>
           ),
         }}

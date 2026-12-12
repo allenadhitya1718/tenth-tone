@@ -285,7 +285,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#11131F',
     borderWidth: BEZEL,
     borderColor: 'rgba(255,255,255,0.18)',
-    shadowColor: '#F5B700',
+    shadowColor: '#000000',
     shadowOpacity: 0.45,
     shadowRadius: 34,
     shadowOffset: { width: 0, height: 16 },

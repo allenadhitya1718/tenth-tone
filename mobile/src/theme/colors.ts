@@ -1,7 +1,6 @@
-// Light mirrors :root in web/css/app.css (FLYP blue). Dark is black, to
-// match the Night Owl logo. brand is the owl's yellow, used sparingly (the +
-// button, active tab on black, story rings, the Home tab underline); it is
-// never text on white, where it fails contrast. onBrand is the logo's ink.
+// Light mirrors :root in web/css/app.css (FLYP blue). Dark is black. Owner,
+// Dec 2026: black and white like Instagram, blue only for main buttons,
+// links and your own chat bubbles; no yellow.
 export const light = {
   bg: '#FFFFFF',
   bg2: '#F5F5F7',
@@ -26,8 +25,6 @@ export const light = {
   tickRead: '#9EE7FF',
   tabBar: '#FFFFFF',
   overlay: 'rgba(0,0,0,0.45)',
-  brand: '#F5B700',
-  onBrand: '#0B1530',
 };
 
 export type Colors = typeof light;
@@ -58,6 +55,4 @@ export const dark: Colors = {
   tickRead: '#9EE7FF',
   tabBar: '#000000',
   overlay: 'rgba(0,0,0,0.65)',
-  brand: '#F5B700',
-  onBrand: '#0B1530',
 };

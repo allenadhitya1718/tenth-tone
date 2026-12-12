@@ -7,8 +7,7 @@ export type RingKind = 'unseen' | 'closeFriends' | 'seen' | 'none';
 
 const GRADIENT: Record<'unseen' | 'closeFriends', readonly [string, string, string]> = {
   // FLYP blue -> purple -> pink, bottom-left to top-right (as on Instagram).
-  // The owl's yellow into its pink-red live eye (Night Owl logo).
-  unseen: ['#F5B700', '#F7931E', '#F94C68'],
+  unseen: ['#1E56D6', '#7C3AED', '#E8478A'],
   closeFriends: ['#16A34A', '#22C55E', '#86EFAC'],
 };
 const SEEN = 'rgba(138,138,138,0.6)';

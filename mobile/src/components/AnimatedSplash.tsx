@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Image, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
   cancelAnimation,
@@ -14,8 +14,9 @@ import Animated, {
 
 // Boot screen shown over the app while it signs in. It opens exactly as the
 // native splash in app.json ends: the Night Owl logo on black, same size
-// and place, so the hand-over cannot be seen. A soft gold glow comes up behind
-// the logo, then the screen fades into the app. (Owner, Nov 2026: no
+// and place, so the hand-over cannot be seen. Plain black with no glow
+// (owner, Dec 2026: Instagram style); after a short beat the screen fades
+// into the app. (Owner, Nov 2026: no
 // spinning dots, no plain blue screen; the FLYP screen straight away.)
 //
 // LOGO_W must equal expo-splash-screen's imageWidth in app.json. At 150 the
@@ -25,10 +26,8 @@ import Animated, {
 // Never holds the app back for longer than MIN_MS. With Reduce Motion on,
 // there is no glow pulse and no zoom.
 export const SPLASH_BG = '#000000';
-const MARK = 200;
 const LOGO_W = 150;
 const LOGO_H = LOGO_W; // owl-splash.png is square
-const GLOW_MAX = 0.6;
 
 // Timeline (ms).
 const GLOW_IN_MS = 600; // the glow comes up behind the logo
@@ -39,7 +38,6 @@ const SOFT = Easing.bezier(0.22, 1, 0.36, 1);
 const BREATHE = Easing.inOut(Easing.sin);
 
 export function AnimatedSplash({ ready, onShown, onFinish }: { ready: boolean; onShown?: () => void; onFinish: () => void }) {
-  const { width, height } = useWindowDimensions();
   const calm = useReducedMotion();
   const [minPassed, setMinPassed] = useState(false);
 
@@ -79,21 +77,13 @@ export function AnimatedSplash({ ready, onShown, onFinish }: { ready: boolean; o
   }, [ready, minPassed, onFinish]);
 
   const root = useAnimatedStyle(() => ({ opacity: 1 - out.value }));
-  const halo = useAnimatedStyle(() => ({ opacity: glow.value * GLOW_MAX }));
   // On screen from the first frame, as the native splash left it; a slight
   // zoom as the splash fades out (none with Reduce Motion).
   const logo = useAnimatedStyle(() => ({ transform: [{ scale: 1 + (calm ? 0 : out.value * 0.04) }] }));
 
-  // A soft pool behind the logo rather than a full-screen wash.
-  const d = Math.min(Math.max(width, height) * 0.9, MARK * 3.2);
 
   return (
     <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.root, root]} onLayout={onShown}>
-      {/* A pre-drawn glow image: animating its opacity is cheap, unlike re-rasterising a full-screen SVG gradient each frame. */}
-      <Animated.View pointerEvents="none" renderToHardwareTextureAndroid style={[styles.center, { width: d, height: d }, halo]}>
-        <Image source={require('../../assets/splash-glow.png')} style={{ width: d, height: d }} resizeMode="stretch" />
-      </Animated.View>
-
       <Animated.View style={[styles.center, logo]}>
         <Image
           source={require('../../assets/owl-splash.png')}
