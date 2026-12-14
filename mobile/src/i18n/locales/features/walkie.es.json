@@ -12,7 +12,7 @@
     "listening_one": "{{count}} persona más está escuchando. Mantén pulsado el botón para hablar.",
     "listening_many": "{{count}} personas más están escuchando. Mantén pulsado el botón para hablar.",
     "listening_other": "{{count}} personas más están escuchando. Mantén pulsado el botón para hablar.",
-    "nobodyListening": "Activado. Los demás te oirán cuando tengan este chat abierto con el walkie-talkie activado.",
+    "nobodyListening": "Activado. Los demás te oyen si tienen el walkie-talkie activado en este chat, en cualquier pantalla.",
     "someone": "Alguien",
     "isTalking": "{{name}} está hablando",
     "manyTalking_one": "{{name}} y {{count}} persona más están hablando",

@@ -10,7 +10,7 @@
     "reconnecting": "正在重新连接…",
     "youAreLive": "你正在说话。松开或点按即可结束。",
     "listening_other": "{{count}} 人正在收听。按住按钮即可说话。",
-    "nobodyListening": "已开启。其他人打开此聊天并开启对讲机后即可听到你。",
+    "nobodyListening": "已开启。在此聊天中开启对讲的人，在任何页面都能听到你。",
     "someone": "某人",
     "isTalking": "{{name}} 正在说话",
     "manyTalking_other": "{{name}} 和另外 {{count}} 人正在说话",

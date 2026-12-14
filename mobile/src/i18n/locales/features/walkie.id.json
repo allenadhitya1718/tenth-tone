@@ -10,7 +10,7 @@
     "reconnecting": "Menghubungkan ulang…",
     "youAreLive": "Suaramu sedang tersiar. Lepas atau ketuk untuk berhenti.",
     "listening_other": "{{count}} orang lain sedang mendengarkan. Tahan tombol untuk bicara.",
-    "nobodyListening": "Aktif. Orang lain bisa mendengarmu saat mereka membuka chat ini dengan walkie-talkie aktif.",
+    "nobodyListening": "Aktif. Orang lain mendengarmu jika walkie-talkie di chat ini aktif, di layar mana pun.",
     "someone": "Seseorang",
     "isTalking": "{{name}} sedang bicara",
     "manyTalking_other": "{{name}} dan {{count}} lainnya sedang bicara",

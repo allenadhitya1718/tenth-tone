@@ -11,7 +11,7 @@
     "youAreLive": "Yayındasın. Bitirmek için bırak ya da dokun.",
     "listening_one": "{{count}} kişi daha dinliyor. Konuşmak için düğmeyi basılı tut.",
     "listening_other": "{{count}} kişi daha dinliyor. Konuşmak için düğmeyi basılı tut.",
-    "nobodyListening": "Açık. Diğerleri bu sohbeti telsiz açıkken açtığında seni duyar.",
+    "nobodyListening": "Açık. Bu sohbette telsizi açık olanlar seni her ekranda duyar.",
     "someone": "Biri",
     "isTalking": "{{name}} konuşuyor",
     "manyTalking_one": "{{name}} ve {{count}} kişi daha konuşuyor",

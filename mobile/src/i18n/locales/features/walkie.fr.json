@@ -12,7 +12,7 @@
     "listening_one": "{{count}} autre personne écoute. Maintenez le bouton pour parler.",
     "listening_many": "{{count}} autres personnes écoutent. Maintenez le bouton pour parler.",
     "listening_other": "{{count}} autres personnes écoutent. Maintenez le bouton pour parler.",
-    "nobodyListening": "Activé. Les autres vous entendent quand ils ont cette discussion ouverte avec le talkie-walkie activé.",
+    "nobodyListening": "Activé. Les autres vous entendent s’ils ont activé le talkie-walkie dans cette discussion, sur n’importe quel écran.",
     "someone": "Quelqu'un",
     "isTalking": "{{name}} parle",
     "manyTalking_one": "{{name}} et {{count}} autre personne parlent",

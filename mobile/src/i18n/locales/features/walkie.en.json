@@ -11,7 +11,7 @@
     "youAreLive": "You're live. Release or tap to stop.",
     "listening_one": "{{count}} other person is listening. Hold the button to talk.",
     "listening_other": "{{count}} others are listening. Hold the button to talk.",
-    "nobodyListening": "On. Others hear you when they have this chat open with walkie-talkie on.",
+    "nobodyListening": "On. Others hear you when they have walkie-talkie on in this chat, on any screen.",
     "someone": "Someone",
     "isTalking": "{{name}} is talking",
     "manyTalking_one": "{{name}} and {{count}} other are talking",
