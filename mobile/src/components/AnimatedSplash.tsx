@@ -1,19 +1,31 @@
 import { useEffect, useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
-import Animated, { Easing, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Animated, {
+  cancelAnimation,
+  Easing,
+  runOnJS,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 
 // Boot screen shown over the app while it signs in. It opens exactly as the
 // native splash in app.json ends: the Night Owl logo on black, same size and
 // place, so the hand-over cannot be seen. The owl stays still while FLYP gets
 // ready, then fades out with a barely-there grow as the black dissolves into
-// the app (owner, Dec 2026: "simple and elegant"). No glow, no spinner, no
-// vibration.
+// the app (owner, Dec 2026: "simple and elegant"). While it waits, the owl's
+// red eye - the "on air" light - blinks now and then. No glow, no spinner,
+// no vibration.
 //
 // LOGO_W must equal expo-splash-screen's imageWidth in app.json. At 150 the
 // owl's ear tips stay inside the circle Android 12+ clips the native splash
 // icon to (192 dp across).
 //
-// With Reduce Motion on there is no grow: the screen just fades.
+// With Reduce Motion on there is no grow and no blink: the screen just fades.
 export const SPLASH_BG = '#000000';
 const LOGO_W = 150;
 const LOGO_H = LOGO_W; // owl-splash.png is square
@@ -27,6 +39,12 @@ const GROW = 1.05;
 
 const SOFT = Easing.out(Easing.cubic);
 
+// The red eye in owl-splash.png, in the logo's own points (measured from the
+// image): a black disc faded over it turns the light off for a blink.
+const EYE = { cx: 94.2, cy: 66.7, r: 8.7 };
+const BLINK_FIRST_MS = 350; // first blink soon after the owl appears
+const BLINK_EVERY_MS = 1400;
+
 export function AnimatedSplash({ ready, onShown, onFinish }: { ready: boolean; onShown?: () => void; onFinish: () => void }) {
   const calm = useReducedMotion();
   const [minPassed, setMinPassed] = useState(false);
@@ -34,11 +52,24 @@ export function AnimatedSplash({ ready, onShown, onFinish }: { ready: boolean; o
   const scale = useSharedValue(1);
   const logoFade = useSharedValue(1);
   const bgFade = useSharedValue(1);
+  const eyeOff = useSharedValue(0);
 
   useEffect(() => {
     const t = setTimeout(() => setMinPassed(true), MIN_MS);
     return () => clearTimeout(t);
   }, []);
+
+  // The live light blinks: off quickly, a short beat, back on softly.
+  useEffect(() => {
+    if (calm) return;
+    const blink = withSequence(
+      withTiming(1, { duration: 110, easing: Easing.out(Easing.quad) }),
+      withDelay(70, withTiming(0, { duration: 190, easing: Easing.in(Easing.quad) })),
+      withTiming(0, { duration: BLINK_EVERY_MS - 370 }),
+    );
+    eyeOff.value = withDelay(BLINK_FIRST_MS, withRepeat(blink, -1));
+    return () => cancelAnimation(eyeOff);
+  }, [calm, eyeOff]);
 
   useEffect(() => {
     if (!ready || !minPassed) return;
@@ -60,6 +91,7 @@ export function AnimatedSplash({ ready, onShown, onFinish }: { ready: boolean; o
 
   const bg = useAnimatedStyle(() => ({ opacity: bgFade.value }));
   const logo = useAnimatedStyle(() => ({ opacity: logoFade.value, transform: [{ scale: scale.value }] }));
+  const eye = useAnimatedStyle(() => ({ opacity: eyeOff.value }));
 
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.root]} onLayout={onShown}>
@@ -71,6 +103,7 @@ export function AnimatedSplash({ ready, onShown, onFinish }: { ready: boolean; o
           resizeMode="contain"
           accessibilityIgnoresInvertColors
         />
+        <Animated.View style={[styles.eye, eye]} />
       </Animated.View>
       <View accessible accessibilityLabel="FLYP" style={StyleSheet.absoluteFill} />
     </View>
@@ -81,4 +114,13 @@ const styles = StyleSheet.create({
   root: { alignItems: 'center', justifyContent: 'center', zIndex: 1000, overflow: 'hidden' },
   bg: { backgroundColor: SPLASH_BG },
   center: { position: 'absolute' },
+  eye: {
+    position: 'absolute',
+    left: EYE.cx - EYE.r,
+    top: EYE.cy - EYE.r,
+    width: EYE.r * 2,
+    height: EYE.r * 2,
+    borderRadius: EYE.r,
+    backgroundColor: SPLASH_BG,
+  },
 });
