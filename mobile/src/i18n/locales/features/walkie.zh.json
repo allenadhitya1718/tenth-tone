@@ -37,6 +37,9 @@
     },
     "waitForTalker": "请等待，{{name}} 正在讲话",
     "waitTurn": "{{name}} 正在讲话 · 请等候",
-    "onTapForOptions": "已开启 · 点按查看选项"
+    "onTapForOptions": "已开启 · 点按查看选项",
+    "pillOn": "对讲已开启",
+    "pillA11y": "与 {{name}} 对讲",
+    "pillHint": "打开聊天"
   }
 }

@@ -16,6 +16,7 @@ import { PostPlaceTags } from '@/features/place/PostPlaceTags';
 import { ReportSheet } from '@/features/safety/ReportSheet';
 import { SendToSheet } from '@/features/share/SendToSheet';
 import { useAuth } from '@/providers/AuthProvider';
+import { useAppActive } from '@/lib/useAppActive';
 
 import { patchVideoEverywhere } from './cache';
 import { formatCount } from './format';
@@ -80,13 +81,16 @@ function Player({ video, active, muted }: { video: Video; active: boolean; muted
     player.muted = muted;
   }, [player, muted]);
 
+  // Paused while the phone is locked or FLYP is in the background, so a
+  // looping clip never keeps playing out of sight.
+  const appActive = useAppActive();
   useEffect(() => {
-    if (active) {
+    if (active && appActive) {
       player.play();
       return;
     }
     player.pause();
-  }, [player, active]);
+  }, [player, active, appActive]);
 
   // Watch time, loops and completion feed the For You ranking. Sent when the
   // card stops being the active one, never per second.

@@ -47,6 +47,9 @@
     },
     "waitForTalker": "انتظر، {{name}} يتكلم",
     "waitTurn": "{{name}} يتكلم · انتظر دورك",
-    "onTapForOptions": "مفعّل · اضغط للخيارات"
+    "onTapForOptions": "مفعّل · اضغط للخيارات",
+    "pillOn": "اللاسلكي يعمل",
+    "pillA11y": "اللاسلكي مع {{name}}",
+    "pillHint": "يفتح المحادثة"
   }
 }

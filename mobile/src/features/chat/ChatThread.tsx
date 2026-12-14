@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import * as ImagePicker from 'expo-image-picker';
-import { type Href, router } from 'expo-router';
+import { type Href, router, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -63,6 +63,7 @@ import { ChatBackground } from './ChatBackground';
 import { ChatThemeContext, themeChips } from './chatThemeContext';
 import { Composer } from './Composer';
 import { DisappearingSheet, useSaveDisappearing } from './DisappearingSheet';
+import { useWalkieSession } from './walkie/WalkieSession';
 import { useDisappearSwipe } from './DisappearSwipe';
 import { dayKey, dayLabel, disappearingLabel, translateTitle } from './format';
 import { ImageViewer } from './ImageViewer';
@@ -182,15 +183,45 @@ export function ChatThread({ chatId }: { chatId: string }) {
   const { messages, receipts, send, react, remove } = useThread(chatId, me, info.data);
 
   const myName = (session?.user.user_metadata as { name?: string } | undefined)?.name ?? null;
-  const walkie = useWalkie({
+  // Walkie-talkie: while it is on it belongs to the app-wide session, so it
+  // keeps going when this chat is left (client, 14 Dec 2026). This chat's own
+  // walkie only runs while it is off here: it shows who else is talking.
+  const walkieSession = useWalkieSession();
+  const screenFocused = useIsFocused();
+  const walkieHere = walkieSession.session?.chatId === chatId;
+  const walkieAllowed = !!info.data && !isRequest; // not inside an unanswered request
+  const walkieChatName = info.data?.title ?? listed?.title ?? null;
+  const localWalkie = useWalkie({
     chatId,
     me,
     myName,
     others: info.data?.others,
-    // Not inside an unanswered request: accepting comes first.
-    allowed: !!info.data && !isRequest,
-    chatName: info.data?.title ?? listed?.title ?? null,
+    allowed: walkieAllowed && !walkieHere,
+    chatName: walkieChatName,
+    focused: screenFocused,
   });
+  const { start: startWalkieSession } = walkieSession;
+  const handOver = useCallback(() => {
+    startWalkieSession({ chatId, others: info.data?.others, chatName: walkieChatName, myName });
+  }, [startWalkieSession, chatId, info.data?.others, walkieChatName, myName]);
+  // Opened while hearing this chat in the background: hand that over too.
+  const { on: localOn, setOn: setLocalOn } = localWalkie;
+  useEffect(() => {
+    if (localOn && !walkieHere) {
+      setLocalOn(false);
+      handOver();
+    }
+  }, [localOn, walkieHere, setLocalOn, handOver]);
+  const sessionControls = walkieHere ? walkieSession.controls : null;
+  const walkie = useMemo(
+    () =>
+      sessionControls ??
+      ({
+        ...localWalkie,
+        setOn: (next: boolean) => (next ? handOver() : localWalkie.setOn(false)),
+      } as typeof localWalkie),
+    [sessionControls, localWalkie, handOver],
+  );
 
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [replyTo, setReplyTo] = useState<ThreadMessage | null>(null);

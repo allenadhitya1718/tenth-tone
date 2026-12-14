@@ -39,6 +39,9 @@
     },
     "waitForTalker": "Bekle, {{name}} konuşuyor",
     "waitTurn": "{{name}} konuşuyor · sıranı bekle",
-    "onTapForOptions": "Açık · seçenekler için dokun"
+    "onTapForOptions": "Açık · seçenekler için dokun",
+    "pillOn": "Telsiz açık",
+    "pillA11y": "{{name}} ile telsiz",
+    "pillHint": "Sohbeti açar"
   }
 }

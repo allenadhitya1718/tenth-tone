@@ -36,6 +36,8 @@ import { Avatar } from './Avatar';
 import { previewText, translateTitle } from './format';
 import { appendToCachedThread, patchChatPreview } from './liveCache';
 import { MapButton } from './MapButton';
+import { talkingLine } from './walkie/WalkieBar';
+import { useWalkieSession } from './walkie/WalkieSession';
 
 type Segment = 'primary' | 'requests';
 const EMPTY: ChatListItem[] = [];
@@ -112,9 +114,13 @@ export function Inbox() {
     [qc],
   );
 
+  // The chat whose walkie-talkie is on is marked in the list (client, 14 Dec 2026).
+  const { session: walkie, controls: walkieControls } = useWalkieSession();
+  const walkieChat = walkie?.chatId ?? null;
+  const walkieLine = walkieControls?.speakers.length ? talkingLine(walkieControls.speakers, t) : null;
   const renderItem = useCallback<ListRenderItem<ChatListItem>>(
-    ({ item }) => <ChatRow chat={item} onOpen={open} />,
-    [open],
+    ({ item }) => <ChatRow chat={item} onOpen={open} walkie={item.id === walkieChat} walkieLine={walkieLine} />,
+    [open, walkieChat, walkieLine],
   );
 
   const refreshing = chats.isRefetching && !chats.isLoading;
@@ -285,12 +291,24 @@ function SegmentButton({
   );
 }
 
-const ChatRow = memo(function ChatRow({ chat, onOpen }: { chat: ChatListItem; onOpen: (c: ChatListItem) => void }) {
+const ChatRow = memo(function ChatRow({
+  chat,
+  onOpen,
+  walkie = false,
+  walkieLine = null,
+}: {
+  chat: ChatListItem;
+  onOpen: (c: ChatListItem) => void;
+  /** Walkie-talkie is on in this chat. */
+  walkie?: boolean;
+  /** Who is talking on it right now, if anyone. */
+  walkieLine?: string | null;
+}) {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
   const unread = chat.unread_count > 0;
   const title = translateTitle(chat.title, t);
-  const preview = previewText(chat.last_message, t);
+  const preview = walkie ? walkieLine || t('walkie.pillOn') : previewText(chat.last_message, t);
   const when = timeAgo(chat.last_message?.created_at || chat.created_at, t, i18n.language);
   const a11y = [title, preview, when, unread ? t('chat.unreadCount', { count: chat.unread_count }) : '']
     .filter(Boolean)
@@ -303,7 +321,14 @@ const ChatRow = memo(function ChatRow({ chat, onOpen }: { chat: ChatListItem; on
       accessibilityLabel={a11y}
       accessibilityHint={t('chat.openHint')}
     >
-      <Avatar uri={chat.avatar} name={title} size={52} />
+      <View>
+        <Avatar uri={chat.avatar} name={title} size={52} />
+        {walkie ? (
+          <View style={[styles.walkieBadge, { borderColor: colors.bg }]} accessibilityElementsHidden importantForAccessibility="no">
+            <Ionicons name="radio" size={12} color="#FFFFFF" />
+          </View>
+        ) : null}
+      </View>
       <View style={styles.rowBody}>
         <View style={styles.rowTop}>
           <Text
@@ -317,7 +342,11 @@ const ChatRow = memo(function ChatRow({ chat, onOpen }: { chat: ChatListItem; on
         <View style={styles.rowTop}>
           <Text
             numberOfLines={1}
-            style={[styles.rowPreview, { color: unread ? colors.text : colors.muted }, unread && styles.semi]}
+            style={[
+              styles.rowPreview,
+              { color: walkie ? colors.success : unread ? colors.text : colors.muted },
+              (unread || walkie) && styles.semi,
+            ]}
           >
             {preview}
           </Text>
@@ -359,6 +388,18 @@ function SkeletonRows() {
 }
 
 const styles = StyleSheet.create({
+  walkieBadge: {
+    position: 'absolute',
+    end: -2,
+    bottom: -2,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 2,
+    backgroundColor: '#16A34A',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   root: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, height: 52 },
   title: { fontSize: 24, fontWeight: '800' },

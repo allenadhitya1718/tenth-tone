@@ -1,6 +1,5 @@
 import { getRecordingPermissionsAsync, requestRecordingPermissionsAsync } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
-import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { t as translate } from 'i18next';
 import { AppState } from 'react-native';
@@ -100,6 +99,10 @@ type Options = {
   allowed: boolean;
   /** The chat's name (iPhone shows it in its Push to Talk UI). */
   chatName?: string | null;
+  /** The chat screen is the one on show (the app-wide session passes true). */
+  focused?: boolean;
+  /** Start with walkie on (the app-wide session, when a chat hands it over). */
+  startOn?: boolean;
 };
 
 // Volume is 0-255. Below this is breathing and room noise.
@@ -163,11 +166,10 @@ function toAudience(engine: IRtcEngine) {
   });
 }
 
-export function useWalkie({ chatId, me, myName, others, allowed, chatName = null }: Options): WalkieControls {
-  const [focused, setFocused] = useState(true);
+export function useWalkie({ chatId, me, myName, others, allowed, chatName = null, focused = true, startOn = false }: Options): WalkieControls {
   const [appActive, setAppActive] = useState(AppState.currentState === 'active');
   // Opened from (or while) hearing this chat in the background: stay on.
-  const [on, setOnState] = useState(() => takeWalkieResume(chatId));
+  const [on, setOnState] = useState(() => startOn || takeWalkieResume(chatId));
   const [status, setStatus] = useState<WalkieStatus>('off');
   const [error, setError] = useState<WalkieError | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -176,12 +178,6 @@ export function useWalkie({ chatId, me, myName, others, allowed, chatName = null
   const [eventTalkers, setEventTalkers] = useState<Record<string, number>>({});
   const [audioTalkers, setAudioTalkers] = useState<number[]>([]);
 
-  useFocusEffect(
-    useCallback(() => {
-      setFocused(true);
-      return () => setFocused(false);
-    }, []),
-  );
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => setAppActive(s === 'active'));
     return () => sub.remove();

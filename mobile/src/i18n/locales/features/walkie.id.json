@@ -37,6 +37,9 @@
     },
     "waitForTalker": "Tunggu, {{name}} sedang bicara",
     "waitTurn": "{{name}} sedang bicara · tunggu giliranmu",
-    "onTapForOptions": "Aktif · ketuk untuk opsi"
+    "onTapForOptions": "Aktif · ketuk untuk opsi",
+    "pillOn": "Walkie-talkie aktif",
+    "pillA11y": "Walkie-talkie dengan {{name}}",
+    "pillHint": "Membuka chat"
   }
 }

@@ -23,6 +23,7 @@ import { AnimatedSplash } from '@/components/AnimatedSplash';
 import { DialogHost } from '@/components/Dialog';
 import { ToastHost } from '@/components/Toast';
 import { CallPill, useIncomingCalls } from '@/features/call';
+import { WalkiePill, WalkieSessionProvider } from '@/features/chat/walkie/WalkieSession';
 import { announceRecovery, installCrashGuard } from '@/lib/crashGuard';
 import { flushErrorReports, setErrorScreen } from '@/lib/errorReport';
 
@@ -63,9 +64,11 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           <ThemeProvider>
             <AuthProvider>
-              <RootNavigator />
-              <ToastHost />
-              <DialogHost />
+              <WalkieSessionProvider>
+                <RootNavigator />
+                <ToastHost />
+                <DialogHost />
+              </WalkieSessionProvider>
             </AuthProvider>
           </ThemeProvider>
         </QueryClientProvider>
@@ -156,6 +159,7 @@ function AppTree({ signedIn, isDark, bg, rtl }: { signedIn: boolean; isDark: boo
         </Stack.Protected>
       </Stack>
       {signedIn ? <CallPill /> : null}
+      {signedIn ? <WalkiePill /> : null}
     </LocaleProvider>
   );
 }

@@ -39,6 +39,9 @@
     },
     "waitForTalker": "Wait, {{name}} is talking",
     "waitTurn": "{{name}} is talking · wait your turn",
-    "onTapForOptions": "On · tap for options"
+    "onTapForOptions": "On · tap for options",
+    "pillOn": "Walkie-talkie on",
+    "pillA11y": "Walkie-talkie with {{name}}",
+    "pillHint": "Opens the chat"
   }
 }

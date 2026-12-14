@@ -5,7 +5,6 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
-  AppState,
   I18nManager,
   Linking,
   Pressable,
@@ -27,6 +26,7 @@ import { showAlert } from '@/components/Dialog';
 import { AppText, Button } from '@/components/ui';
 import { useAuth } from '@/providers/AuthProvider';
 import { useTheme } from '@/providers/ThemeProvider';
+import { useAppActive } from '@/lib/useAppActive';
 
 import { AvatarMarker, LIVE_RED, RING } from './AvatarMarker';
 import { locationErrorKey } from './errors';
@@ -114,15 +114,6 @@ export function FriendsMap({ focusUserId = null, requestUserId = null }: Props) 
       settingsData={settings.data}
     />
   );
-}
-
-function useAppActive() {
-  const [active, setActive] = useState(AppState.currentState === 'active');
-  useEffect(() => {
-    const sub = AppState.addEventListener('change', (s) => setActive(s === 'active'));
-    return () => sub.remove();
-  }, []);
-  return active;
 }
 
 function MapScreen({

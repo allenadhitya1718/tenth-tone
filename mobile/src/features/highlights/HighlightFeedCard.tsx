@@ -11,6 +11,7 @@ import type { RepostedBy } from '@/api/reposts';
 import { go, tagPath, userPath } from '@/features/discover/nav';
 import { formatClock } from '@/features/stories/SoundPicker';
 import { pauseIfPlaying, voiceSessionActive } from '@/lib/audioSession';
+import { useAppActive } from '@/lib/useAppActive';
 
 import { ClipActionRail } from './ClipActionRail';
 import { clipByKey, coverArtSize, coverFitOf, HighlightCover, highlightCoverUri } from './HighlightCover';
@@ -149,6 +150,10 @@ function Sound({ item, active, muted }: { item: LiveHighlight; active: boolean; 
   const player = useAudioPlayer({ uri: item.audio_url });
   const status = useAudioPlayerStatus(player);
   const counted = useRef(false);
+  // Phone locked or FLYP in the background: stop, or the looping clip keeps
+  // playing over and over (client report, 14 Dec 2026).
+  const appActive = useAppActive();
+  const playing = active && appActive;
 
   // expo-audio's API is a mutable player object; assigning is how it is driven.
   useEffect(() => {
@@ -161,7 +166,7 @@ function Sound({ item, active, muted }: { item: LiveHighlight; active: boolean; 
   }, [player, muted]);
   useEffect(() => {
     // Silent during a call, live stage or walkie-talkie (lib/audioSession).
-    if (active && !voiceSessionActive()) {
+    if (playing && !voiceSessionActive()) {
       player.play();
       if (!counted.current) {
         counted.current = true;
@@ -170,7 +175,7 @@ function Sound({ item, active, muted }: { item: LiveHighlight; active: boolean; 
     } else {
       pauseIfPlaying(player);
     }
-  }, [player, active, item.id]);
+  }, [player, playing, item.id]);
   // Off screen: back to the start for the next visit.
   useEffect(() => {
     if (!active) void player.seekTo(0).catch(() => {});

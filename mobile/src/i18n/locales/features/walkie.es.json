@@ -41,6 +41,9 @@
     },
     "waitForTalker": "Espera, {{name}} está hablando",
     "waitTurn": "{{name}} está hablando · espera tu turno",
-    "onTapForOptions": "Activado · toca para ver opciones"
+    "onTapForOptions": "Activado · toca para ver opciones",
+    "pillOn": "Walkie-talkie activado",
+    "pillA11y": "Walkie-talkie con {{name}}",
+    "pillHint": "Abre el chat"
   }
 }

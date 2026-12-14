@@ -41,6 +41,9 @@
     },
     "waitForTalker": "Attends, {{name}} parle",
     "waitTurn": "{{name}} parle · attends ton tour",
-    "onTapForOptions": "Activé · touche pour les options"
+    "onTapForOptions": "Activé · touche pour les options",
+    "pillOn": "Talkie-walkie activé",
+    "pillA11y": "Talkie-walkie avec {{name}}",
+    "pillHint": "Ouvre la discussion"
   }
 }

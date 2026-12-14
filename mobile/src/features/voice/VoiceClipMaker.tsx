@@ -24,7 +24,7 @@ import { useLeaveGuard } from '@/lib/useLeaveGuard';
 import { useAuth } from '@/providers/AuthProvider';
 import { useTheme } from '@/providers/ThemeProvider';
 
-const MAX_S = 2 * 60; // the recorder stops itself at two minutes (client, 3 Dec 2026)
+const MAX_S = 5 * 60; // the recorder stops itself at five minutes (client, 14 Dec 2026)
 const WARN_S = 10; // the timer turns red for the last ten seconds
 const MIN_MS = 5000; // the server's minimum (0170)
 const MAX_CAPTION = 150;
