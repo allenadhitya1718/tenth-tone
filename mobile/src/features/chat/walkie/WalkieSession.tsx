@@ -94,6 +94,9 @@ function WalkieHost({
   return null;
 }
 
+// A screen's top bar (title, back and its buttons) is about this tall.
+const HEADER_H = 56;
+
 /** The bar shown over the rest of the app while a chat's walkie is on. */
 export function WalkiePill() {
   const { t } = useTranslation();
@@ -115,7 +118,9 @@ export function WalkiePill() {
   const busyName = controls.speakers.length ? (controls.speakers[0]?.name ?? '') : null;
 
   return (
-    <View pointerEvents="box-none" style={[styles.area, { top: insets.top + 6 }]}>
+    // Below the screen's top bar, at the side (like the call bar), so it never
+    // covers a screen's own buttons.
+    <View pointerEvents="box-none" style={[styles.area, { top: insets.top + HEADER_H + 6 }]}>
       <View style={styles.pill}>
         <Pressable
           onPress={() => router.push(`/chat/${session.chatId}` as Href)}
@@ -158,12 +163,12 @@ export function WalkiePill() {
 }
 
 const styles = StyleSheet.create({
-  area: { position: 'absolute', start: 0, end: 0, alignItems: 'center', zIndex: 900 },
+  area: { position: 'absolute', start: 0, end: 0, alignItems: 'flex-end', paddingEnd: 10, zIndex: 900 },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    maxWidth: '94%',
+    maxWidth: '78%',
     backgroundColor: '#16A34A',
     borderRadius: 28,
     paddingStart: 14,
