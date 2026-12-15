@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, StyleSheet, Text, View, type ImageSourcePropType, type ViewStyle } from 'react-native';
+import { StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import Animated, {
   Easing,
   FadeInDown,
@@ -16,45 +16,24 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-// Onboarding v1b: real app screenshots in an oversized frame that melts into
-// the background (bottom fade), one translated pill breaking out past the
-// frame edge, and a little live simulation drawn over the still picture.
-//
-// Screenshots: English and Arabic sets (the app's two main languages). Every
-// other language shows the English set; the title, subtitle and pill are
-// translated for all nine. Placement uses start/end so Arabic and Urdu mirror.
+import { OnboardingScreen } from './OnboardingScreens';
+
+// Onboarding: the app drawn in code inside an oversized phone frame that
+// melts into the background (bottom fade), one translated pill breaking out
+// past the frame edge, and a little live simulation on top. The screens are
+// in OnboardingScreens (they replaced old screenshots, Dec 2026). Placement
+// uses start/end so Arabic and Urdu mirror.
 
 export type ArtKind = 'watch' | 'create' | 'live' | 'chat';
 
-/**
- * Design size of the phone frame. The screenshots are 1080x2252, so the inner
- * screen (frame minus the 2px bezel each side) is exactly that aspect ratio:
- * 246 x 513. Nothing is cropped or stretched.
- */
+/** Design size of the phone frame; the screen inside is 246 x 549. */
 export const BEZEL = 2;
 export const ART_W = 250;
 export const ART_H = 553;
 const IN_H = ART_H - BEZEL * 2;
-/** The screenshots carry 160 source px of extra background below the real screen, keeping its controls clear of the rounded corners. */
-const LIFT = IN_H * (160 / 2412);
-
-const SHOTS: Record<'en' | 'ar', Record<ArtKind, ImageSourcePropType>> = {
-  en: {
-    watch: require('../../assets/onboarding/en/watch.jpg'),
-    create: require('../../assets/onboarding/en/create.jpg'),
-    live: require('../../assets/onboarding/en/live.jpg'),
-    chat: require('../../assets/onboarding/en/chat.jpg'),
-  },
-  ar: {
-    watch: require('../../assets/onboarding/ar/watch.jpg'),
-    create: require('../../assets/onboarding/ar/create.jpg'),
-    live: require('../../assets/onboarding/ar/live.jpg'),
-    chat: require('../../assets/onboarding/ar/chat.jpg'),
-  },
-};
 
 const GLASS = {
-  backgroundColor: 'rgba(20,24,38,0.92)',
+  backgroundColor: 'rgba(28,28,30,0.92)',
   borderWidth: 1,
   borderColor: 'rgba(255,255,255,0.2)',
 } as const;
@@ -200,7 +179,7 @@ function Sim({ kind }: { kind: ArtKind }) {
       return (
         <>
           <HeartBurst />
-          <RisingHearts style={{ end: 14, bottom: IN_H * 0.2 + LIFT }} />
+          <RisingHearts style={{ end: 58, bottom: IN_H * 0.3 }} />
           <View pointerEvents="none" style={[styles.likeCount, GLASS]}>
             <Ionicons name="heart" size={15} color="#F43F5E" />
             <Text style={styles.chipTxt}>{(likes / 1000).toFixed(1)}K</Text>
@@ -212,9 +191,9 @@ function Sim({ kind }: { kind: ArtKind }) {
     case 'live':
       return (
         <>
-          <RisingHearts style={{ end: 14, bottom: IN_H * 0.14 + LIFT }} />
+          <RisingHearts style={{ end: 14, bottom: IN_H * 0.12 }} />
           <CommentFeed
-            style={{ start: 12, end: 44, bottom: IN_H * 0.15 + LIFT }}
+            style={{ start: 12, end: 44, bottom: IN_H * 0.11 }}
             lines={[
               { who: 'ع', tone: ['#0284C7', '#38BDF8'], text: t('onboarding.mockMsg1') },
               { who: 'س', tone: ['#3B82F6', '#6366F1'], text: t('onboarding.mockMsg2') },
@@ -254,8 +233,6 @@ function Pill({ kind }: { kind: ArtKind }) {
 }
 
 export function OnboardingArt({ kind, scale = 1 }: { kind: ArtKind; scale?: number }) {
-  const { i18n } = useTranslation();
-  const set = i18n.language === 'ar' ? SHOTS.ar : SHOTS.en;
   return (
     <View style={{ width: ART_W * scale, height: ART_H * scale }}>
       <View
@@ -267,7 +244,7 @@ export function OnboardingArt({ kind, scale = 1 }: { kind: ArtKind; scale?: numb
         ]}
       >
         <View style={styles.clip}>
-          <Image source={set[kind]} style={[StyleSheet.absoluteFill, { width: '100%', height: '100%', objectFit: 'cover' }]} accessibilityIgnoresInvertColors />
+          <OnboardingScreen kind={kind} />
           <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.85)', '#000000']} style={styles.fade} pointerEvents="none" />
           <Sim kind={kind} />
         </View>
@@ -282,7 +259,7 @@ const styles = StyleSheet.create({
     width: ART_W,
     height: ART_H,
     borderRadius: 36,
-    backgroundColor: '#11131F',
+    backgroundColor: '#000000',
     borderWidth: BEZEL,
     borderColor: 'rgba(255,255,255,0.18)',
     shadowColor: '#000000',
@@ -299,9 +276,9 @@ const styles = StyleSheet.create({
   bub: { flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 999, paddingVertical: 4, paddingStart: 4, paddingEnd: 12, alignSelf: 'flex-start', marginTop: 6 },
   bubAv: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   bubTxt: { color: '#fff', fontSize: 13 },
-  likeCount: { position: 'absolute', alignSelf: 'center', bottom: IN_H * 0.2 + LIFT, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, paddingHorizontal: 13, paddingVertical: 6 },
+  likeCount: { position: 'absolute', alignSelf: 'center', bottom: IN_H * 0.42, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, paddingHorizontal: 13, paddingVertical: 6 },
   rec: { position: 'absolute', alignSelf: 'center', top: IN_H * 0.07 - 14, flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: '#F43F5E', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 6 },
   recBlip: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#fff' },
   recTxt: { color: '#fff', fontSize: 16, fontWeight: '800' },
-  typing: { position: 'absolute', start: 14, bottom: IN_H * 0.05 + LIFT, flexDirection: 'row', gap: 5, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 12 },
+  typing: { position: 'absolute', start: 14, bottom: 62, flexDirection: 'row', gap: 5, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 12 },
 });

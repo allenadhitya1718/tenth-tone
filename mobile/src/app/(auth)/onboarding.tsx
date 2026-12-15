@@ -13,25 +13,16 @@ import { LanguageSwitch } from '@/components/LanguageSwitch';
 import { ART_H, ART_W, OnboardingArt, type ArtKind } from '@/components/OnboardingArt';
 import { markOnboarded } from '@/lib/onboarding';
 
-// Dark-first tour. The ambient glow behind the mock-up changes colour per
-// slide; the mock-ups themselves live in OnboardingArt.
-const SLIDES: { art: ArtKind; key: string; glow: [string, string, string] }[] = [
-  { art: 'watch', key: 'watch', glow: ['rgba(59,130,246,0.28)', 'rgba(236,72,153,0.22)', 'transparent'] },
-  { art: 'create', key: 'create', glow: ['rgba(6,182,212,0.28)', 'rgba(244,63,94,0.22)', 'transparent'] },
-  { art: 'live', key: 'live', glow: ['rgba(244,63,94,0.30)', 'rgba(139,92,246,0.25)', 'transparent'] },
-  { art: 'chat', key: 'chat', glow: ['rgba(16,185,129,0.25)', 'rgba(59,130,246,0.25)', 'transparent'] },
+// Dark tour on plain black (Instagram style, like the sign-in pages; the
+// coloured glows went in Dec 2026). The mock-ups live in OnboardingArt.
+const SLIDES: { art: ArtKind; key: string }[] = [
+  { art: 'watch', key: 'watch' },
+  { art: 'create', key: 'create' },
+  { art: 'live', key: 'live' },
+  { art: 'chat', key: 'chat' },
 ];
 
 const BG = DARK.bg;
-
-function Glow({ colors, on }: { colors: [string, string, string]; on: boolean }) {
-  const a = useAnimatedStyle(() => ({ opacity: withTiming(on ? 1 : 0, { duration: 450 }) }));
-  return (
-    <Animated.View style={[StyleSheet.absoluteFill, a]} pointerEvents="none">
-      <LinearGradient colors={colors} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 0.75 }} style={StyleSheet.absoluteFill} />
-    </Animated.View>
-  );
-}
 
 function Dot({ active }: { active: boolean }) {
   const a = useAnimatedStyle(() => ({
@@ -77,9 +68,6 @@ export default function Onboarding() {
   return (
     <View style={[styles.root, { paddingTop: insets.top + 6, paddingBottom: insets.bottom + 18 }]}>
       <StatusBar style="light" />
-      {SLIDES.map((sl, i) => (
-        <Glow key={sl.key} colors={sl.glow} on={i === idx} />
-      ))}
 
       <View style={styles.top}>
         <LanguageSwitch onDark />
@@ -135,11 +123,11 @@ const styles = StyleSheet.create({
   // gap keeps them apart in both directions.
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 50, gap: 12 },
   skipBtn: { flexShrink: 0 },
-  skip: { color: '#94A3B8', fontSize: 15, lineHeight: 22, fontWeight: '600', padding: 8 },
+  skip: { color: '#A8A8A8', fontSize: 15, lineHeight: 22, fontWeight: '600', padding: 8 },
   stage: { flex: 1, alignItems: 'center', justifyContent: 'flex-start', paddingTop: 12 },
   dock: { alignItems: 'center', marginTop: DOCK_GAP },
   title: { color: '#fff', fontSize: 28, fontWeight: '800', letterSpacing: -0.5, textAlign: 'center', marginBottom: 8 },
-  sub: { color: '#94A3B8', fontSize: 15, lineHeight: 22, textAlign: 'center', maxWidth: '88%' },
+  sub: { color: '#A8A8A8', fontSize: 15, lineHeight: 22, textAlign: 'center', maxWidth: '88%' },
   dots: { flexDirection: 'row', gap: 7, marginTop: 20, marginBottom: 20, alignItems: 'center' },
   dot: { height: 8, borderRadius: 4 },
   ctaWrap: { alignSelf: 'stretch', borderRadius: 28, shadowOpacity: 0 },
