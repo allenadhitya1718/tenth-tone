@@ -1,36 +1,21 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { I18nManager, Image, StyleSheet, Text, View } from 'react-native';
+import { I18nManager, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppleButton } from '@/components/AppleButton';
+import { BlinkingOwl } from '@/components/BlinkingOwl';
 import { DARK, GlassButton, GradientButton, TopGlow } from '@/components/DarkAuth';
 import { LanguageSwitch } from '@/components/LanguageSwitch';
 import { LegalSheet } from '@/components/LegalSheet';
-import { LogoMark } from '@/components/LogoMark';
 import { ErrorBox, type ErrorMsg } from '@/components/ui';
 import { toErrorMsg } from '@/hooks/useAuthError';
 
-// Dark welcome: the glowing FLYP logo under a tilted three-screen showcase of
-// the real app, melting into the page; headline, then the two actions.
-const HERO_H = 300;
-
-function Card({ source, w, h, rot, dx, dy, top }: { source: number; w: number; h: number; rot: number; dx: number; dy: number; top?: boolean }) {
-  return (
-    <View
-      style={[
-        styles.card,
-        { width: w, height: h, transform: [{ translateX: dx }, { translateY: dy }, { rotate: `${rot}deg` }], opacity: top ? 1 : 0.75, zIndex: top ? 10 : 1 },
-        top && { borderWidth: 2, borderColor: 'rgba(255,255,255,0.22)', borderRadius: 24 },
-      ]}
-    >
-      <Image source={source} style={[StyleSheet.absoluteFill, { width: '100%', height: '100%', objectFit: 'cover' }]} accessibilityIgnoresInvertColors />
-    </View>
-  );
-}
+// Dark welcome (owner, 15 Dec 2026, option A "owl hero"): the Night Owl big
+// in the middle with its red eye blinking, the FLYP name and one line, then
+// the two actions. No app screenshots, so it never shows an old look.
 
 export default function Welcome() {
   const { t } = useTranslation();
@@ -38,8 +23,8 @@ export default function Welcome() {
   const [legal, setLegal] = useState(false);
   const [heroBox, setHeroBox] = useState(0);
   const rtl = I18nManager.isRTL;
-  // Short phones shrink the collage instead of squeezing the actions.
-  const scale = heroBox > 0 ? Math.min(1.3, (heroBox - 8) / HERO_H) : 1;
+  // Short phones get a smaller owl instead of squeezed actions.
+  const owl = heroBox > 0 ? Math.max(110, Math.min(200, heroBox - 24)) : 180;
 
   return (
     <View style={styles.root}>
@@ -51,16 +36,13 @@ export default function Welcome() {
         </View>
 
         <View style={styles.hero} onLayout={(e) => setHeroBox(e.nativeEvent.layout.height)}>
-          <View style={[styles.collage, { transform: [{ scale }] }]}>
-            <Card source={require('../../../assets/auth/shot-create.jpg')} w={135} h={230} rot={-12} dx={-55} dy={15} />
-            <Card source={require('../../../assets/auth/shot-live.jpg')} w={135} h={230} rot={12} dx={55} dy={15} />
-            <Card source={require('../../../assets/auth/shot-watch.jpg')} w={155} h={260} rot={0} dx={0} dy={0} top />
-            <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.7)', DARK.bg]} style={styles.fade} />
-          </View>
+          <BlinkingOwl size={owl} background={DARK.bg} />
         </View>
 
         <View style={styles.copy}>
-          <LogoMark width={190} />
+          <Text style={styles.wordmark} accessibilityRole="header">
+            FLYP
+          </Text>
           <Text style={styles.headline}>{t('welcome.tagline')}</Text>
         </View>
 
@@ -87,11 +69,9 @@ const styles = StyleSheet.create({
   safe: { flex: 1, paddingBottom: 14 },
   top: { paddingHorizontal: 20, paddingTop: 12, height: 56 },
   hero: { flex: 1, minHeight: 0, alignItems: 'center', justifyContent: 'center' },
-  collage: { width: 320, height: HERO_H, alignItems: 'center', justifyContent: 'center' },
-  card: { position: 'absolute', top: 10, borderRadius: 22, overflow: 'hidden', backgroundColor: '#11131F' },
-  fade: { position: 'absolute', start: -20, end: -20, bottom: 0, height: HERO_H * 0.32, zIndex: 20 },
-  copy: { alignItems: 'center', marginTop: -26, paddingHorizontal: 24 },
-  headline: { color: DARK.text, fontSize: 28, lineHeight: 34, fontWeight: '800', textAlign: 'center', marginTop: 16, marginBottom: 20, maxWidth: 330 },
+  copy: { alignItems: 'center', paddingHorizontal: 24 },
+  wordmark: { color: DARK.text, fontSize: 34, lineHeight: 40, fontWeight: '900', letterSpacing: 6 },
+  headline: { color: DARK.sub, fontSize: 17, lineHeight: 24, fontWeight: '600', textAlign: 'center', marginTop: 6, marginBottom: 26, maxWidth: 330 },
   actions: { width: '100%', maxWidth: 420, alignSelf: 'center', paddingHorizontal: 24, gap: 14 },
   legal: { fontSize: 13, lineHeight: 19, color: DARK.faint, textAlign: 'center', marginTop: 4 },
   legalLink: { color: DARK.link, fontWeight: '600' },
