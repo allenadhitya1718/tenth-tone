@@ -26,7 +26,9 @@ export function Discover() {
   const lives = useQuery({
     queryKey: liveKeys.list(),
     queryFn: fetchLiveStreams,
-    refetchInterval: focused ? 20_000 : false,
+    // Every 20 s while open; every 5 s while it shows "Couldn't load", so it
+    // comes back by itself soon after the connection does.
+    refetchInterval: (q) => (!focused ? false : q.state.status === 'error' ? 5_000 : 20_000),
   });
   const { refetch } = lives;
   const onRefresh = useCallback(() => {
