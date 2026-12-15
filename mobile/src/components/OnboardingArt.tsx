@@ -215,8 +215,8 @@ function Sim({ kind }: { kind: ArtKind }) {
 const PILL: Record<ArtKind, { text: string; side: 'start' | 'end'; top: number }> = {
   watch: { text: 'onboarding.pillWatch', side: 'end', top: ART_H * 0.27 },
   create: { text: 'onboarding.pillCreate', side: 'start', top: ART_H * 0.36 },
-  live: { text: 'onboarding.pillLive', side: 'start', top: ART_H * 0.42 },
-  chat: { text: 'onboarding.pillChat', side: 'end', top: ART_H * 0.15 },
+  live: { text: 'onboarding.pillLive', side: 'start', top: ART_H * 0.47 },
+  chat: { text: 'onboarding.pillChat', side: 'end', top: ART_H * 0.5 },
 };
 
 /** The one translated pill per slide that breaks out past the frame edge. */

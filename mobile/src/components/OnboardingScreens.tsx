@@ -277,5 +277,5 @@ const styles = StyleSheet.create({
   bubbleTxt: { color: W, fontSize: 12.5 },
   wave: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   holdPill: { alignSelf: 'center', marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#16A34A', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6, maxWidth: '90%' },
-  chatBar: { position: 'absolute', start: 10, end: 10, bottom: 60, flexDirection: 'row', alignItems: 'center', gap: 7 },
+  chatBar: { position: 'absolute', start: 10, end: 10, bottom: 16, flexDirection: 'row', alignItems: 'center', gap: 7 },
 });
