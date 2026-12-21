@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, I18nManager, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { clipKeys, fetchMyFollowingIds, fetchMyLikedClipIds, likeClip, unlikeClip } from '@/api/clipEngagement';
+import { clipKeys, fetchMyFollowingIds } from '@/api/clipEngagement';
 import { deleteHighlight, fetchSavedHighlightIds, highlightKeys, type LiveHighlight, saveHighlight, unsaveHighlight } from '@/api/highlights';
 import { follow } from '@/api/profiles';
 import { fetchMyRepostedIds, removeRepost, repostHighlight, repostKeys } from '@/api/reposts';
@@ -21,6 +21,7 @@ import { useAuth } from '@/providers/AuthProvider';
 
 import { bumpHighlightCount } from './cache';
 import { clipByKey } from './HighlightCover';
+import { useClipLike } from './useClipLike';
 
 // Toasts from the clip buttons sit under the feed's top tabs, not on them.
 const BELOW_TABS: ToastOptions = { place: 'belowTabs' };
@@ -52,12 +53,12 @@ export function ClipActionRail({ item }: { item: LiveHighlight }) {
 
   // Shared lists for every card: one query each, not one per page.
   const savedIds = useQuery({ queryKey: highlightKeys.savedIds(), queryFn: fetchSavedHighlightIds, staleTime: 60_000, retry: false });
-  const likedIds = useQuery({ queryKey: clipKeys.likedIds(), queryFn: fetchMyLikedClipIds, staleTime: 60_000, retry: false, enabled: !!me });
+  const like = useClipLike(item);
   const repostIds = useQuery({ queryKey: repostKeys.mineIds(), queryFn: fetchMyRepostedIds, staleTime: 60_000, retry: false, enabled: !!me });
   const followingIds = useQuery({ queryKey: clipKeys.followingIds(), queryFn: fetchMyFollowingIds, staleTime: 60_000, enabled: !!me && !isMine });
 
   const saved = savedIds.data?.has(item.id) ?? false;
-  const liked = likedIds.data?.has(item.id) ?? false;
+  const liked = like.liked;
   const reposted = repostIds.data?.has(item.id) ?? false;
   // The "+" only once we know you do not follow them yet (no flash of a
   // "+" on someone you follow).
@@ -79,19 +80,6 @@ export function ClipActionRail({ item }: { item: LiveHighlight }) {
       code === 'rate_limited' ? t('repost.tooMany') : code === 'not_allowed' || code === 'repost_not_allowed' ? t('repost.notAllowed') : t('live.errors.generic'),
     );
   };
-
-  const likeM = useMutation({
-    mutationFn: (next: boolean) => (next ? likeClip(item.id) : unlikeClip(item.id)),
-    onMutate: (next) => {
-      toggleIn(clipKeys.likedIds(), next);
-      bumpHighlightCount(qc, item.id, 'likes_count', next ? 1 : -1);
-    },
-    onError: (e, next) => {
-      toggleIn(clipKeys.likedIds(), !next);
-      bumpHighlightCount(qc, item.id, 'likes_count', next ? -1 : 1);
-      failed(e);
-    },
-  });
 
   const saveM = useMutation({
     mutationFn: (next: boolean) => (next ? saveHighlight(item.id) : unsaveHighlight(item.id)),
@@ -213,7 +201,7 @@ export function ClipActionRail({ item }: { item: LiveHighlight }) {
         ) : null}
       </View>
 
-      {likedIds.data ? (
+      {like.ready ? (
         <RailButton
           icon={liked ? 'heart' : 'heart-outline'}
           color={liked ? '#ff2d55' : '#fff'}
@@ -222,7 +210,7 @@ export function ClipActionRail({ item }: { item: LiveHighlight }) {
           selected={liked}
           onPress={() => {
             void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-            likeM.mutate(!liked);
+            like.setLiked(!liked);
           }}
         />
       ) : null}

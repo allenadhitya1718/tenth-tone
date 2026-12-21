@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
+import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { memo, useEffect, useRef, useState } from 'react';
@@ -15,6 +16,7 @@ import { useAppActive } from '@/lib/useAppActive';
 
 import { ClipActionRail } from './ClipActionRail';
 import { clipByKey, coverArtSize, coverFitOf, HighlightCover, highlightCoverUri } from './HighlightCover';
+import { useClipLike } from './useClipLike';
 
 // Deleting happens in the action column; FeedList asks here.
 export { highlightDeletedHere } from './ClipActionRail';
@@ -37,6 +39,7 @@ type Props = {
 // same frame as a video: the live's cover blurred behind, the cover in the
 // middle, the host and title at the bottom, and the minute playing while the
 // page is on screen. Tap to pause; with sound off, a tap turns it on.
+// Double tap likes.
 // The action column (creator, like, comment, save, repost, share, delete)
 // is ClipActionRail. A clip shown because someone you follow reposted it
 // carries "<name> reposted" above the creator (0176).
@@ -64,7 +67,7 @@ export const HighlightFeedCard = memo(function HighlightFeedCard({ item, height,
   // progress line shows that it is paused.
   const [flash] = useState(() => new Animated.Value(0));
   const [flashIcon, setFlashIcon] = useState<'play' | 'pause'>('pause');
-  const onPress = () => {
+  const singleTap = () => {
     if (muted) {
       onToggleMute();
       return;
@@ -75,6 +78,40 @@ export const HighlightFeedCard = memo(function HighlightFeedCard({ item, height,
     flash.stopAnimation();
     flash.setValue(1);
     Animated.timing(flash, { toValue: 0, duration: 650, delay: 250, useNativeDriver: true }).start();
+  };
+
+  // Double tap likes (never unlikes) with a big heart, like video posts and
+  // Instagram (owner, 22 Dec 2026). A single tap waits a moment to be sure it
+  // was not the first of two, then pauses or turns the sound on.
+  const like = useClipLike(item);
+  const [heart] = useState(() => new Animated.Value(0));
+  const lastTap = useRef(0);
+  const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (tapTimer.current) clearTimeout(tapTimer.current);
+  }, []);
+  const onPress = () => {
+    const now = Date.now();
+    if (now - lastTap.current < DOUBLE_TAP_MS) {
+      lastTap.current = 0;
+      if (tapTimer.current) clearTimeout(tapTimer.current);
+      tapTimer.current = null;
+      if (!like.ready) return;
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      like.setLiked(true);
+      heart.stopAnimation();
+      heart.setValue(0);
+      Animated.sequence([
+        Animated.spring(heart, { toValue: 1, useNativeDriver: true, friction: 4 }),
+        Animated.timing(heart, { toValue: 0, duration: 250, delay: 300, useNativeDriver: true }),
+      ]).start();
+      return;
+    }
+    lastTap.current = now;
+    tapTimer.current = setTimeout(() => {
+      tapTimer.current = null;
+      singleTap();
+    }, DOUBLE_TAP_MS);
   };
 
   return (
@@ -106,6 +143,13 @@ export const HighlightFeedCard = memo(function HighlightFeedCard({ item, height,
           </Animated.View>
         </View>
       </View>
+
+      <Animated.View
+        pointerEvents="none"
+        style={[styles.bigHeart, { opacity: heart, transform: [{ scale: heart.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }] }]}
+      >
+        <Ionicons name="heart" size={110} color="#ff2d55" />
+      </Animated.View>
 
       {active && muted ? (
         <View style={styles.mutedPill} pointerEvents="none">
@@ -210,7 +254,11 @@ function CaptionWithTags({ text }: { text: string }) {
   );
 }
 
+// Two taps closer than this are a double tap.
+const DOUBLE_TAP_MS = 260;
+
 const styles = StyleSheet.create({
+  bigHeart: { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, alignItems: 'center', justifyContent: 'center' },
   card: { width: '100%', backgroundColor: '#000000', overflow: 'hidden' },
   shade: { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, backgroundColor: 'rgba(0,4,33,0.55)' },
   // Full-screen cover: only a light veil, so the photo is the page.
