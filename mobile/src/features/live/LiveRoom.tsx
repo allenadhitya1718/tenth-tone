@@ -845,7 +845,8 @@ export function LiveRoom({ liveId, hostHint }: { liveId: string; hostHint: boole
                   tint="#ff2d55"
                 />
               ) : null}
-              {isLive && giftRecipients.length ? (
+              {/* No gift button while coins are off (App Review 2.1: no "coming soon" screens). */}
+              {WALLET_LAUNCHED && isLive && giftRecipients.length ? (
                 <Pressable onPress={() => setGiftsOpen(true)} accessibilityRole="button" accessibilityLabel={t('live.gifts.open')} style={styles.giftBtn} hitSlop={4}>
                   <Ionicons name="gift" size={22} color="#fff" />
                 </Pressable>

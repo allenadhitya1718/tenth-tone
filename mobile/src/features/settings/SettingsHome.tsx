@@ -10,6 +10,7 @@ import { Screen, TopBar } from '@/components/ui';
 import { LANGUAGES } from '@/i18n';
 import { signOut } from '@/lib/auth';
 import { useTheme, type ThemePref } from '@/providers/ThemeProvider';
+import { WALLET_LAUNCHED } from '@/features/wallet/launch';
 
 import { confirm, go, Group, RadioGroup, RadioRow, Row, SwitchRow, showError } from './components';
 import { useUpdateUserSettings, useUserSettings } from './hooks';
@@ -61,7 +62,8 @@ export function SettingsHome() {
         <Row icon="mail-outline" label={t('settings2.email.title')} onPress={() => go('/settings/email')} />
         <Row icon="phone-portrait-outline" label={t('settings2.devices.title')} onPress={() => go('/settings/devices')} />
         <Row icon="download-outline" label={t('settings2.data.title')} onPress={() => go('/settings/data')} />
-        <Row icon="wallet-outline" label={t('live.wallet.title')} onPress={() => go('/wallet')} />
+        {/* Hidden while coins are off (App Review 2.1: no "coming soon" screens). */}
+        {WALLET_LAUNCHED ? <Row icon="wallet-outline" label={t('live.wallet.title')} onPress={() => go('/wallet')} /> : null}
       </Group>
 
       <Group title={t('settings2.home.privacy')}>

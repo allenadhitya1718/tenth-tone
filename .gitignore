@@ -85,3 +85,6 @@ admin-dist/
 # App signing keys never go in the repo
 *.jks
 *.keystore
+
+# App Review demo logins (never commit)
+store-assets/REVIEWER-LOGIN.txt
