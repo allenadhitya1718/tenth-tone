@@ -27,9 +27,11 @@ type Props = {
   onClose: () => void;
   targetType: ReportTarget;
   targetId: string;
+  /** Added to the stored reason, e.g. which clip a report on its creator is about. */
+  note?: string;
 };
 
-export function ReportSheet({ visible, onClose, targetType, targetId }: Props) {
+export function ReportSheet({ visible, onClose, targetType, targetId, note }: Props) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const [picked, setPicked] = useState<number | null>(null);
@@ -47,7 +49,7 @@ export function ReportSheet({ visible, onClose, targetType, targetId }: Props) {
       return report({
         targetType,
         targetId,
-        reason: REASONS[picked ?? 0].stored + (extra ? `: ${extra}` : ''),
+        reason: (note ? `${note} ` : '') + REASONS[picked ?? 0].stored + (extra ? `: ${extra}` : ''),
       });
     },
     onSuccess: () => {

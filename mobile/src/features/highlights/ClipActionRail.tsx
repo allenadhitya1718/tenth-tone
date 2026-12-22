@@ -15,6 +15,7 @@ import { showAlert } from '@/components/Dialog';
 import { showToast, type ToastOptions } from '@/components/Toast';
 import { go, isImageUrl, userPath } from '@/features/discover/nav';
 import { formatCount } from '@/features/feed/format';
+import { ReportSheet } from '@/features/safety/ReportSheet';
 import { SendToSheet } from '@/features/share/SendToSheet';
 import { ClipSoundDisc } from '@/features/stories/ClipSoundDisc';
 import { useAuth } from '@/providers/AuthProvider';
@@ -63,6 +64,7 @@ export function ClipActionRail({ item }: { item: LiveHighlight }) {
   // The "+" only once we know you do not follow them yet (no flash of a
   // "+" on someone you follow).
   const [followSent, setFollowSent] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const showFollow = !isMine && !!me && followingIds.isSuccess && !followingIds.data.has(item.host_id) && !followSent;
 
   const toggleIn = (key: readonly unknown[], next: boolean) =>
@@ -244,12 +246,16 @@ export function ClipActionRail({ item }: { item: LiveHighlight }) {
         />
       ) : null}
       <RailButton icon="arrow-redo" a11y={t('feed.share')} onPress={() => setShareOpen(true)} />
+      {/* Report (App Review 1.2), as on video posts. The reports table has no
+          clip type yet, so it is filed on the creator with the clip's id. */}
+      {!isMine && me ? <RailButton icon="flag-outline" a11y={t('ugc.report')} onPress={() => setReportOpen(true)} /> : null}
       {isMine ? <RailButton icon="trash-outline" a11y={t('live.highlight.delete')} busy={deleting} onPress={remove} /> : null}
       {/* Use this clip's sound in your story (client item 6), as TikTok's disc. */}
       {isMine || !item.host?.is_private ? (
         <ClipSoundDisc highlightId={item.id} cover={isImageUrl(item.cover_url) ? item.cover_url : avatar} hostName={host} />
       ) : null}
 
+      <ReportSheet visible={reportOpen} onClose={() => setReportOpen(false)} targetType="user" targetId={item.host_id} note={`[clip ${item.id}]`} />
       {shareOpen ? (
         <SendToSheet
           videoId={item.id}

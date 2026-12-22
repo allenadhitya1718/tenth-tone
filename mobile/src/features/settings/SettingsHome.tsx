@@ -123,7 +123,7 @@ export function SettingsHome() {
       </Group>
 
       <Group title={t('settings2.home.accountStatus')}>
-        <Row icon="pause-circle-outline" label={t('settings2.status.deactivateTitle')} onPress={() => go('/settings/account-status')} />
+        <Row icon="pause-circle-outline" label={t('settings2.home.accountStatus')} onPress={() => go('/settings/account-status')} />
         <Row
           icon="trash-outline"
           danger
