@@ -48,7 +48,9 @@ export default function Onboarding() {
   const DOCK = 232 + DOCK_GAP; // title block + dots + button, plus the gap
   // 50 top bar, 24 root padding (6 + 18), 12 stage padding.
   const room = height - insets.top - insets.bottom - 50 - 24 - 12 - DOCK;
-  const scale = Math.min((width * 0.7) / ART_W, (height * 0.6) / ART_H, room / ART_H, 1.25);
+  // Tablets: the frame grows to use the screen (it was capped at 1.25 and sat
+  // small in a sea of black on iPad); phones are limited by their height first.
+  const scale = Math.min((width * 0.7) / ART_W, (height * 0.6) / ART_H, room / ART_H, 1.6);
   const last = idx === SLIDES.length - 1;
   const rtl = I18nManager.isRTL;
 
