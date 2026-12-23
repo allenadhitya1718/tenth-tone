@@ -88,3 +88,5 @@ admin-dist/
 
 # App Review demo logins (never commit)
 store-assets/REVIEWER-LOGIN.txt
+
+.vercel
