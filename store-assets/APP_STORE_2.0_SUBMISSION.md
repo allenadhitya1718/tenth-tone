@@ -265,12 +265,12 @@ ATT prompt).
 | iPad 13" | 2048 × 2732 | `store-assets/app-store-2.0/ipad-13/en` and `/ar` |
 
 Same design as the 1.0.1 listing: navy background with a glow, a two-line
-headline and a short line, and the real app screen in a rounded card. Upload
-the `en` set to English (U.S.) and the `ar` set to Arabic. Five per device:
-welcome, For You feed, profile, add a place, privacy controls. The app
-screens inside are the English interface in both sets. Made by
-`make_store_shots.py` (kept outside the repo); they show account names, so
-they are not committed.
+headline and a short line, and an app screen in a rounded card. Upload the
+`en` set to English (U.S.) and the `ar` set to Arabic. Five per device:
+welcome, For You feed, live audio room, walkie-talkie chat, camera. The
+cards hold the app's own drawn screens (the intro tour's mock-ups, in each
+language), not captures of real accounts. Made by `make_store_shots.py`
+(kept outside the repo).
 
 ---
 
