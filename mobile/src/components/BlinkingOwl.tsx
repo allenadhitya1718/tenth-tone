@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { Image, View } from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -44,7 +44,9 @@ export function BlinkingOwl({ size, background = '#000000', every = 2600 }: { si
     <View style={{ width: size, height: size }} accessible accessibilityRole="image" accessibilityLabel="FLYP">
       <Image
         source={require('../../assets/owl-splash.png')}
-        style={StyleSheet.absoluteFill}
+        // An explicit size, not absoluteFill: on the web an Image without a
+        // width and height takes the picture's own 512 px size.
+        style={{ width: size, height: size }}
         resizeMode="contain"
         accessibilityIgnoresInvertColors
       />
