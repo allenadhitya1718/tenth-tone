@@ -261,12 +261,16 @@ ATT prompt).
 
 | Device slot | Size | Source |
 |---|---|---|
-| iPhone 6.9" | 1290 × 2796 (or 1320 × 2868) | `store-assets/screenshots-ios-2.0/` |
-| iPad 13" | 2048 × 2732 (or 2064 × 2752) | `store-assets/screenshots-ipad-2.0/` |
+| iPhone 6.9" | 1290 × 2796 | `store-assets/app-store-2.0/iphone-6.9/en` and `/ar` |
+| iPad 13" | 2048 × 2732 | `store-assets/app-store-2.0/ipad-13/en` and `/ar` |
 
-Only the app's own screens, no phone status bar, no Android bars, no device
-frames, no mention of other platforms. Show: Home feed, Explore (live), a live
-audio room, a chat with walkie-talkie, the friends map, and a profile.
+Same design as the 1.0.1 listing: navy background with a glow, a two-line
+headline and a short line, and the real app screen in a rounded card. Upload
+the `en` set to English (U.S.) and the `ar` set to Arabic. Five per device:
+welcome, For You feed, profile, add a place, privacy controls. The app
+screens inside are the English interface in both sets. Made by
+`make_store_shots.py` (kept outside the repo); they show account names, so
+they are not committed.
 
 ---
 
