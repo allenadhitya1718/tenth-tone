@@ -4,15 +4,15 @@
   "rewrites": [
     {
       "source": "/live/:id",
-      "destination": "/open.html"
+      "destination": "/open"
     },
     {
       "source": "/v/:id",
-      "destination": "/open.html"
+      "destination": "/open"
     },
     {
       "source": "/u/:id",
-      "destination": "/open.html"
+      "destination": "/open"
     }
   ],
   "headers": [
