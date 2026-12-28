@@ -173,14 +173,13 @@ export function SoundPicker({
 
   // From the phone: pick, upload, and it is the story's sound straight away
   // (it also stays in "My audio" for the next one).
-  const addOwn = async (pick: () => Promise<OwnAudio | null>) => {
+  const addOwn = async (pick: (onPicked: () => void) => Promise<OwnAudio | null>) => {
     if (adding !== null) return;
     pauseIfPlaying(player);
     setPreviewId(null);
     try {
-      const own = await pick();
+      const own = await pick(() => setAdding(0));
       if (!own) return;
-      setAdding(0);
       const sound = await addMySound(own.media, own.title, own.seconds, (sent, total) =>
         setAdding(total > 0 ? Math.min(99, Math.round((sent / total) * 100)) : 0),
       );
@@ -190,6 +189,7 @@ export function SoundPicker({
     } catch (e) {
       const code = e instanceof ApiError ? e.code : '';
       if (code === 'bad_type') showAlert(t('myAudio.badType'));
+      else if (code === 'no_sound') showAlert(t('myAudio.noSound'));
       else if (code === 'too_long' || code === 'bad_duration') showAlert(t('myAudio.tooLong'));
       else if (code === 'sound_limit') showAlert(t('myAudio.limit'));
       else if (code === 'file_too_large') showAlert(t('myAudio.tooBig', { mb: Number((e as ApiError).message) || 15 }));

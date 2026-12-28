@@ -1,5 +1,6 @@
 {
   "myAudio": {
+    "noSound": "Cette vidéo n’a pas de son. Choisissez-en une autre.",
     "tab": "Mes sons",
     "lead": "Ajoutez un son de votre téléphone à vos stories.",
     "file": "Fichier audio",
@@ -20,7 +21,7 @@
     "remove": "Supprimer"
   },
   "voicePhotos": {
-    "title": "Autres photos",
+    "title": "Photos",
     "sub": "Jusqu’à 10. Elles défilent pendant votre voix.",
     "add": "Ajouter des photos",
     "count": "{{n}} sur 10",
@@ -29,6 +30,9 @@
     "failed": "Impossible d’ajouter ces photos. Réessayez."
   },
   "liveAttach": {
+    "removeQ": "Retirer du direct ?",
+    "removeBody": "Cela disparaîtra pour tout le monde.",
+    "remove": "Retirer",
     "open": "Envoyer une photo ou un fichier",
     "sub": "Tout le monde dans le direct le verra.",
     "photo": "Photo",

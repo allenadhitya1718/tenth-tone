@@ -159,7 +159,7 @@ export function useLiveComments(liveId: Uuid, enabled: boolean, hidden: Readonly
           media_mime: row.media_mime,
           user: user ?? { id: row.user_id, name: null, handle: null, avatar_url: null } });
       });
-    });
+    }, (id) => active && setComments((list) => (list.some((c) => c.id === id) ? list.filter((c) => c.id !== id) : list)));
     return () => {
       active = false;
       unsub();

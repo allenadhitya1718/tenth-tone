@@ -45,6 +45,7 @@ import {
   leaveLiveStage,
   leaveLiveStream,
   liveKeys,
+  deleteLiveComment,
   postLiveComment,
   removeLiveGuest,
   requestToJoinLive,
@@ -356,6 +357,23 @@ export function LiveRoom({ liveId, hostHint }: { liveId: string; hostHint: boole
   // ---------- the host's photos and files (client, 28 Dec 2026) ----------
   const attach = useHostAttach(liveId, chat.remove);
   const [photo, setPhoto] = useState<string | null>(null);
+  // A photo sent to the whole live by mistake can be taken back.
+  const removeChatLine = chat.remove;
+  const takeBack = useCallback(
+    (c: LiveComment) =>
+      showAlert(t('liveAttach.removeQ'), t('liveAttach.removeBody'), [
+        { text: t('common.cancel'), style: 'cancel' },
+        {
+          text: t('liveAttach.remove'),
+          style: 'destructive',
+          onPress: () =>
+            void deleteLiveComment(c.id)
+              .then(() => removeChatLine(c.id))
+              .catch(() => showAlert(t('liveAttach.failed'))),
+        },
+      ]),
+    [t, removeChatLine],
+  );
   const onAttachment = useCallback(
     (c: LiveComment) => {
       if (!c.media_url) return;
@@ -493,10 +511,11 @@ export function LiveRoom({ liveId, hostHint }: { liveId: string; hostHint: boole
   const [modTarget, setModTarget] = useState<ModerationTarget | null>(null);
   const onComment = useCallback(
     (c: LiveComment) => {
+      if (c.user?.id === me && c.media_url) return takeBack(c);
       if (!c.user || c.user.id === me) return;
       setModTarget({ kind: 'comment', user: c.user, text: c.text });
     },
-    [me, setModTarget],
+    [me, setModTarget, takeBack],
   );
   const onSpeaker = useCallback((s: StageSpeaker) => setModTarget({ kind: 'speaker', user: s.user }), [setModTarget]);
   const modUserId = modTarget && modTarget.kind !== 'stream' ? modTarget.user.id : null;

@@ -1,5 +1,6 @@
 {
   "myAudio": {
+    "noSound": "Video ini tidak ada suaranya. Pilih yang lain.",
     "tab": "Audio saya",
     "lead": "Tambahkan audio dari ponselmu untuk story-mu.",
     "file": "File audio",
@@ -20,7 +21,7 @@
     "remove": "Hapus"
   },
   "voicePhotos": {
-    "title": "Foto lainnya",
+    "title": "Foto",
     "sub": "Maksimal 10. Berganti saat suaramu diputar.",
     "add": "Tambah foto",
     "count": "{{n}} dari 10",
@@ -29,6 +30,9 @@
     "failed": "Foto gagal ditambahkan. Coba lagi."
   },
   "liveAttach": {
+    "removeQ": "Hapus dari live?",
+    "removeBody": "Ini akan hilang untuk semua orang.",
+    "remove": "Hapus",
     "open": "Kirim foto atau file",
     "sub": "Semua orang di live akan melihatnya.",
     "photo": "Foto",

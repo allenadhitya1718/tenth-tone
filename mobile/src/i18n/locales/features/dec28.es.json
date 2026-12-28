@@ -1,5 +1,6 @@
 {
   "myAudio": {
+    "noSound": "Este video no tiene sonido. Elige otro.",
     "tab": "Mi audio",
     "lead": "Añade audio de tu teléfono y úsalo en tus historias.",
     "file": "Archivo de audio",
@@ -20,7 +21,7 @@
     "remove": "Eliminar"
   },
   "voicePhotos": {
-    "title": "Más fotos",
+    "title": "Fotos",
     "sub": "Hasta 10. Cambian mientras suena tu voz.",
     "add": "Añadir fotos",
     "count": "{{n}} de 10",
@@ -29,6 +30,9 @@
     "failed": "No se pudieron añadir. Inténtalo de nuevo."
   },
   "liveAttach": {
+    "removeQ": "¿Quitar del directo?",
+    "removeBody": "Desaparecerá para todos.",
+    "remove": "Quitar",
     "open": "Enviar una foto o un archivo",
     "sub": "Lo verán todos en el directo.",
     "photo": "Foto",

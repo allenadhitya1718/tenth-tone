@@ -1,5 +1,6 @@
 {
   "myAudio": {
+    "noSound": "This video has no sound. Choose another one.",
     "tab": "My audio",
     "lead": "Add audio from your phone and use it on your stories.",
     "file": "Audio file",
@@ -20,7 +21,7 @@
     "remove": "Remove"
   },
   "voicePhotos": {
-    "title": "More photos",
+    "title": "Photos",
     "sub": "Up to 10 in all. They change while your voice plays.",
     "add": "Add photos",
     "count": "{{n}} of 10",
@@ -29,6 +30,9 @@
     "failed": "Couldn’t add those photos. Try again."
   },
   "liveAttach": {
+    "removeQ": "Remove from the live?",
+    "removeBody": "It disappears for everyone.",
+    "remove": "Remove",
     "open": "Send a photo or file",
     "sub": "Everyone in the live will see it.",
     "photo": "Photo",

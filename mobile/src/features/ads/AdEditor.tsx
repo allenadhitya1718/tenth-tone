@@ -19,6 +19,7 @@ import { NotFoundState } from '@/components/NotFoundState';
 import { showToast } from '@/components/Toast';
 import { AppText, Button, Screen, TextField, TopBar } from '@/components/ui';
 import { HighlightCover, highlightCoverUri } from '@/features/highlights/HighlightCover';
+import { formatClock } from '@/features/stories/SoundPicker';
 import { LANGUAGES } from '@/i18n';
 import { reportError } from '@/lib/errorReport';
 import { useLeaveGuard } from '@/lib/useLeaveGuard';
@@ -125,7 +126,7 @@ function Form({ ad, owner, clipId }: { ad?: MyAd; owner: UserSummary; clipId?: s
   const button: AdCta = kind === 'business' ? cta : kind === 'profile' ? 'follow' : 'listen';
 
   async function send() {
-    if (saving) return;
+    if (saving || sent) return;
     // Checked here in the order of the form, so the first thing to fix is named.
     const url = kind === 'business' ? cleanLink(link) : null;
     if (kind === 'business' && !picture && !imageUrl) return showAlert(t('ads.err_image'));
@@ -195,8 +196,9 @@ function Form({ ad, owner, clipId }: { ad?: MyAd; owner: UserSummary; clipId?: s
           ) : clips.data?.length ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
               {clips.data.map((c) => (
+                // Named underneath: two clips on the default cover look the same.
+                <View key={c.id} style={{ width: 90, gap: 4 }}>
                 <Pressable
-                  key={c.id}
                   onPress={() => set(setClip)(c.id)}
                   style={[styles.clip, { borderColor: clip === c.id ? tint : 'transparent' }]}
                   accessibilityRole="radio"
@@ -206,6 +208,10 @@ function Form({ ad, owner, clipId }: { ad?: MyAd; owner: UserSummary; clipId?: s
                   <HighlightCover uri={highlightCoverUri(c.cover_url, owner.avatar_url)} hostName="" compact />
                   {clip === c.id ? <Ionicons name="checkmark-circle" size={24} color="#fff" style={styles.clipTick} /> : null}
                 </Pressable>
+                <AppText muted numberOfLines={2} style={{ fontSize: 12, textAlign: 'center' }}>
+                  {`${c.title ? `${c.title} · ` : ''}\u2066${formatClock(c.duration_ms / 1000)}\u2069`}
+                </AppText>
+                </View>
               ))}
             </ScrollView>
           ) : (
@@ -231,7 +237,7 @@ function Form({ ad, owner, clipId }: { ad?: MyAd; owner: UserSummary; clipId?: s
           placeholder={t('ads.textPh')}
           maxLength={200}
           multiline
-          style={{ minHeight: 76, textAlignVertical: 'top', paddingTop: 12 }}
+          style={{ height: undefined, textAlignVertical: 'top', paddingTop: 14, paddingBottom: 14 }}
           accessibilityLabel={t('ads.text')}
         />
       </Section>
@@ -304,7 +310,7 @@ function Form({ ad, owner, clipId }: { ad?: MyAd; owner: UserSummary; clipId?: s
           {t('ads.editNote')}
         </AppText>
       ) : null}
-      <Button title={saving ? t('ads.sending') : t('ads.submit')} onPress={() => void send()} loading={saving} />
+      <Button title={saving || sent ? t('ads.sending') : t('ads.submit')} onPress={() => void send()} loading={saving || sent} />
     </Screen>
   );
 }

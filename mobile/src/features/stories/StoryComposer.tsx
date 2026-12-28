@@ -243,16 +243,18 @@ export function StoryComposer() {
       if (me) void qc.invalidateQueries({ queryKey: storyKeys.user(me) });
       // A toast, not a box to dismiss: the same as other confirmations.
       showToast(t('stories.posted'));
+      // Still busy on purpose: the screen closes a moment later, and going
+      // idle first woke the "Discard this story?" question over a story that
+      // was already up (phone test, 28 Dec 2026).
       if (router.canGoBack()) router.back();
       else router.replace('/');
     } catch (e) {
+      setBusy(false);
       const { title, body } = storyError(e, t, i18n.language);
       showAlert(title, body, [
         { text: t('common.cancel'), style: 'cancel' },
         { text: t('stories.retry'), onPress: () => void post() },
       ]);
-    } finally {
-      setBusy(false);
     }
   }
 

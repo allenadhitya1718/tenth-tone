@@ -244,16 +244,31 @@ export async function postVoiceClip({ audio, durationMs, title, cover, coverFit,
     if (verdict.blocked) throw new ApiError('content_blocked', verdict.message ?? undefined);
     coverUrl = await uploadToR2({ ...cover, mimeType: cover.mimeType || 'image/jpeg' });
   }
-  // Photos first, one after the other (the server allows only a few uploads
-  // at once); they are the first half of the progress when there are any.
-  const photos: string[] = coverUrl ? [coverUrl] : [];
-  const half = more.length ? 0.5 : 0;
-  for (const [i, m] of more.slice(0, 10 - photos.length).entries()) {
-    const verdict = await checkImage('live_cover', m);
-    if (verdict.blocked) throw new ApiError('content_blocked', verdict.message ?? undefined);
-    photos.push(await uploadToR2({ ...m, mimeType: 'image/jpeg' }));
-    onProgress?.(((i + 1) / more.length) * half);
-  }
+  // Photos first, three at a time (the server allows four open uploads; one
+  // by one, nine small photos took 45 seconds). They are most of the progress
+  // when there are any.
+  const extra = more.slice(0, coverUrl ? 9 : 10);
+  const urls: string[] = new Array(extra.length);
+  const half = extra.length ? 0.8 : 0;
+  let next = 0;
+  let done = 0;
+  let failed = false;
+  const worker = async () => {
+    while (!failed && next < extra.length) {
+      const i = next++;
+      try {
+        const verdict = await checkImage('live_cover', extra[i]);
+        if (verdict.blocked) throw new ApiError('content_blocked', verdict.message ?? undefined);
+        urls[i] = await uploadToR2({ ...extra[i], mimeType: 'image/jpeg' });
+      } catch (e) {
+        failed = true;
+        throw e;
+      }
+      onProgress?.((++done / extra.length) * half);
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+  const photos: string[] = [...(coverUrl ? [coverUrl] : []), ...urls];
   const url = await uploadToR2({ ...audio, mimeType: 'audio/mp4', name: 'voice.m4a' }, (sent, total) =>
     onProgress?.(half + (total > 0 ? Math.min(1, sent / total) : 0) * (1 - half)),
   );

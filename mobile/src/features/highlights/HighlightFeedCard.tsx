@@ -16,6 +16,7 @@ import { useAppActive } from '@/lib/useAppActive';
 
 import { ClipActionRail } from './ClipActionRail';
 import { clipByKey, coverArtSize, coverFitOf, HighlightCover, highlightCoverUri } from './HighlightCover';
+import { slideAt } from './slides';
 import { useClipLike } from './useClipLike';
 
 // Deleting happens in the action column; FeedList asks here.
@@ -254,11 +255,7 @@ function Sound({
 
   const total = status.duration > 0 ? status.duration : item.duration_ms / 1000;
   const pct = total ? Math.min(1, status.currentTime / total) : 0;
-  // Every photo gets an equal share of the clip, kept between 3 and 8 seconds:
-  // a long clip goes round again, a short one still gives each time to be seen.
-  const count = item.photo_urls?.length ?? 0;
-  const each = count ? Math.min(8, Math.max(3, total / count)) : 0;
-  const slide = each ? Math.floor(status.currentTime / each) % count : 0;
+  const slide = slideAt(status.currentTime, total, item.photo_urls?.length ?? 0);
   useEffect(() => {
     onSlide?.(slide);
   }, [slide, onSlide]);

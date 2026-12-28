@@ -18,6 +18,7 @@ import { MorePhotos } from './MorePhotos';
 import { isImageUrl } from '@/features/discover/nav';
 import { useCoverEditing } from '@/features/highlights/CoverEditor';
 import { type CoverFit, CoverFitPicker, HighlightCover } from '@/features/highlights/HighlightCover';
+import { slideAt } from '@/features/highlights/slides';
 import { formatClock } from '@/features/stories/SoundPicker';
 import { pauseIfPlaying, voiceSessionActive } from '@/lib/audioSession';
 import { reportError } from '@/lib/errorReport';
@@ -173,6 +174,10 @@ export function VoiceClipMaker() {
 
   // Without a cover of their own, the first added photo is the cover.
   const shownCover = !ce.cover && more.length ? more[0].uri : ce.shownUri;
+  // While the voice plays, the photos change here exactly as they will in the
+  // feed (it said so and stood still: phone test, 28 Dec 2026).
+  const slides = [...(ce.cover ? [ce.shownUri] : []), ...more.map((m) => m.uri)];
+  const stageCover = clip && slides.length > 1 ? slides[slideAt(status.currentTime, clip.ms / 1000, slides.length)] : shownCover;
   const coverSource = ce.cover || more.length ? 'coverChosen' : myPhoto ? 'coverFromProfile' : 'coverBrand';
   const elapsedS = rec.recording ? rec.durationMs / 1000 : 0;
   const nearEnd = rec.recording && elapsedS >= MAX_S - WARN_S;
@@ -182,11 +187,11 @@ export function VoiceClipMaker() {
     <Screen header={header}>
       {/* The picture that goes with the voice, as it will be posted. */}
       <View style={[styles.stage, { backgroundColor: colors.bg2 }]}>
-        <HighlightCover uri={shownCover} hostName={myName} blurRadius={18} />
+        <HighlightCover uri={stageCover} hostName={myName} blurRadius={18} fadeMs={250} />
         <View style={styles.shade} />
         {(
           <View style={[styles.art, PREVIEW_ART[coverFit]]}>
-            <HighlightCover uri={shownCover} hostName={myName} compact />
+            <HighlightCover uri={stageCover} hostName={myName} compact fadeMs={250} />
           </View>
         )}
       </View>

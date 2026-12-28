@@ -1,5 +1,6 @@
 {
   "myAudio": {
+    "noSound": "Bu videoda ses yok. Başka bir tane seçin.",
     "tab": "Seslerim",
     "lead": "Telefonundan ses ekle ve hikâyelerinde kullan.",
     "file": "Ses dosyası",
@@ -20,7 +21,7 @@
     "remove": "Kaldır"
   },
   "voicePhotos": {
-    "title": "Daha fazla fotoğraf",
+    "title": "Fotoğraflar",
     "sub": "Toplam 10. Sesin çalarken değişirler.",
     "add": "Fotoğraf ekle",
     "count": "{{n}}/10",
@@ -29,6 +30,9 @@
     "failed": "Fotoğraflar eklenemedi. Tekrar dene."
   },
   "liveAttach": {
+    "removeQ": "Yayından kaldırılsın mı?",
+    "removeBody": "Herkes için kaybolur.",
+    "remove": "Kaldır",
     "open": "Fotoğraf veya dosya gönder",
     "sub": "Yayındaki herkes görecek.",
     "photo": "Fotoğraf",

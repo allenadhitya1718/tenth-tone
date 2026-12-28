@@ -151,7 +151,7 @@ export function TextField({ secure, style, ...rest }: TextInputProps & { secure?
   const { t } = useTranslation();
   const [hidden, setHidden] = useState(true);
   return (
-    <View style={[styles.field, { backgroundColor: colors.bg2, borderColor: colors.border }]}>
+    <View style={[styles.field, rest.multiline && styles.fieldTall, { backgroundColor: colors.bg2, borderColor: colors.border }]}>
       <TextInput
         placeholderTextColor={colors.muted}
         {...rest}
@@ -240,6 +240,8 @@ const styles = StyleSheet.create({
     height: 52,
     marginBottom: 12,
   },
+  // Several lines: grows with the text instead of clipping it at one row.
+  fieldTall: { height: undefined, minHeight: 100, alignItems: 'stretch' },
   fieldInput: { flex: 1, fontSize: 16, height: '100%' },
   errorBox: { borderRadius: 12, padding: 12, marginBottom: 12 },
   link: { fontSize: 14, fontWeight: '700' },

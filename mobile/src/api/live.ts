@@ -245,6 +245,7 @@ export async function joinLiveReactions(
 export function subscribeToLiveComments(
   liveStreamId: Uuid,
   cb: (row: LiveCommentRow) => void,
+  onRemoved?: (id: Uuid) => void,
 ): Unsubscribe {
   const ch = supabase
     .channel(listenerTopic('live-comments-' + liveStreamId))
@@ -258,6 +259,12 @@ export function subscribeToLiveComments(
       },
       (payload: RealtimePostgresInsertPayload<LiveCommentRow>) => cb(payload.new),
     )
+    // Taken back: gone from every phone in the live. A delete carries only the
+    // id and cannot be filtered by live, so an unknown id is simply ignored.
+    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'live_comments' }, (payload) => {
+      const id = (payload.old as { id?: Uuid }).id;
+      if (id) onRemoved?.(id);
+    })
     .subscribe();
   return () => {
     void supabase.removeChannel(ch);
@@ -321,6 +328,13 @@ export async function postLiveComment(
     } catch {}
   });
   return data;
+}
+
+/** The author or the live's host takes a chat line back (0016). */
+export async function deleteLiveComment(id: Uuid): Promise<void> {
+  const { data, error } = await supabase.from('live_comments').delete().eq('id', id).select('id');
+  if (error) throw new ApiError('unexpected', error.message);
+  if (!data?.length) throw new ApiError('not_found');
 }
 
 // The host's photo or file (client item 3, 28 Dec 2026). The database lets
