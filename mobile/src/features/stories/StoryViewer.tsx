@@ -440,6 +440,8 @@ export function StoryViewer({ userId }: { userId: string }) {
 
   const ownerName = isMine ? t('stories.yourStory') : owner.data?.name || owner.data?.handle || '';
   const ownerAvatar = owner.data?.avatar_url ?? null;
+  // No photo: the first letter, as on the profile. Array.from keeps emoji whole.
+  const ownerInitial = Array.from((owner.data?.name || owner.data?.handle || '').trim())[0]?.toUpperCase();
   const ago = timeAgo(story.created_at, t, i18n.language);
   const a11yLabel = [
     t('stories.storyOf', { n: index + 1, total: list.length, name: ownerName }),
@@ -537,6 +539,8 @@ export function StoryViewer({ userId }: { userId: string }) {
               <View style={styles.avatar}>
                 {ownerAvatar ? (
                   <Image source={{ uri: ownerAvatar }} style={StyleSheet.absoluteFill} contentFit="cover" />
+                ) : ownerInitial ? (
+                  <Text style={{ color: '#fff', fontWeight: '800', fontSize: 15 }}>{ownerInitial}</Text>
                 ) : (
                   <Ionicons name="person" size={18} color="#fff" />
                 )}

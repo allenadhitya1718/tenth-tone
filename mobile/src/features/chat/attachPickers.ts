@@ -188,7 +188,8 @@ export async function pickDocument(): Promise<PickedDocument | null> {
 export function formatBytes(bytes: number, locale?: string): string {
   const fmt = (n: number, digits: number) => {
     try {
-      return n.toLocaleString(locale, { maximumFractionDigits: digits });
+      // "431 KB", never "٤٣١ KB": the unit is Latin, so the digits are too.
+      return n.toLocaleString(locale?.startsWith('ar') ? 'en' : locale, { maximumFractionDigits: digits });
     } catch {
       return n.toFixed(digits);
     }

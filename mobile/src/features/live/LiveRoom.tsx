@@ -800,7 +800,7 @@ export function LiveRoom({ liveId, hostHint }: { liveId: string; hostHint: boole
           <View style={styles.bannerSlot}>
             <GiftBanner event={banner.current} onDone={banner.shift} />
           </View>
-          <CommentList comments={chat.comments} gifts={giftLines} loading={chat.loading} failed={chat.failed} onComment={onComment} onAttachment={onAttachment} />
+          <CommentList me={me} comments={chat.comments} gifts={giftLines} loading={chat.loading} failed={chat.failed} onComment={onComment} onAttachment={onAttachment} />
 
           <View style={[styles.bar, { paddingBottom: composerBottom }]}>
             <View style={styles.inputWrap}>
@@ -1084,10 +1084,12 @@ const CommentList = memo(function CommentList({
   gifts,
   loading,
   failed,
+  me,
   onComment,
   onAttachment,
 }: {
   comments: LiveComment[];
+  me: string | null;
   gifts: GiftLine[];
   loading: boolean;
   failed: boolean;
@@ -1132,7 +1134,7 @@ const CommentList = memo(function CommentList({
       }
       renderItem={({ item }) =>
         item.kind === 'comment' ? (
-          <CommentRow comment={item.c} onPress={onComment} onAttachment={onAttachment} />
+          <CommentRow comment={item.c} me={me} onPress={onComment} onAttachment={onAttachment} />
         ) : (
           <View style={[styles.comment, styles.giftLine]} accessible accessibilityLabel={t('live.gifts.banner', { sender: item.g.sender, gift: item.g.gift })}>
             <Text style={styles.commentText}>
@@ -1148,10 +1150,12 @@ const CommentList = memo(function CommentList({
 
 const CommentRow = memo(function CommentRow({
   comment,
+  me,
   onPress,
   onAttachment,
 }: {
   comment: LiveComment;
+  me: string | null;
   onPress: (c: LiveComment) => void;
   onAttachment: (c: LiveComment) => void;
 }) {
@@ -1163,9 +1167,17 @@ const CommentRow = memo(function CommentRow({
       <View style={[styles.comment, styles.attachRow]}>
         <Avatar uri={comment.user?.avatar_url} name={name} size={26} />
         <View style={{ flexShrink: 1, gap: 5 }}>
-          <Text style={[styles.commentText, styles.commentName]} numberOfLines={1}>
-            {name}
-          </Text>
+          <View style={styles.attachHead}>
+            <Text style={[styles.commentText, styles.commentName, { flexShrink: 1 }]} numberOfLines={1}>
+              {name}
+            </Text>
+            {/* In sight, not only on a long press: a photo sent by mistake is urgent. */}
+            {comment.user?.id === me ? (
+              <Pressable onPress={() => onPress(comment)} hitSlop={12} accessibilityRole="button">
+                <Text style={styles.attachRemove}>{t('liveAttach.remove')}</Text>
+              </Pressable>
+            ) : null}
+          </View>
           <Pressable
             onPress={() => onAttachment(comment)}
             onLongPress={() => onPress(comment)}
@@ -1294,6 +1306,8 @@ const styles = StyleSheet.create({
   comment: { flexDirection: 'row', alignItems: 'flex-start', alignSelf: 'flex-start', gap: 6, paddingVertical: 4, paddingHorizontal: 8, marginVertical: 2, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.28)', maxWidth: '100%' },
   commentText: { color: '#fff', fontSize: 14, lineHeight: 19, flexShrink: 1, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 3 },
   attachRow: { alignItems: 'flex-start' },
+  attachHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  attachRemove: { color: '#fff', fontSize: 13, fontWeight: '700', textDecorationLine: 'underline' },
   attachPhoto: { width: 168, height: 126, borderRadius: 12, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.15)' },
   attachFile: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.18)' },
   attachName: { color: '#fff', fontSize: 13.5, fontWeight: '700' },
