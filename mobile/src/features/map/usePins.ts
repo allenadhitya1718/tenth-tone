@@ -49,7 +49,7 @@ const has = (list: Row[] | undefined, id: string | undefined) => !!id && !!list?
 
 // Applies one realtime row to a cached list straight away, so a followed
 // friend's pin moves without waiting for a refetch. A row whose coordinates
-// were blanked (sharing stopped) disappears at once.
+// were blanked disappears at once (see pinsRefetchMs for sharing stopped).
 function patch<T extends Row>(list: T[] | undefined, row: Partial<UserLocationRow>): T[] | undefined {
   if (!list || !row.user_id) return list;
   if (row.lat == null || row.lng == null) return list.filter((r) => r.user_id !== row.user_id);
@@ -69,6 +69,13 @@ function patch<T extends Row>(list: T[] | undefined, row: Partial<UserLocationRo
   );
 }
 
+// How often the open map asks again. Moves arrive by realtime, but someone who
+// STOPS sharing does not: the read policy hides their row at once, so realtime
+// has nothing it may send and their last position stayed up for a minute. Ask
+// often while somebody is on the map; with nobody there, a minute is plenty.
+export const pinsRefetchMs = (live: boolean, count: number): number | false =>
+  !live ? false : count > 0 ? 15_000 : 60_000;
+
 // Friends sharing with me plus people whose permit I hold, live while the
 // map is on screen. `live` gates the realtime channel and polling.
 export function usePins(live: boolean) {
@@ -76,12 +83,12 @@ export function usePins(live: boolean) {
   const friends = useQuery({
     queryKey: locationKeys.friends(),
     queryFn: fetchFriendLocations,
-    refetchInterval: live ? 60_000 : false,
+    refetchInterval: (q) => pinsRefetchMs(live, q.state.data?.length ?? 0),
   });
   const tracked = useQuery({
     queryKey: locationKeys.tracked(),
     queryFn: fetchTrackedLocations,
-    refetchInterval: live ? 60_000 : false,
+    refetchInterval: (q) => pinsRefetchMs(live, q.state.data?.length ?? 0),
   });
 
   useEffect(() => {
