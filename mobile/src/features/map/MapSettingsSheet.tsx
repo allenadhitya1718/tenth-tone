@@ -52,6 +52,14 @@ export function MapSettingsSheet({ visible, settings, onClose, onTurnOn }: Props
     onSuccess: () => qc.invalidateQueries({ queryKey: locationKeys.settings() }),
     onError: fail,
   });
+  // Wider asks first: one stray tap must not show a position to all of FLYP.
+  const choose = (v: 'friends' | 'public') => {
+    if (v === 'friends') return visibility.mutate(v);
+    showAlert(t('map.publicQ'), t('map.publicBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('map.confirm'), onPress: () => visibility.mutate(v) },
+    ]);
+  };
   const stop = useMutation({
     mutationFn: async () => {
       await stopSharingLocation();
@@ -124,7 +132,7 @@ export function MapSettingsSheet({ visible, settings, onClose, onTurnOn }: Props
                   return (
                     <Pressable
                       key={v}
-                      onPress={() => !on && visibility.mutate(v)}
+                      onPress={() => !on && choose(v)}
                       disabled={visibility.isPending}
                       style={styles.row}
                       accessibilityRole="radio"

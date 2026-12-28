@@ -28,6 +28,8 @@
     "loadFailedRetry": "Impossible de charger. Touchez pour réessayer.",
     "retry": "Réessayer",
     "close": "Fermer",
+    "publicQ": "Montrer votre position à tout le monde ?",
+    "publicBody": "Toute personne sur FLYP pouvant voir votre profil verra où vous êtes sur la carte.",
     "confirm": "Confirmer",
     "send": "Envoyer",
     "someone": "Quelqu'un",

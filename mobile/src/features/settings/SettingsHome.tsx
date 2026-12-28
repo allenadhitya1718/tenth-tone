@@ -10,6 +10,7 @@ import { Screen, TopBar } from '@/components/ui';
 import { LANGUAGES } from '@/i18n';
 import { signOut } from '@/lib/auth';
 import { useTheme, type ThemePref } from '@/providers/ThemeProvider';
+import { useAmLive } from '@/features/map/live/useLiveLocation';
 import { WALLET_LAUNCHED } from '@/features/wallet/launch';
 
 import { confirm, go, Group, RadioGroup, RadioRow, Row, SwitchRow, showError } from './components';
@@ -28,6 +29,7 @@ export function SettingsHome() {
   const status = useQuery({ queryKey: settingsKeys.accountStatus(), queryFn: fetchAccountStatus });
   const settings = useUserSettings();
   const update = useUpdateUserSettings();
+  const amLive = useAmLive();
 
   const language = LANGUAGES.find((l) => l.code === i18n.language)?.native ?? i18n.language;
   const version = Constants.expoConfig?.version ?? '';
@@ -74,7 +76,7 @@ export function SettingsHome() {
           value={me.data ? t(me.data.is_private ? 'settings2.privacy.private' : 'settings2.privacy.public') : undefined}
           onPress={() => go('/settings/privacy')}
         />
-        <Row icon="map-outline" label={t('map.title')} onPress={() => go('/map')} />
+        <Row icon="map-outline" label={t('map.title')} value={amLive ? `🔴 ${t('map.live.label')}` : undefined} onPress={() => go('/map')} />
         <Row icon="ban-outline" label={t('settings2.blocked.title')} onPress={() => go('/settings/blocked')} />
         <Row icon="star-outline" label={t('settings2.closeFriends.title')} onPress={() => go('/settings/close-friends')} />
       </Group>

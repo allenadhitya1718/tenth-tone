@@ -28,6 +28,8 @@
     "loadFailedRetry": "加载失败，轻点重试。",
     "retry": "重试",
     "close": "关闭",
+    "publicQ": "向所有人显示你的位置？",
+    "publicBody": "FLYP 上所有能看到你主页的人都会在地图上看到你的位置。",
     "confirm": "确认",
     "send": "发送",
     "someone": "某人",

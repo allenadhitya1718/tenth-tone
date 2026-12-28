@@ -28,6 +28,8 @@
     "loadFailedRetry": "Could not load. Tap to try again.",
     "retry": "Try again",
     "close": "Close",
+    "publicQ": "Show your location to everyone?",
+    "publicBody": "Anyone on FLYP who can see your profile will see where you are on the map.",
     "confirm": "Confirm",
     "send": "Send",
     "someone": "Someone",

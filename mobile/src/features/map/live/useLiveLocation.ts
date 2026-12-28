@@ -13,6 +13,16 @@ export type MyLive = {
   mode: LiveMode | null;
 };
 
+/** Whether this phone is sharing live now, for the ways into the map: the
+ * person must see it is on after leaving the map too. */
+export function useAmLive(): boolean {
+  const local = useSyncExternalStore(subscribeLive, getLiveSnapshot);
+  useEffect(() => {
+    void loadLiveState();
+  }, []);
+  return isLiveUntil(local?.until);
+}
+
 // My live location for the map: what this phone runs, else what the server
 // says (live_until from the settings query). Ticks every 30 s so the time
 // left stays current, and drops the banner the moment the period ends.

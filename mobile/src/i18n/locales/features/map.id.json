@@ -28,6 +28,8 @@
     "loadFailedRetry": "Tidak dapat memuat. Ketuk untuk mencoba lagi.",
     "retry": "Coba lagi",
     "close": "Tutup",
+    "publicQ": "Tampilkan lokasimu ke semua orang?",
+    "publicBody": "Siapa saja di FLYP yang bisa melihat profilmu akan melihat posisimu di peta.",
     "confirm": "Konfirmasi",
     "send": "Kirim",
     "someone": "Seseorang",

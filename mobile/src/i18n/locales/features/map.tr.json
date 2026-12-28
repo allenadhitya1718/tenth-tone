@@ -28,6 +28,8 @@
     "loadFailedRetry": "Yüklenemedi. Tekrar denemek için dokun.",
     "retry": "Tekrar dene",
     "close": "Kapat",
+    "publicQ": "Konumun herkese gösterilsin mi?",
+    "publicBody": "FLYP'ta profilini görebilen herkes haritada nerede olduğunu görür.",
     "confirm": "Onayla",
     "send": "Gönder",
     "someone": "Biri",

@@ -5,6 +5,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
+  BackHandler,
   I18nManager,
   Linking,
   Pressable,
@@ -181,6 +182,18 @@ function MapScreen({
   const [followId, setFollowId] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // Android Back closes the open card or list first, then the map.
+  useFocusEffect(
+    useCallback(() => {
+      if (!sheetOpen && !selectedId) return;
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        if (selectedId) setSelectedId(null);
+        else setSheetOpen(false);
+        return true;
+      });
+      return () => sub.remove();
+    }, [sheetOpen, selectedId]),
+  );
   const [noteOpen, setNoteOpen] = useState(false);
   const [liveOpen, setLiveOpen] = useState(false);
   const myNote = settingsData ? liveNote(settingsData) : null;

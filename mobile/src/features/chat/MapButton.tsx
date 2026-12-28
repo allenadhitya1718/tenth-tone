@@ -5,6 +5,9 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { LIVE_RED } from '@/features/map/AvatarMarker';
+import { useAmLive } from '@/features/map/live/useLiveLocation';
+
 // The friends map's way in, at the top of Chats (owner: "eye catching", and
 // not in Discover): a gradient pill with a soft pulsing halo, like Snap Map.
 // The pulse stops when the phone asks for reduced motion.
@@ -12,6 +15,7 @@ export function MapButton() {
   const { t } = useTranslation();
   const [pulse] = useState(() => new Animated.Value(0));
   const [calm, setCalm] = useState(false);
+  const live = useAmLive();
 
   useEffect(() => {
     void AccessibilityInfo.isReduceMotionEnabled().then(setCalm);
@@ -44,16 +48,16 @@ export function MapButton() {
       onPress={() => router.push('/map')}
       hitSlop={6}
       accessibilityRole="button"
-      accessibilityLabel={t('map.title')}
+      accessibilityLabel={live ? `${t('map.title')}, ${t('map.live.label')}` : t('map.title')}
       style={({ pressed }) => [styles.wrap, pressed && styles.pressed]}
     >
       <Animated.View style={[styles.halo, halo]} pointerEvents="none" />
-      <LinearGradient colors={['#22C55E', '#06B6D4', '#3B82F6']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.pill}>
+      <LinearGradient colors={live ? [LIVE_RED, LIVE_RED] : ['#22C55E', '#06B6D4', '#3B82F6']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.pill}>
         <View style={styles.iconDot}>
-          <Ionicons name="location" size={14} color="#06B6D4" />
+          <Ionicons name="location" size={14} color={live ? LIVE_RED : '#06B6D4'} />
         </View>
         <Text style={styles.label} numberOfLines={1}>
-          {t('mapEntry.label')}
+          {live ? t('map.live.label') : t('mapEntry.label')}
         </Text>
       </LinearGradient>
     </Pressable>
