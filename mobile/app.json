@@ -136,6 +136,7 @@
       "expo-router",
       "./plugins/withRtlSupport",
       "./plugins/withMinSdk26",
+      "./plugins/withoutMemoryCheck",
       "./plugins/withShareExtensionDisplayName",
       "./modules/flyp-ptt/plugin/withFlypPtt",
       [

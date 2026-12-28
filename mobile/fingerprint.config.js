@@ -12,6 +12,9 @@
 //    every update carries its own copy;
 //  - the Google Maps key: a value in the Android manifest, not code. iOS
 //    builds don't set it at all, while the update workflow does.
+//  - withoutMemoryCheck: one Android manifest setting (a system memory checker
+//    kept off). No update depends on it, and iOS has no such setting, so
+//    builds made before it was added must keep getting updates.
 // The google-services.json path is already left out by Expo (it hashes the
 // file's contents instead), so the update workflow writes the same file.
 // FLYP_IOS_COMM_NOTIFS really changes the iOS build (an extension and an
@@ -20,6 +23,7 @@ const { DEFAULT_SOURCE_SKIPS, SourceSkips } = require('@expo/fingerprint');
 
 /** @type {import('@expo/fingerprint').Config} */
 module.exports = {
+  ignorePaths: ['plugins/withoutMemoryCheck.js'],
   sourceSkips: DEFAULT_SOURCE_SKIPS | SourceSkips.ExpoConfigExtraSection,
   fileHookTransform: (source, chunk) => {
     if (source.type !== 'contents' || source.id !== 'expoConfig' || typeof chunk !== 'string') return chunk;
@@ -27,6 +31,9 @@ module.exports = {
     if (config.android?.config?.googleMaps) {
       delete config.android.config.googleMaps;
       if (Object.keys(config.android.config).length === 0) delete config.android.config;
+    }
+    if (Array.isArray(config.plugins)) {
+      config.plugins = config.plugins.filter((p) => p !== './plugins/withoutMemoryCheck');
     }
     return JSON.stringify(config);
   },
