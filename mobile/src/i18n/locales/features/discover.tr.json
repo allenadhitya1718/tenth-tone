@@ -12,7 +12,9 @@
       "share": "Paylaş",
       "videosCount_one": "{{n}} video",
       "videosCount_other": "{{n}} video",
+      "followers_one": "{{n}} takipçi",
       "followers_other": "{{n}} takipçi",
+      "plays_one": "{{n}} oynatma",
       "plays_other": "{{n}} oynatma",
       "postsCount_one": "{{n}} gönderi",
       "postsCount_other": "{{n}} gönderi"

@@ -4,6 +4,7 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { DevSettings, I18nManager, Platform } from 'react-native';
 
+import { installPluralRules } from './pluralRules';
 import ar from './locales/ar.json';
 import en from './locales/en.json';
 import hashtagsAr from './locales/features/hashtags.ar.json';
@@ -351,6 +352,7 @@ async function applyDirection(code: string): Promise<boolean> {
 }
 
 export async function initI18n() {
+  installPluralRules();
   const lng = await storedLanguage();
   await i18n.use(initReactI18next).init({
     resources: {
