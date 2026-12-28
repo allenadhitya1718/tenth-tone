@@ -367,7 +367,7 @@ export function LiveRoom({ liveId, hostHint }: { liveId: string; hostHint: boole
           text: t('liveAttach.remove'),
           style: 'destructive',
           onPress: () =>
-            void deleteLiveComment(c.id)
+            void deleteLiveComment(c)
               .then(() => removeChatLine(c.id))
               .catch(() => showAlert(t('liveAttach.failed'))),
         },

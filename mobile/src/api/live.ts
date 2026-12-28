@@ -246,6 +246,9 @@ export function subscribeToLiveComments(
   liveStreamId: Uuid,
   cb: (row: LiveCommentRow) => void,
   onRemoved?: (id: Uuid) => void,
+  // Every time the connection is (re)made: what happened while it was down is
+  // never sent again, so the screen has to ask.
+  onConnected?: () => void,
 ): Unsubscribe {
   const ch = supabase
     .channel(listenerTopic('live-comments-' + liveStreamId))
@@ -265,7 +268,9 @@ export function subscribeToLiveComments(
       const id = (payload.old as { id?: Uuid }).id;
       if (id) onRemoved?.(id);
     })
-    .subscribe();
+    .subscribe((status) => {
+      if (status === 'SUBSCRIBED') onConnected?.();
+    });
   return () => {
     void supabase.removeChannel(ch);
   };
@@ -330,11 +335,24 @@ export async function postLiveComment(
   return data;
 }
 
+/** Where a live document is stored, from its public address. */
+export function liveFilePath(url: string | null | undefined): string | null {
+  const at = url?.split('/storage/v1/object/public/live-files/')[1];
+  return at ? decodeURIComponent(at.split('?')[0]) : null;
+}
+
 /** The author or the live's host takes a chat line back (0016). */
-export async function deleteLiveComment(id: Uuid): Promise<void> {
-  const { data, error } = await supabase.from('live_comments').delete().eq('id', id).select('id');
+export async function deleteLiveComment(c: Pick<LiveComment, 'id' | 'media_url' | 'media_kind'>): Promise<void> {
+  const { data, error } = await supabase.from('live_comments').delete().eq('id', c.id).select('id');
   if (error) throw new ApiError('unexpected', error.message);
   if (!data?.length) throw new ApiError('not_found');
+  // The server deletes a photo itself (0186), but not a document: without this
+  // a file sent by mistake still opened for anyone who had its link.
+  const path = c.media_kind === 'file' ? liveFilePath(c.media_url) : null;
+  if (path) {
+    const { error: left } = await supabase.storage.from('live-files').remove([path]);
+    if (left) console.warn('[Live] could not delete a removed file', left.message);
+  }
 }
 
 // The host's photo or file (client item 3, 28 Dec 2026). The database lets

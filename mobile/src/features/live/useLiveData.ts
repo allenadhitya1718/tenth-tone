@@ -113,6 +113,19 @@ export function useLiveGuests(liveId: Uuid, enabled: boolean) {
 // Live chat: the recent tail, then realtime inserts. Rows arrive without the
 // author, who is looked up (and cached) before the line is shown. Lines from
 // people this viewer has hidden or blocked are dropped as they arrive.
+// The chat after asking the server again. Lines this phone had before asking
+// (`had`) that the server no longer has were taken back while we were not
+// listening; only within the stretch it answered for, as it sends the tail.
+export function mergeLiveComments(list: LiveComment[], rows: LiveComment[], had: ReadonlySet<string>): LiveComment[] {
+  const onServer = new Set(rows.map((c) => c.id));
+  const from = rows.length ? Date.parse(rows[0].created_at) : -Infinity;
+  const kept = list.filter((c) => onServer.has(c.id) || !had.has(c.id) || Date.parse(c.created_at) < from);
+  const shown = new Set(kept.map((c) => c.id));
+  const missed = rows.filter((c) => !shown.has(c.id));
+  if (!missed.length) return kept.length === list.length ? list : kept;
+  return [...kept, ...missed].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at)).slice(-MAX_COMMENTS_SHOWN);
+}
+
 export function useLiveComments(liveId: Uuid, enabled: boolean, hidden: ReadonlySet<string>) {
   const lookup = useProfileLookup();
   const [comments, setComments] = useState<LiveComment[]>([]);
@@ -122,28 +135,41 @@ export function useLiveComments(liveId: Uuid, enabled: boolean, hidden: Readonly
   useEffect(() => {
     hiddenRef.current = hidden;
   }, [hidden]);
+  // Taken back: an answer already on its way must not bring it back.
+  const gone = useRef(new Set<string>());
 
   useEffect(() => {
     if (!enabled) return;
     let active = true;
     const seen = new Set<string>();
     const add = (c: LiveComment) => {
-      if (seen.has(c.id) || (c.user && hiddenRef.current.has(c.user.id))) return;
+      if (seen.has(c.id) || gone.current.has(c.id) || (c.user && hiddenRef.current.has(c.user.id))) return;
       seen.add(c.id);
       setComments((list) => [...list, c].slice(-MAX_COMMENTS_SHOWN));
     };
 
-    fetchLiveComments(liveId)
-      .then((rows) => {
+    const sync = () => {
+      const had = new Set(seen);
+      return fetchLiveComments(liveId).then((all) => {
         if (!active) return;
-        rows.forEach(add);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (!active) return;
-        setFailed(true);
+        const rows = all.filter((c) => !gone.current.has(c.id) && !(c.user && hiddenRef.current.has(c.user.id)));
+        rows.forEach((c) => seen.add(c.id));
+        setComments((list) => mergeLiveComments(list, rows, had));
+        setFailed(false);
         setLoading(false);
       });
+    };
+    sync().catch(() => {
+      if (!active) return;
+      setFailed(true);
+      setLoading(false);
+    });
+    // Back from another app, or from no internet: catch up on what was sent
+    // and, above all, on what the host took back.
+    const again = () => void sync().catch(() => {});
+    const app = AppState.addEventListener('change', (s) => {
+      if (s === 'active') again();
+    });
 
     const unsub = subscribeToLiveComments(liveId, (row) => {
       void lookup(row.user_id).then((user) => {
@@ -159,14 +185,21 @@ export function useLiveComments(liveId: Uuid, enabled: boolean, hidden: Readonly
           media_mime: row.media_mime,
           user: user ?? { id: row.user_id, name: null, handle: null, avatar_url: null } });
       });
-    }, (id) => active && setComments((list) => (list.some((c) => c.id === id) ? list.filter((c) => c.id !== id) : list)));
+    }, (id) => {
+      gone.current.add(id);
+      if (active) setComments((list) => (list.some((c) => c.id === id) ? list.filter((c) => c.id !== id) : list));
+    }, again);
     return () => {
       active = false;
+      app.remove();
       unsub();
     };
   }, [liveId, enabled, lookup]);
 
-  const remove = useCallback((id: string) => setComments((list) => list.filter((c) => c.id !== id)), []);
+  const remove = useCallback((id: string) => {
+    gone.current.add(id);
+    setComments((list) => list.filter((c) => c.id !== id));
+  }, []);
   // Someone hidden or blocked just now disappears from what is already shown.
   const visible = useMemo(
     () => (hidden.size ? comments.filter((c) => !c.user || !hidden.has(c.user.id)) : comments),
