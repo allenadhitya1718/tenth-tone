@@ -5,7 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { I18nManager, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown, useAnimatedStyle, withTiming } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown, useAnimatedStyle, useReducedMotion, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CTA, DARK } from '@/components/DarkAuth';
@@ -40,6 +40,12 @@ export default function Onboarding() {
   const { width, height } = useWindowDimensions();
   const [idx, setIdx] = useState(0);
   const touchX = useRef<number | null>(null);
+  // Only a change of page fades in. The first page is drawn at once: with
+  // animations turned off on the phone its fade sometimes never ran, and a
+  // fresh install opened on a black page with just the buttons (Dec 2026).
+  const [moved, setMoved] = useState(false);
+  const calm = useReducedMotion();
+  const fade = moved && !calm;
 
   // The frame is oversized: ~76% of the width and up to 58% of the height. On
   // short screens it shrinks so the title, dots and button always fit below
@@ -62,6 +68,7 @@ export default function Onboarding() {
 
   function step(dir: 1 | -1) {
     if (last && dir > 0) return finish();
+    setMoved(true);
     setIdx((i) => Math.min(SLIDES.length - 1, Math.max(0, i + dir)));
   }
 
@@ -92,14 +99,14 @@ export default function Onboarding() {
           step((rtl ? dx > 0 : dx < 0) ? 1 : -1);
         }}
       >
-        <Animated.View key={idx} entering={FadeIn.duration(350)} style={{ alignItems: 'center' }}>
+        <Animated.View key={idx} entering={fade ? FadeIn.duration(350) : undefined} style={{ alignItems: 'center' }}>
           <OnboardingArt kind={s.art} scale={scale} />
         </Animated.View>
       </View>
 
       <View style={styles.dock}>
         {/* Fixed height so a two-line title doesn't push the dots and button around between slides. */}
-        <Animated.View key={`t${idx}`} entering={FadeInDown.duration(350)} style={{ alignItems: 'center', height: 128 }}>
+        <Animated.View key={`t${idx}`} entering={fade ? FadeInDown.duration(350) : undefined} style={{ alignItems: 'center', height: 128 }}>
           <Text style={styles.title}>{t(`onboarding.${s.key}Title`)}</Text>
           <Text style={styles.sub}>{t(`onboarding.${s.key}Sub`)}</Text>
         </Animated.View>
