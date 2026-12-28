@@ -232,7 +232,7 @@
         options('langs', 'checkbox', LANGS, function (v) { return s.langs.indexOf(v) >= 0; }, function (v, on) { s.langs = s.langs.filter(function (x) { return x !== v; }).concat(on ? [v] : []); })
       ]),
       group(L('For how long?', 'لأي مدة؟'), [
-        options('days', 'radio', DAYS.map(function (n) { return [n, L(n + ' days', n + ' يومًا')]; }), function (v) { return s.days === v; }, function (v) { s.days = v; }),
+        options('days', 'radio', DAYS.map(function (n) { return [n, L(n + ' days', n + (n <= 10 ? ' أيام' : ' يومًا'))]; }), function (v) { return s.days === v; }, function (v) { s.days = v; }),
         h('p', { class: 'a-muted', style: 'font-weight:400;margin-top:8px', text: L('It starts when we approve it.', 'يبدأ عند الموافقة عليه.') + (s.id && s.state !== 'rejected' ? ' ' + L('Changes are checked again before the ad shows.', 'تُراجَع التعديلات مرة أخرى قبل ظهور الإعلان.') : '') })
       ]),
       err,

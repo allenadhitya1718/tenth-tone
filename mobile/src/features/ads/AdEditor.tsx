@@ -277,7 +277,7 @@ function Form({ ad, owner, clipId }: { ad?: MyAd; owner: UserSummary; clipId?: s
       </Section>
 
       <Section title={t('ads.daysQ')}>
-        <Chips options={DAYS.map((n) => ({ v: n, label: t('ads.days', { n }) }))} on={[days]} onPress={set(setDays)} />
+        <Chips options={DAYS.map((n) => ({ v: n, label: t('ads.days', { n, count: n }) }))} on={[days]} onPress={set(setDays)} />
         <AppText variant="small" muted>
           {t('ads.daysHint')}
         </AppText>
