@@ -14,6 +14,7 @@ import { showAlert } from '@/components/Dialog';
 import { showToast } from '@/components/Toast';
 import { AppText, Button, Screen, TopBar } from '@/components/ui';
 import { useVoiceRecorder } from '@/features/chat/useVoiceRecorder';
+import { MorePhotos } from './MorePhotos';
 import { isImageUrl } from '@/features/discover/nav';
 import { useCoverEditing } from '@/features/highlights/CoverEditor';
 import { type CoverFit, CoverFitPicker, HighlightCover } from '@/features/highlights/HighlightCover';
@@ -65,6 +66,8 @@ export function VoiceClipMaker() {
 
   const [clip, setClip] = useState<{ media: LocalMedia; ms: number } | null>(null);
   const [title, setTitle] = useState('');
+  // More photos after the cover, 10 in all (client, 28 Dec 2026).
+  const [more, setMore] = useState<LocalMedia[]>([]);
   const [busy, setBusy] = useState(false);
   const [postedId, setPostedId] = useState<string | null>(null);
   useEffect(() => {
@@ -140,7 +143,7 @@ export function VoiceClipMaker() {
     pauseIfPlaying(player);
     setProgress(0);
     try {
-      const posted = await postVoiceClip({ audio: clip.media, durationMs: clip.ms, title, cover: ce.cover, coverFit }, setProgress);
+      const posted = await postVoiceClip({ audio: clip.media, durationMs: clip.ms, title, cover: ce.cover, coverFit, more }, setProgress);
       void qc.invalidateQueries({ queryKey: highlightKeys.all });
       showToast(t('voice.posted'));
       // Opens it once the leave guard is off (else Back-guard asked "Discard?"
@@ -164,12 +167,13 @@ export function VoiceClipMaker() {
   }
 
   // Back, the arrow or a swipe asks first while there is something to lose.
-  useLeaveGuard(!!(clip || rec.recording || ce.cover || title.trim()) && !busy && !postedId, t('voice.leaveTitle'), t('voice.leaveBody'), t('voice.discard'), () =>
+  useLeaveGuard(!!(clip || rec.recording || ce.cover || more.length || title.trim()) && !busy && !postedId, t('voice.leaveTitle'), t('voice.leaveBody'), t('voice.discard'), () =>
     pauseIfPlaying(player),
   );
 
-  const shownCover = ce.shownUri;
-  const coverSource = ce.cover ? 'coverChosen' : myPhoto ? 'coverFromProfile' : 'coverBrand';
+  // Without a cover of their own, the first added photo is the cover.
+  const shownCover = !ce.cover && more.length ? more[0].uri : ce.shownUri;
+  const coverSource = ce.cover || more.length ? 'coverChosen' : myPhoto ? 'coverFromProfile' : 'coverBrand';
   const elapsedS = rec.recording ? rec.durationMs / 1000 : 0;
   const nearEnd = rec.recording && elapsedS >= MAX_S - WARN_S;
   const header = <TopBar title={t('voice.title')} />;
@@ -271,6 +275,7 @@ export function VoiceClipMaker() {
           <Text style={{ color: colors.primary, fontWeight: '800' }}>{t('live.highlight.coverChange')}</Text>
         </Pressable>
       </View>
+      <MorePhotos photos={more} max={ce.cover ? 9 : 10} used={(ce.cover ? 1 : 0) + more.length} onChange={setMore} disabled={busy} />
       <View style={styles.fitBox}>
         <CoverFitPicker value={coverFit} onChange={(f) => void ce.setFit(f)} disabled={busy || ce.rendering} />
       </View>
@@ -351,7 +356,7 @@ const styles = StyleSheet.create({
   coverThumb: { width: 52, height: 52, borderRadius: 10, overflow: 'hidden' },
   coverBtn: { paddingHorizontal: 6, paddingVertical: 6 },
   shadeLight: { backgroundColor: 'rgba(0,4,33,0.2)' },
-  fitBox: { marginTop: -16, marginBottom: 16 },
+  fitBox: { marginTop: -6, marginBottom: 16 },
 });
 
 // The cover card in the preview, in the shape it will have once posted.

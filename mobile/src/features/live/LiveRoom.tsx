@@ -59,6 +59,8 @@ import type { UserSummary } from '@/api/types';
 import { Button } from '@/components/ui';
 import { formatCount } from '@/features/feed/format';
 import { WALLET_LAUNCHED } from '@/features/wallet/launch';
+import { formatBytes, openDocument } from '@/features/chat/attachPickers';
+import { ImageViewer } from '@/features/chat/ImageViewer';
 import { useAuth } from '@/providers/AuthProvider';
 import { useTheme } from '@/providers/ThemeProvider';
 
@@ -66,6 +68,7 @@ import { agoraUidFor, formatDuration, liveLink, MAX_COMMENT, MAX_GUESTS } from '
 import { liveError, serverDetail } from './errors';
 import { BIG_GIFT, GiftBanner, giftName, GiftSpotlight, GiftTray, useGiftBanner, useGiftSpotlight } from './Gifts';
 import { ModerationSheet, type ModerationTarget } from './ModerationSheet';
+import { useHostAttach } from './useHostAttach';
 import { FloaterLayer, ReactionTray, useFloaters } from './Reactions';
 import { HostChip, InvitePeopleSheet, RankingSheet, TopGifterStack, useTopGifters } from './RoomParts';
 import { Avatar, OptionRow, Sheet } from './Sheet';
@@ -349,6 +352,20 @@ export function LiveRoom({ liveId, hostHint }: { liveId: string; hostHint: boole
       setSending(false);
     }
   }
+
+  // ---------- the host's photos and files (client, 28 Dec 2026) ----------
+  const attach = useHostAttach(liveId, chat.remove);
+  const [photo, setPhoto] = useState<string | null>(null);
+  const onAttachment = useCallback(
+    (c: LiveComment) => {
+      if (!c.media_url) return;
+      if (c.media_kind === 'image') setPhoto(c.media_url);
+      else {
+        openDocument(c.media_url, { name: c.media_name || 'file', mime: c.media_mime || '' }, c.id).catch(() => showAlert(t('liveAttach.openFailed')));
+      }
+    },
+    [t, setPhoto],
+  );
 
   // ---------- reactions ----------
   const floaters = useFloaters();
@@ -764,7 +781,7 @@ export function LiveRoom({ liveId, hostHint }: { liveId: string; hostHint: boole
           <View style={styles.bannerSlot}>
             <GiftBanner event={banner.current} onDone={banner.shift} />
           </View>
-          <CommentList comments={chat.comments} gifts={giftLines} loading={chat.loading} failed={chat.failed} onComment={onComment} />
+          <CommentList comments={chat.comments} gifts={giftLines} loading={chat.loading} failed={chat.failed} onComment={onComment} onAttachment={onAttachment} />
 
           <View style={[styles.bar, { paddingBottom: composerBottom }]}>
             <View style={styles.inputWrap}>
@@ -789,6 +806,18 @@ export function LiveRoom({ liveId, hostHint }: { liveId: string; hostHint: boole
               {text.trim() ? (
                 <Pressable onPress={() => void sendComment()} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('live.chat.send')} style={styles.sendBtn}>
                   <Ionicons name="send" size={18} color="#fff" style={I18nManager.isRTL ? { transform: [{ scaleX: -1 }] } : undefined} />
+                </Pressable>
+              ) : isHost && isLive ? (
+                <Pressable
+                  onPress={attach.open}
+                  disabled={attach.sending}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={attach.sending ? t('liveAttach.sending') : t('liveAttach.open')}
+                  accessibilityState={{ busy: attach.sending }}
+                  style={styles.attachBtn}
+                >
+                  {attach.sending ? <ActivityIndicator color="#fff" size="small" /> : <Ionicons name="attach" size={22} color="#fff" />}
                 </Pressable>
               ) : null}
             </View>
@@ -858,6 +887,7 @@ export function LiveRoom({ liveId, hostHint }: { liveId: string; hostHint: boole
       </KeyboardAvoidingView>
 
       <FloaterLayer items={floaters.items} onDone={floaters.done} />
+      <ImageViewer uri={photo} onClose={() => setPhoto(null)} />
       <GiftSpotlight event={spotlight.current} onDone={spotlight.shift} />
       <ReactionTray open={trayOpen} onPick={sendReaction} onClose={closeTray} bottom={composerBottom + 56} />
 
@@ -1036,12 +1066,14 @@ const CommentList = memo(function CommentList({
   loading,
   failed,
   onComment,
+  onAttachment,
 }: {
   comments: LiveComment[];
   gifts: GiftLine[];
   loading: boolean;
   failed: boolean;
   onComment: (c: LiveComment) => void;
+  onAttachment: (c: LiveComment) => void;
 }) {
   const { t } = useTranslation();
   // Comments and gift lines by time, inverted so the newest sits at the bottom.
@@ -1081,7 +1113,7 @@ const CommentList = memo(function CommentList({
       }
       renderItem={({ item }) =>
         item.kind === 'comment' ? (
-          <CommentRow comment={item.c} onPress={onComment} />
+          <CommentRow comment={item.c} onPress={onComment} onAttachment={onAttachment} />
         ) : (
           <View style={[styles.comment, styles.giftLine]} accessible accessibilityLabel={t('live.gifts.banner', { sender: item.g.sender, gift: item.g.gift })}>
             <Text style={styles.commentText}>
@@ -1095,9 +1127,52 @@ const CommentList = memo(function CommentList({
   );
 });
 
-const CommentRow = memo(function CommentRow({ comment, onPress }: { comment: LiveComment; onPress: (c: LiveComment) => void }) {
-  const { t } = useTranslation();
+const CommentRow = memo(function CommentRow({
+  comment,
+  onPress,
+  onAttachment,
+}: {
+  comment: LiveComment;
+  onPress: (c: LiveComment) => void;
+  onAttachment: (c: LiveComment) => void;
+}) {
+  const { t, i18n } = useTranslation();
   const name = comment.user?.name || comment.user?.handle || t('live.someone');
+  if (comment.media_url) {
+    const image = comment.media_kind === 'image';
+    return (
+      <View style={[styles.comment, styles.attachRow]}>
+        <Avatar uri={comment.user?.avatar_url} name={name} size={26} />
+        <View style={{ flexShrink: 1, gap: 5 }}>
+          <Text style={[styles.commentText, styles.commentName]} numberOfLines={1}>
+            {name}
+          </Text>
+          <Pressable
+            onPress={() => onAttachment(comment)}
+            onLongPress={() => onPress(comment)}
+            delayLongPress={350}
+            accessibilityRole="button"
+            accessibilityLabel={`${name}: ${image ? t('liveAttach.viewPhoto') : t('liveAttach.openFile', { name: comment.media_name ?? '' })}`}
+            style={image ? styles.attachPhoto : styles.attachFile}
+          >
+            {image ? (
+              <Image source={{ uri: comment.media_url }} style={StyleSheet.absoluteFill} contentFit="cover" />
+            ) : (
+              <>
+                <Ionicons name="document-text" size={24} color="#fff" />
+                <View style={{ flexShrink: 1 }}>
+                  <Text style={styles.attachName} numberOfLines={2}>
+                    {comment.media_name}
+                  </Text>
+                  {comment.media_size ? <Text style={styles.attachSize}>{formatBytes(comment.media_size, i18n.language)}</Text> : null}
+                </View>
+              </>
+            )}
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
   return (
     <Pressable
       onLongPress={() => onPress(comment)}
@@ -1199,6 +1274,12 @@ const styles = StyleSheet.create({
   comments: { flexGrow: 0, maxHeight: 230, width: '78%' },
   comment: { flexDirection: 'row', alignItems: 'flex-start', alignSelf: 'flex-start', gap: 6, paddingVertical: 4, paddingHorizontal: 8, marginVertical: 2, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.28)', maxWidth: '100%' },
   commentText: { color: '#fff', fontSize: 14, lineHeight: 19, flexShrink: 1, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 3 },
+  attachRow: { alignItems: 'flex-start' },
+  attachPhoto: { width: 168, height: 126, borderRadius: 12, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.15)' },
+  attachFile: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.18)' },
+  attachName: { color: '#fff', fontSize: 13.5, fontWeight: '700' },
+  attachSize: { color: 'rgba(255,255,255,0.75)', fontSize: 12 },
+  attachBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   commentName: { color: 'rgba(255,255,255,0.75)', fontWeight: '800' },
   chatEmpty: { color: DIM, fontSize: 13, textAlign: 'center', paddingVertical: 8 },
   chatNotice: { color: 'rgba(255,255,255,0.6)', fontSize: 12, marginTop: 6, textAlign: 'center' },

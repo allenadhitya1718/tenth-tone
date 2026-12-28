@@ -134,6 +134,7 @@
     sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
     copy: '<rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.5"/><path d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5"/>',
     scale: '<path d="M12 4v16M7 20h10M5 7.5h14"/><path d="M5 7.5 2.5 14a3 3 0 0 0 5 0zM19 7.5 16.5 14a3 3 0 0 0 5 0z"/>',
+    megaphone: '<path d="M4 10v4l11 4.5v-13z"/><path d="M15 9.5h1.5a2.5 2.5 0 0 1 0 5H15M7 15.2V19h3v-2.6"/>',
     pause: '<circle cx="12" cy="12" r="8.5"/><path d="M10 9v6M14 9v6"/>',
     diamond: '<path d="M6.5 4.5h11L21 9.5l-9 10-9-10z"/><path d="M3 9.5h18M9.5 4.5 8 9.5l4 10 4-10-1.5-5"/>',
   };
@@ -313,6 +314,7 @@
       { k: 'videos', i: 'film', l: () => L('Videos', 'الفيديوهات') },
       { k: 'stories', i: 'story', l: () => L('Stories', 'القصص'), badge: 'reported_stories' },
       { k: 'live', i: 'live', l: () => L('Live streams', 'البث المباشر'), badge: 'live_now' },
+      { k: 'ads', i: 'megaphone', l: () => L('Ads', 'الإعلانات'), badge: 'ads_pending' },
     ] },
     { sec: () => L('People', 'الأشخاص'), items: [
       { k: 'users', i: 'users', l: () => L('Users', 'المستخدمون') },
@@ -364,6 +366,7 @@
       { n: (USAGE_OPEN || []).filter((a) => Number(a.pct) >= 70).length, l: L('Usage alerts', 'تنبيهات الاستخدام'), href: '#/usage', i: 'gauge', tone: 'bad' },
       { n: c.scans_unavailable_24h, l: L('Unscanned uploads (24 h)', 'محتوى لم يُفحص (24 س)'), href: '#/moderation', i: 'eyeOff', tone: 'bad' },
       { n: c.appeals_open, l: L('Appeals waiting', 'اعتراضات بانتظار المراجعة'), href: '#/appeals', i: 'scale' },
+      { n: c.ads_pending, l: L('Ads waiting for review', 'إعلانات بانتظار المراجعة'), href: '#/ads', i: 'megaphone' },
       { n: c.payouts_waiting, l: L('Withdrawals waiting', 'طلبات سحب بانتظار المعالجة'), href: '#/payouts', i: 'bank' },
       { n: c.kyc_pending, l: L('Identity checks waiting', 'تحقق هوية بانتظار المراجعة'), href: '#/kyc', i: 'idcard' },
       { n: extra && extra.refundFlags, l: L('Refund flags to review', 'استردادات بانتظار المراجعة'), href: '#/wallet', i: 'coins' },
@@ -375,7 +378,7 @@
   function bellCount() {
     const c = COUNTS || {};
     return Number(c.open_reports || 0) + Number(c.usage_open || 0) + Number(c.open_tickets || 0)
-      + Number(c.payouts_waiting || 0) + Number(c.kyc_pending || 0) + Number(c.appeals_open || 0);
+      + Number(c.payouts_waiting || 0) + Number(c.kyc_pending || 0) + Number(c.appeals_open || 0) + Number(c.ads_pending || 0);
   }
   function drawBell(b) {
     const n = bellCount();
@@ -542,8 +545,8 @@
     return w;
   }
   async function refreshCounts() {
-    const [c, u, pc, ac] = await Promise.all([API.counts().catch(() => ({})), API.usageOpenAlerts(), API.payoutCounts(), API.appealBadge()]);
-    COUNTS = Object.assign(c || {}, pc, ac);
+    const [c, u, pc, ac, ad] = await Promise.all([API.counts().catch(() => ({})), API.usageOpenAlerts(), API.payoutCounts(), API.appealBadge(), API.adsBadge()]);
+    COUNTS = Object.assign(c || {}, pc, ac, ad);
     USAGE_OPEN = u;
     COUNTS.usage_open = u.length;
     document.querySelectorAll('.ubanner-slot').forEach(drawUsageBanner);
@@ -654,16 +657,17 @@
       try {
         const c = await API.counts();
         COUNTS = Object.assign(c || {}, { usage_open: USAGE_OPEN.length });
-        const [g, s, u, flags, pc, ac] = await Promise.all([
+        const [g, s, u, flags, pc, ac, ad] = await Promise.all([
           API.growth(14).catch(() => []),
           API.storage().catch(() => null),
           API.usageOpenAlerts(),
           API.walletFlags().catch(() => null),
           API.payoutCounts(),
           API.appealBadge(),
+          API.adsBadge(),
         ]);
         USAGE_OPEN = u; COUNTS.usage_open = u.length;
-        Object.assign(COUNTS, pc, ac);
+        Object.assign(COUNTS, pc, ac, ad);
         body.innerHTML = '';
 
         // ---- hero: users + sign-ups, and what needs attention ----
@@ -2766,11 +2770,163 @@
   }
 
   // ---------- router ----------
+  // ---------- ads (0187) ----------
+  // People make ads in the app or on flyp-sa.com/ads; nothing shows until it
+  // is approved here, and nothing at all while the switch below is off.
+  const MIG0187 = () => h('div', { class: 'notice bad', role: 'alert' }, [icon('warn'), h('span', { text: L('The database is missing migration 0187_ads.sql.', 'قاعدة البيانات تفتقد الترحيل 0187_ads.sql.') })]);
+  const adsErrBox = (e) => (e && e.message === 'MIGRATION_MISSING' ? MIG0187() : errorBox(e));
+  const AD_STATES = () => ({
+    pending: [L('Waiting for review', 'بانتظار المراجعة'), 'warn'], running: [L('Running', 'يظهر الآن'), 'ok'],
+    scheduled: [L('Scheduled', 'مجدول'), 'type'], paused: [L('Paused by owner', 'أوقفه صاحبه مؤقتًا'), ''],
+    rejected: [L('Rejected', 'مرفوض'), 'bad'], stopped: [L('Stopped', 'موقوف'), 'bad'], ended: [L('Ended', 'انتهى'), ''],
+  });
+  const AD_KINDS = () => ({ business: L('Business', 'نشاط تجاري'), profile: L('Profile', 'حساب'), clip: L('Clip', 'مقطع') });
+  const AD_CTAS = () => ({ more: L('Learn more', 'اعرف المزيد'), shop: L('Shop now', 'تسوّق الآن'), book: L('Book now', 'احجز الآن'), contact: L('Contact us', 'تواصل معنا'), download: L('Download', 'تنزيل'), follow: L('View profile', 'عرض الحساب'), listen: L('Listen', 'استمع') });
+  const adBadge = (s) => { const x = AD_STATES()[s] || [s, '']; return badge(x[0], x[1]); };
+  const adPic = (a) => a.image_url || (a.clip && a.clip.cover_url) || (a.owner && a.owner.avatar_url);
+  const adWho = (a) => (a.owner && (a.owner.name || (a.owner.handle ? '@' + a.owner.handle : ''))) || '-';
+
+  function viewAds(q) {
+    const TABS = ['pending', 'running', 'scheduled', 'paused', 'rejected', 'stopped', 'ended', 'all'];
+    const PAGE = 50;
+    let state = TABS.includes(q.state) ? q.state : 'pending';
+    let rows = []; let more = false; let seq = 0; let ov = null;
+    const settings = h('section', { class: 'panel', style: 'padding: 20px 24px' }, loading());
+    const table = h('div', { class: 'table-wrap' });
+    const moreBox = h('div', { class: 'more-row' });
+    const stTabs = h('div');
+    const drawTabs = () => put(stTabs, tabs(TABS.map((s) => [s, s === 'all' ? L('All', 'الكل') : AD_STATES()[s][0] + (s === 'pending' && ov ? ' (' + num(ov.pending) + ')' : '')]), state, (v) => { state = v; drawTabs(); load(); }));
+
+    function drawSettings() {
+      const every = h('input', { type: 'number', class: 'input', dir: 'ltr', min: '3', max: '50', step: '1' }); every.value = String(ov.every_n);
+      const max = h('input', { type: 'number', class: 'input', dir: 'ltr', min: '1', max: '100', step: '1' }); max.value = String(ov.max_open);
+      put(settings, 
+        h('div', { class: 'notice ' + (ov.enabled ? 'info' : 'warn') }, [icon(ov.enabled ? 'check' : 'pause'), h('span', { text: ov.enabled
+          ? L('Ads are ON. Approved ads show in For You, marked "Ad".', 'الإعلانات مفعّلة. تظهر الإعلانات المعتمدة في "لك" وعليها علامة "إعلان".')
+          : L('Ads are OFF. No one sees any ad. People can still create them.', 'الإعلانات متوقفة. لا يرى أحد أي إعلان، ويمكن للمستخدمين إنشاؤها.') })]),
+        kvList([
+          [L('Running now', 'تظهر الآن'), num(ov.running)],
+          [L('People reached, last 7 days', 'أشخاص شاهدوها، آخر 7 أيام'), num(ov.views_7d)],
+          [L('Taps, last 7 days', 'نقرات، آخر 7 أيام'), num(ov.taps_7d)],
+        ]),
+        h('label', { class: 'lbl' }, [L('One ad after how many clips (3 to 50)', 'إعلان واحد بعد كم مقطع (3 إلى 50)'), every]),
+        h('label', { class: 'lbl' }, [L('Open ads allowed per person (1 to 100)', 'الإعلانات المفتوحة لكل شخص (1 إلى 100)'), max]),
+        h('div', { class: 'actions' }, [
+          btn(L('Save numbers', 'حفظ الأرقام'), async () => {
+            const e = Number(every.value); const m = Number(max.value);
+            if (!Number.isInteger(e) || e < 3 || e > 50 || !Number.isInteger(m) || m < 1 || m > 100) { toast(L('Enter whole numbers within the limits.', 'أدخل أرقامًا صحيحة ضمن الحدود.'), true); return; }
+            ov = await API.adsSettings({ every_n: e, max_open: m }); toast(L('Saved.', 'تم الحفظ.')); drawSettings();
+          }),
+          btn(ov.enabled ? L('Turn ads off', 'إيقاف الإعلانات') : L('Turn ads on', 'تفعيل الإعلانات'), async () => {
+            const on = !ov.enabled;
+            const ok = await confirmBox(on ? L('Turn ads on?', 'تفعيل الإعلانات؟') : L('Turn ads off?', 'إيقاف الإعلانات؟'),
+              on ? L('Approved ads will start showing to people in For You.', 'ستبدأ الإعلانات المعتمدة بالظهور للناس في "لك".') : L('Every ad stops showing at once. Nothing is deleted.', 'ستتوقف كل الإعلانات عن الظهور فورًا دون حذف أي شيء.'),
+              on ? L('Turn on', 'تفعيل') : L('Turn off', 'إيقاف'), !on);
+            if (!ok) return;
+            ov = await API.adsSettings({ enabled: on }); toast(on ? L('Ads are on.', 'الإعلانات مفعّلة.') : L('Ads are off.', 'الإعلانات متوقفة.')); drawSettings();
+          }, ov.enabled ? 'danger' : 'primary'),
+        ]));
+    }
+    function drawRows() {
+      if (!rows.length) { put(table, empty(state === 'pending' ? L('No ads waiting for review.', 'لا توجد إعلانات بانتظار المراجعة.') : L('Nothing here.', 'لا يوجد شيء هنا.'))); put(moreBox); return; }
+      const tb = h('tbody');
+      rows.forEach((a) => {
+        const open = () => openAd(a, () => { load(); refreshCounts(); });
+        tb.appendChild(h('tr', { class: 'click', tabindex: '0', onclick: open, onkeydown: (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) open(); } }, [
+          h('td', { 'data-l': L('Ad', 'الإعلان') }, h('div', { class: 'ucell' }, [avatar(adPic(a), a.headline), h('div', { class: 'u2' }, [h('div', { class: 'p1', text: a.headline }), h('div', { class: 'p2', text: adWho(a) })])])),
+          h('td', { 'data-l': L('Type', 'النوع'), class: 'chips-td' }, [badge(AD_KINDS()[a.kind] || a.kind, 'type')]),
+          h('td', { 'data-l': L('Status', 'الحالة'), class: 'chips-td' }, adBadge(a.state)),
+          h('td', { 'data-l': L('Dates', 'التواريخ'), class: 'dim nowrap', dir: 'ltr' }, a.starts_on + ' → ' + a.ends_on),
+          h('td', { 'data-l': L('Reached / taps', 'شاهدوه / نقرات'), class: 'nowrap' }, num(a.views) + ' / ' + num(a.taps)),
+          h('td', { 'data-l': L('Sent', 'أُرسل'), class: 'dim nowrap', title: when(a.updated_at) }, ago(a.updated_at)),
+          h('td', { class: 'row-go', 'aria-hidden': 'true' }, icon('chevR')),
+        ]));
+      });
+      put(table, h('table', { class: 'table dense' }, [h('thead', {}, h('tr', {}, [L('Ad', 'الإعلان'), L('Type', 'النوع'), L('Status', 'الحالة'), L('Dates', 'التواريخ'), L('Reached / taps', 'شاهدوه / نقرات'), L('Sent', 'أُرسل'), ''].map((x) => h('th', { text: x })))), tb]));
+      put(moreBox, more ? btn(L('Load more', 'عرض المزيد'), async () => {
+        const my = seq; const r = await API.listAds(state, PAGE, rows.length);
+        if (my !== seq) return;
+        rows = rows.concat(r || []); more = (r || []).length >= PAGE; setCount(ph.count, rows.length); drawRows();
+      }) : null);
+    }
+    async function load() {
+      const my = ++seq;
+      put(table, loading()); put(moreBox);
+      API.adsOverview().then((o) => { if (my !== seq) return; ov = o; drawSettings(); drawTabs(); }).catch((e) => { if (my === seq) put(settings, adsErrBox(e)); });
+      try {
+        const r = await API.listAds(state, PAGE, 0);
+        if (my !== seq) return;
+        rows = r || []; more = rows.length >= PAGE; setCount(ph.count, rows.length); drawRows();
+      } catch (e) { if (my === seq) { put(table, adsErrBox(e)); put(moreBox); } }
+    }
+    const ph = header(L('Ads', 'الإعلانات'), L('People promote a business, their profile or a clip. Check each ad, then approve it or reject it with a reason. The reason is shown to them.', 'يروّج المستخدمون لنشاط تجاري أو حساب أو مقطع. راجع كل إعلان ثم وافق عليه أو ارفضه مع ذكر السبب، ويظهر السبب لصاحبه.'),
+      btn([icon('refresh'), L('Refresh', 'تحديث')], () => { load(); refreshCounts(); }), true);
+    drawTabs(); load();
+    return [ph, settings, h('section', { class: 'panel' }, [h('div', { class: 'filterbar in' }, stTabs), table, moreBox])];
+  }
+
+  async function openAd(a, reload) {
+    const live = a.status === 'approved' && a.state !== 'ended';
+    const note = h('textarea', { rows: 3, class: 'input', maxlength: '500', placeholder: L('Shown to the owner. Required to reject or stop.', 'يظهر لصاحب الإعلان. مطلوب عند الرفض أو الإيقاف.') });
+    const from = h('input', { type: 'date', class: 'input', dir: 'ltr' }); from.value = a.starts_on;
+    const to = h('input', { type: 'date', class: 'input', dir: 'ltr' }); to.value = a.ends_on;
+    const pri = h('select', { class: 'input' }, [['1', L('Normal', 'عادي')], ['3', L('More often', 'أكثر')], ['6', L('Most often', 'الأكثر')]].map(([v, l]) => h('option', { value: v }, l)));
+    pri.value = Number(a.priority) >= 6 ? '6' : Number(a.priority) >= 3 ? '3' : '1';
+    const err = h('div', { class: 'notice bad', role: 'alert', hidden: true });
+    const showErr = (m) => { err.replaceChildren(icon('warn'), h('span', { text: m })); err.hidden = false; };
+    let body;
+    const closeDrawer = () => { const bd = body.closest('.backdrop'); const x = bd && bd.querySelector('.m-head .x'); if (x) x.click(); };
+    async function decide(action, done) {
+      err.hidden = true;
+      const n = note.value.trim();
+      if (action !== 'approve' && !n) { note.focus(); showErr(L('Write the reason first. The owner will read it.', 'اكتب السبب أولًا، سيقرؤه صاحب الإعلان.')); return; }
+      const moved = from.value !== a.starts_on || to.value !== a.ends_on;
+      if (action === 'approve' && moved && (!from.value || !to.value || to.value < from.value)) { showErr(L('The end date must be after the start date.', 'يجب أن يكون تاريخ النهاية بعد البداية.')); return; }
+      if (action === 'stop' && !(await confirmBox(L('Stop this ad?', 'إيقاف هذا الإعلان؟'), L('It stops showing at once and the owner cannot start it again.', 'يتوقف عن الظهور فورًا ولا يستطيع صاحبه تشغيله مجددًا.'), L('Stop ad', 'إيقاف الإعلان'), true))) return;
+      try {
+        await API.reviewAd(a.id, action, { note: n, starts: moved ? from.value : null, ends: moved ? to.value : null, priority: action === 'approve' ? Number(pri.value) : null });
+        toast(done); closeDrawer(); if (reload) reload();
+      } catch (e) { showErr(errText(e)); }
+    }
+    const section = (title, kids) => h('section', { class: 'ap-sec' }, [h('h4', { text: title }), ...[].concat(kids)]);
+    const link = a.link_url && safeUrl(a.link_url);
+    body = h('div', { class: 'udetail' }, [
+      h('div', { class: 'chips' }, [adBadge(a.state), badge(AD_KINDS()[a.kind] || a.kind, 'type')]),
+      section(L('What people will see', 'ما سيراه الناس'), [
+        media(adPic(a), 'image'),
+        h('p', {}, h('strong', { text: a.headline })), a.body ? h('p', { text: a.body }) : null,
+        kvList([
+          [L('Button', 'الزر'), AD_CTAS()[a.cta] || a.cta],
+          a.link_url ? [L('Opens', 'يفتح'), link ? h('a', { href: link, target: '_blank', rel: 'noopener noreferrer nofollow', class: 'ulink', dir: 'ltr' }, a.link_url) : a.link_url] : null,
+          a.clip ? [L('Clip', 'المقطع'), a.clip.title || L('(no title)', '(بلا عنوان)')] : null,
+          [L('Shown to', 'يظهر لـ'), a.langs && a.langs.length ? a.langs.join(', ') : L('Everyone', 'الجميع')],
+        ].filter(Boolean)),
+      ].filter(Boolean)),
+      section(L('Owner', 'صاحب الإعلان'), userLink(a.owner && a.owner.id, a.owner && a.owner.handle, a.owner && a.owner.name)),
+      section(L('Numbers', 'الأرقام'), kvList([[L('People reached', 'أشخاص شاهدوه'), num(a.views)], [L('Taps', 'نقرات'), num(a.taps)], [L('Dates', 'التواريخ'), h('span', { dir: 'ltr' }, a.starts_on + ' → ' + a.ends_on)], a.review_note ? [L('Last note', 'آخر ملاحظة'), a.review_note] : null].filter(Boolean))),
+      a.state === 'ended' ? null : section(L('Decision', 'القرار'), [
+        h('div', { class: 'two' }, [h('label', { class: 'lbl' }, [L('First day', 'أول يوم'), from]), h('label', { class: 'lbl' }, [L('Last day', 'آخر يوم'), to])]),
+        a.status === 'pending' ? h('p', { class: 'muted small', text: L('Leave the dates as they are to give the ad its full length from today.', 'اترك التواريخ كما هي ليأخذ الإعلان مدته الكاملة ابتداءً من اليوم.') }) : null,
+        h('label', { class: 'lbl' }, [L('How often it shows', 'معدل الظهور'), pri]),
+        h('label', { class: 'lbl' }, [L('Reason', 'السبب'), note]), err,
+        h('div', { class: 'actions' }, [
+          live ? btn(L('Stop ad', 'إيقاف الإعلان'), () => decide('stop', L('Ad stopped. The owner was told.', 'أُوقف الإعلان وأُبلغ صاحبه.')), 'danger')
+            : a.status === 'pending' ? btn(L('Reject', 'رفض'), () => decide('reject', L('Ad rejected. The owner was told.', 'رُفض الإعلان وأُبلغ صاحبه.')), 'danger') : null,
+          btn(live ? L('Save changes', 'حفظ التغييرات') : L('Approve', 'موافقة'), () => decide('approve', live ? L('Saved.', 'تم الحفظ.') : L('Ad approved. The owner was told.', 'تمت الموافقة وأُبلغ صاحبه.')), 'primary'),
+        ].filter(Boolean)),
+      ].filter(Boolean)),
+    ].filter(Boolean));
+    const closed = modal(L('Ad', 'إعلان'), body, null, { drawer: true });
+    // The dialog focuses its first field, far down: start at the ad itself.
+    const mb = body.closest('.m-body'); if (mb) mb.scrollTop = 0;
+    await closed;
+  }
+
   const ROUTES = {
     dashboard: viewDashboard, reports: viewReports, users: viewUsers, videos: viewVideos,
     stories: viewStories, live: viewLive, moderation: viewModeration, tickets: viewTickets,
     deletions: viewDeletions, exports: viewExports, wallet: viewWallet, storage: viewStorage, logs: viewLogs,
-    usage: viewUsage, payouts: viewPayouts, kyc: viewKyc, appeals: viewAppeals, 'payout-settings': viewPayoutSettings, economy: viewEconomy,
+    usage: viewUsage, payouts: viewPayouts, kyc: viewKyc, appeals: viewAppeals, ads: viewAds, 'payout-settings': viewPayoutSettings, economy: viewEconomy,
   };
   function parseHash() {
     const raw = (location.hash || '#/dashboard').slice(2);

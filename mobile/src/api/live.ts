@@ -98,6 +98,15 @@ export type LiveComment = {
   text: string;
   created_at: Iso;
   user: HostRow | null;
+} & LiveCommentMedia;
+
+// A photo or a file from the host (0186), shown to everyone in the room.
+export type LiveCommentMedia = {
+  media_url?: string | null;
+  media_kind?: 'image' | 'file' | null;
+  media_name?: string | null;
+  media_size?: number | null;
+  media_mime?: string | null;
 };
 
 // public.live_comments as stored (what the realtime INSERT carries).
@@ -107,7 +116,7 @@ export type LiveCommentRow = {
   user_id: Uuid;
   text: string;
   created_at: Iso;
-};
+} & LiveCommentMedia;
 
 function shapeHost(p: HostRow | null | undefined): LiveHost | null {
   if (!p) return null;
@@ -261,7 +270,7 @@ export async function fetchLiveComments(liveStreamId: Uuid, limit = 40): Promise
   const data = must(
     await supabase
       .from('live_comments')
-      .select('id, text, created_at, user:profiles!live_comments_user_id_fkey (id, name, handle, avatar_url)')
+      .select('id, text, created_at, media_url, media_kind, media_name, media_size, media_mime, user:profiles!live_comments_user_id_fkey (id, name, handle, avatar_url)')
       .eq('live_stream_id', liveStreamId)
       .order('created_at', { ascending: false })
       .limit(limit),
@@ -276,6 +285,7 @@ export async function postLiveComment(
   liveStreamId: Uuid,
   text: string,
   onWithdrawn?: (id: Uuid, message: string | null) => void,
+  media?: LiveCommentMedia,
 ): Promise<Pick<LiveCommentRow, 'id' | 'text' | 'created_at'>> {
   const me = await requireUid();
   const body = String(text || '').trim();
@@ -292,7 +302,7 @@ export async function postLiveComment(
 
   const res = await supabase
     .from('live_comments')
-    .insert({ live_stream_id: liveStreamId, user_id: me, text: body })
+    .insert({ live_stream_id: liveStreamId, user_id: me, text: body, ...media })
     .select('id, text, created_at')
     .single<Pick<LiveCommentRow, 'id' | 'text' | 'created_at'>>();
   // The server's word filter (0135) refuses with 'comment_blocked'.
@@ -311,6 +321,33 @@ export async function postLiveComment(
     } catch {}
   });
   return data;
+}
+
+// The host's photo or file (client item 3, 28 Dec 2026). The database lets
+// only the host of this live attach one. `label` is what an app from before
+// this shows in its place ("Photo", the file's name).
+export async function sendLivePhoto(liveStreamId: Uuid, photo: LocalMedia, label: string, onWithdrawn?: (id: Uuid, message: string | null) => void) {
+  const verdict = await checkImage('live_cover', photo);
+  if (verdict.blocked) throw new ApiError('content_blocked', verdict.message ?? undefined);
+  const url = await uploadToR2({ ...photo, mimeType: 'image/jpeg' });
+  return postLiveComment(liveStreamId, `📷 ${label}`, onWithdrawn, { media_url: url, media_kind: 'image' });
+}
+
+export async function sendLiveFile(
+  liveStreamId: Uuid,
+  file: LocalMedia,
+  meta: { name: string; size: number; mime: string },
+  onWithdrawn?: (id: Uuid, message: string | null) => void,
+) {
+  const me = await requireUid();
+  const url = await uploadToStorage('live-files', file, { prefix: me });
+  return postLiveComment(liveStreamId, `📎 ${meta.name}`.slice(0, 500), onWithdrawn, {
+    media_url: url,
+    media_kind: 'file',
+    media_name: meta.name.slice(-200),
+    media_size: meta.size,
+    media_mime: meta.mime,
+  });
 }
 
 // ---------- Cover image ----------

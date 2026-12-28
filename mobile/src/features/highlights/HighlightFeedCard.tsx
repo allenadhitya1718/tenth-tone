@@ -46,7 +46,16 @@ type Props = {
 export const HighlightFeedCard = memo(function HighlightFeedCard({ item, height, active, near, muted, onToggleMute, repostedBy }: Props) {
   const { t } = useTranslation();
   const host = item.host?.name || item.host?.handle || '';
-  const cover = highlightCoverUri(item.cover_url, item.host?.avatar_url);
+  // A voice clip with several photos (0186): they change as the voice plays.
+  const photos = item.photo_urls && item.photo_urls.length > 1 ? item.photo_urls : null;
+  const [slide, setSlide] = useState(0);
+  const shown = photos ? Math.min(slide, photos.length - 1) : 0;
+  const cover = highlightCoverUri(photos ? photos[shown] : item.cover_url, item.host?.avatar_url);
+  // The next photo is ready before its turn, so the change never blinks.
+  const upNext = photos && near ? photos[(shown + 1) % photos.length] : null;
+  useEffect(() => {
+    if (upNext) void Image.prefetch(upNext).catch(() => {});
+  }, [upNext]);
   // The layout the host chose (0173): a card in the middle, or the photo
   // filling the page.
   const fit = coverFitOf(item.cover_fit);
@@ -123,9 +132,9 @@ export const HighlightFeedCard = memo(function HighlightFeedCard({ item, height,
       accessibilityHint={muted ? t('feed.tapForSound') : undefined}
     >
       {full ? (
-        <HighlightCover uri={cover} hostName={host} recyclingKey={item.id} />
+        <HighlightCover uri={cover} hostName={host} recyclingKey={item.id} fadeMs={photos ? PHOTO_FADE_MS : undefined} />
       ) : cover ? (
-        <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={30} recyclingKey={item.id} />
+        <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={30} recyclingKey={item.id} transition={photos ? PHOTO_FADE_MS : undefined} />
       ) : null}
       <View style={[styles.shade, full && styles.shadeLight]} />
       {full ? <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0.45)', 'transparent']} style={styles.topShade} /> : null}
@@ -137,11 +146,18 @@ export const HighlightFeedCard = memo(function HighlightFeedCard({ item, height,
           <Text style={styles.chipText}>{item.kind === 'voice' ? t('voice.chip') : t('live.highlight.feedChip')}</Text>
         </View>
         <View style={[styles.art, full ? styles.artFull : artSize]}>
-          {full ? null : <HighlightCover uri={cover} hostName={host} recyclingKey={item.id} />}
+          {full ? null : <HighlightCover uri={cover} hostName={host} recyclingKey={item.id} fadeMs={photos ? PHOTO_FADE_MS : undefined} />}
           <Animated.View style={[styles.pausedMark, { opacity: flash }]}>
             <Ionicons name={flashIcon} size={34} color="#fff" style={flashIcon === 'play' ? { marginStart: 4 } : undefined} />
           </Animated.View>
         </View>
+        {photos ? (
+          <View style={styles.dots} accessible accessibilityLabel={t('voicePhotos.pos', { n: shown + 1, total: photos.length })}>
+            {photos.map((u, i) => (
+              <View key={u} style={[styles.dot, i === shown && styles.dotOn]} />
+            ))}
+          </View>
+        ) : null}
       </View>
 
       <Animated.View
@@ -183,14 +199,25 @@ export const HighlightFeedCard = memo(function HighlightFeedCard({ item, height,
 
       <ClipActionRail item={item} />
 
-      {near ? <Sound item={item} active={active && !paused} muted={muted} /> : null}
+      {near ? <Sound item={item} active={active && !paused} muted={muted} onSlide={photos ? setSlide : undefined} /> : null}
     </Pressable>
   );
 });
 
 // The audio, only for the pages on screen or next to it, so a long feed
 // never holds dozens of players.
-function Sound({ item, active, muted }: { item: LiveHighlight; active: boolean; muted: boolean }) {
+function Sound({
+  item,
+  active,
+  muted,
+  onSlide,
+}: {
+  item: LiveHighlight;
+  active: boolean;
+  muted: boolean;
+  /** Which photo belongs to the moment being played (clips with several). */
+  onSlide?: (i: number) => void;
+}) {
   const player = useAudioPlayer({ uri: item.audio_url });
   const status = useAudioPlayerStatus(player);
   const counted = useRef(false);
@@ -227,6 +254,14 @@ function Sound({ item, active, muted }: { item: LiveHighlight; active: boolean; 
 
   const total = status.duration > 0 ? status.duration : item.duration_ms / 1000;
   const pct = total ? Math.min(1, status.currentTime / total) : 0;
+  // Every photo gets an equal share of the clip, kept between 3 and 8 seconds:
+  // a long clip goes round again, a short one still gives each time to be seen.
+  const count = item.photo_urls?.length ?? 0;
+  const each = count ? Math.min(8, Math.max(3, total / count)) : 0;
+  const slide = each ? Math.floor(status.currentTime / each) % count : 0;
+  useEffect(() => {
+    onSlide?.(slide);
+  }, [slide, onSlide]);
   return (
     <View style={styles.track} pointerEvents="none">
       <View style={[styles.fill, { width: `${pct * 100}%` }]} />
@@ -254,6 +289,8 @@ function CaptionWithTags({ text }: { text: string }) {
   );
 }
 
+const PHOTO_FADE_MS = 350;
+
 // Two taps closer than this are a double tap.
 const DOUBLE_TAP_MS = 260;
 
@@ -277,6 +314,9 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   chipText: { color: '#fff', fontSize: 12, fontWeight: '700' },
+  dots: { flexDirection: 'row', gap: 5, minHeight: 7, alignItems: 'center' },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.4)' },
+  dotOn: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#fff' },
   art: {
     width: 240,
     height: 240,

@@ -109,6 +109,11 @@ function describeSystem(p: Record<string, unknown>, kind: string): Described {
   switch (kind) {
     case 'follow_accepted':
       return { key: 'followAccepted', withActor: true, icon: 'person-add' };
+    // 0187: { ad_id, outcome, headline, note }.
+    case 'ad_reviewed': {
+      const outcome = p.outcome === 'approved' ? 'notifApproved' : p.outcome === 'stopped' ? 'notifStopped' : 'notifRejected';
+      return { key: `ads.${outcome}`, params: { headline: short(p.headline) }, withActor: false, icon: 'megaphone' };
+    }
     case 'live_started':
       return { key: 'liveStarted', withActor: false, icon: 'radio' };
     case 'live_ended':
@@ -253,6 +258,7 @@ export function destinationFor(n: Notification): string | null {
         return live ? `/live/${enc(live)}` : null;
       }
       if (kind === 'new_login') return '/settings';
+      if (kind === 'ad_reviewed') return '/ads';
       // The wallet holds earnings, verification and withdrawals.
       if (kind.startsWith('payout_')) return '/wallet';
       // usage_alert (admins): the detail lives in the web admin panel.

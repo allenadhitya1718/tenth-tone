@@ -282,6 +282,22 @@
     decideAppeal: (id, accept, note) =>
       rpc('admin_v2_decide_appeal', { p_appeal: id, p_accept: !!accept, p_note: note || null }),
 
+    // ---------- ads (0187) ----------
+    adsOverview: () => rpc('admin_v2_ads_overview'),
+    async adsBadge() {
+      try {
+        const o = await rpc('admin_v2_ads_overview');
+        return o ? { ads_pending: Number(o.pending || 0) } : {};
+      } catch (e) { return {}; }
+    },
+    listAds: (state, limit, offset) => rpc('admin_v2_list_ads', { p_state: state || 'pending', p_limit: limit || 50, p_offset: offset || 0 }),
+    reviewAd: (id, action, o) => rpc('admin_v2_review_ad', {
+      p_id: id, p_action: action, p_note: o.note || null, p_starts: o.starts || null, p_ends: o.ends || null, p_priority: o.priority || null,
+    }),
+    adsSettings: (o) => rpc('admin_v2_set_ads_settings', {
+      p_enabled: o.enabled === undefined ? null : !!o.enabled, p_every_n: o.every_n || null, p_max_open: o.max_open || null,
+    }),
+
     // ---------- audit log ----------
     async logs(limit) {
       const { data, error } = await sb.from('admin_logs')

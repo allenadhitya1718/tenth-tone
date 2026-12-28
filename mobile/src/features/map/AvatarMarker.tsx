@@ -3,6 +3,7 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 import { Marker } from 'react-native-maps';
 
 import type { LatLng } from './geo';
+import { useGlide } from './useGlide';
 
 export const RING = {
   friend: '#22C55E',
@@ -57,6 +58,8 @@ export const AvatarMarker = memo(function AvatarMarker({
   identifier,
   onPress,
 }: Props) {
+  // Moves to each new position smoothly instead of jumping (28 Dec 2026).
+  const at = useGlide(coordinate);
   const [tracking, setTracking] = useState(true);
   const settle = () => setTracking(false);
 
@@ -73,7 +76,7 @@ export const AvatarMarker = memo(function AvatarMarker({
 
   return (
     <Marker
-      coordinate={coordinate}
+      coordinate={at}
       anchor={{ x: 0.5, y: 1 }}
       tracksViewChanges={tracking}
       // Friends draw over your own pin: when someone stands right where you

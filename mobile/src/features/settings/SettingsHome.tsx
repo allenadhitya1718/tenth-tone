@@ -62,6 +62,7 @@ export function SettingsHome() {
         <Row icon="mail-outline" label={t('settings2.email.title')} onPress={() => go('/settings/email')} />
         <Row icon="phone-portrait-outline" label={t('settings2.devices.title')} onPress={() => go('/settings/devices')} />
         <Row icon="download-outline" label={t('settings2.data.title')} onPress={() => go('/settings/data')} />
+        <Row icon="megaphone-outline" label={t('ads.entry')} onPress={() => go('/ads')} />
         {/* Hidden while coins are off (App Review 2.1: no "coming soon" screens). */}
         {WALLET_LAUNCHED ? <Row icon="wallet-outline" label={t('live.wallet.title')} onPress={() => go('/wallet')} /> : null}
       </Group>

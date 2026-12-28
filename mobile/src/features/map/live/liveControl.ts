@@ -35,11 +35,13 @@ import { AUTH_STORAGE_KEY } from '@/lib/supabase';
 import { distanceMeters, type LatLng } from '../distance';
 import { LIVE_TASK, liveEnded, loadLiveState, saveLiveState, type LiveMode, type LiveState } from './liveState';
 
-// Sending rules while live: at most one fix every 15 s; after that, one as
-// soon as the person has moved 25 m, and one a minute even when standing
-// still, so friends can tell the share is alive ("updated now").
-const SEND_MIN_GAP_MS = 15_000;
-const SEND_MOVED_M = 25;
+// Sending rules while live: at most one fix every 5 s, as soon as the person
+// has moved 8 m, and one a minute even when standing still, so friends can
+// tell the share is alive ("updated now"). It was 15 s and 25 m; the client
+// asked for the point to be seen moving (28 Dec 2026). Standing still still
+// costs one fix a minute.
+const SEND_MIN_GAP_MS = 5_000;
+const SEND_MOVED_M = 8;
 const SEND_HEARTBEAT_MS = 60_000;
 
 const NOTIFICATION_COLOR = '#1E56D6';
@@ -126,8 +128,8 @@ async function startBackgroundUpdates(state: LiveState): Promise<boolean> {
     if (await Location.hasStartedLocationUpdatesAsync(LIVE_TASK)) return true;
     await Location.startLocationUpdatesAsync(LIVE_TASK, {
       accuracy: Location.Accuracy.High,
-      // Android: a fix every 15 s. iPhone: fixes are batched to JavaScript
-      // every 15 s. No distance filter, so a person standing still is still
+      // Android: a fix every 5 s. iPhone: fixes are batched to JavaScript
+      // every 5 s. No distance filter, so a person standing still is still
       // reported (sendLiveFix throttles) and the task can notice the end time.
       timeInterval: SEND_MIN_GAP_MS,
       distanceInterval: 0,

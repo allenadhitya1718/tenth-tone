@@ -148,7 +148,16 @@ export function useLiveComments(liveId: Uuid, enabled: boolean, hidden: Readonly
     const unsub = subscribeToLiveComments(liveId, (row) => {
       void lookup(row.user_id).then((user) => {
         if (!active) return;
-        add({ id: row.id, text: row.text, created_at: row.created_at, user: user ?? { id: row.user_id, name: null, handle: null, avatar_url: null } });
+        add({
+          id: row.id,
+          text: row.text,
+          created_at: row.created_at,
+          media_url: row.media_url,
+          media_kind: row.media_kind,
+          media_name: row.media_name,
+          media_size: row.media_size,
+          media_mime: row.media_mime,
+          user: user ?? { id: row.user_id, name: null, handle: null, avatar_url: null } });
       });
     });
     return () => {

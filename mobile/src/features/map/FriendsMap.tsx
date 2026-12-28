@@ -36,11 +36,13 @@ import { DEFAULT_REGION, regionAround, type LatLng } from './geo';
 import { LiveBanner } from './live/LiveBanner';
 import { LiveShareSheet } from './live/LiveShareSheet';
 import { useLiveLocation } from './live/useLiveLocation';
+import { LiveTrail } from './LiveTrail';
 import { LocationConsent } from './LocationConsent';
 import { LocationNoteSheet } from './LocationNoteSheet';
 import { MapErrorBoundary, MapUnavailable } from './MapFallback';
 import { DARK_MAP_STYLE, MAP_PROVIDER, MAPS_AVAILABLE } from './mapConfig';
 import { MapSettingsSheet } from './MapSettingsSheet';
+import { glidePace } from './useGlide';
 import { isLive, isStale, usePins, type Pin } from './usePins';
 import { useLocationWatcher } from './useLocationWatcher';
 
@@ -154,8 +156,10 @@ function MapScreen({
   const onRejected = useCallback(() => {
     void qc.invalidateQueries({ queryKey: locationKeys.settings() });
   }, [qc]);
+  // My live location (0175): this phone's, else the server's.
+  const { live: myLive, now: liveNow, stop: stopLive } = useLiveLocation(settingsData?.live_until);
   // Without consent the device location is not read at all.
-  const { position, permission } = useLocationWatcher({ active: live && sharing, share: sharing, onRejected });
+  const { position, permission } = useLocationWatcher({ active: live && sharing, share: sharing, precise: !!myLive, onRejected });
 
   const { pins, isLoading, isError, refetch } = usePins(live);
   const profile = useQuery({ queryKey: profileKeys.profile(me ?? ''), queryFn: () => fetchProfile(me), enabled: !!me });
@@ -180,8 +184,6 @@ function MapScreen({
   const [noteOpen, setNoteOpen] = useState(false);
   const [liveOpen, setLiveOpen] = useState(false);
   const myNote = settingsData ? liveNote(settingsData) : null;
-  // My live location (0175): this phone's, else the server's.
-  const { live: myLive, now: liveNow, stop: stopLive } = useLiveLocation(settingsData?.live_until);
   // Room under the status pill for the chip row (note / Share live), and
   // for the live banner below it while live.
   const liveBannerH = myLive ? (myLive.mode === 'foreground' ? 70 : 56) : 0;
@@ -229,10 +231,17 @@ function MapScreen({
   const followed = followId ? pins.find((p) => p.id === followId) : null;
   const followLat = followed?.latitude;
   const followLng = followed?.longitude;
+  // The camera takes as long as the pin's own glide (useGlide), so the two
+  // move together; the first move after pressing Follow is quick.
+  const lastMove = useRef(0);
+  const movedFor = useRef<string | null>(null);
   useEffect(() => {
-    if (followLat == null || followLng == null) return;
-    flyTo({ latitude: followLat, longitude: followLng });
-  }, [followLat, followLng, flyTo]);
+    const again = movedFor.current === followId;
+    movedFor.current = followId;
+    if (!followId || followLat == null || followLng == null) return;
+    const pace = glidePace(lastMove);
+    mapRef.current?.animateCamera({ center: { latitude: followLat, longitude: followLng } }, { duration: again ? pace : 650 });
+  }, [followId, followLat, followLng]);
   const stopFollowing = useCallback(() => setFollowId((f) => (f ? null : f)), []);
 
   const select = useCallback(
@@ -312,6 +321,7 @@ function MapScreen({
                   accessibilityLabel={t('map.youAreHere')}
                 />
               ) : null}
+              {pins.map((p) => (isLive(p, now) ? <LiveTrail key={`trail-${p.id}`} coordinate={p} color={LIVE_RED} /> : null))}
               {pins.map((p) => (
                 <FriendPin key={p.id} pin={p} now={now} selected={p.id === selectedId} onSelect={select} />
               ))}

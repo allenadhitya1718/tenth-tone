@@ -130,6 +130,9 @@ const REFERENCED_BY: { table: string; column: string }[] = [
   // Live highlights (0167).
   { table: 'live_highlights', column: 'audio_url' },
   { table: 'live_highlights', column: 'cover_url' },
+  // The photos of a voice clip and the host's photos in a live chat (0186).
+  { table: 'highlight_photos', column: 'url' },
+  { table: 'live_comments',    column: 'media_url' },
 ];
 
 const r2 = new AwsClient({

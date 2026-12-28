@@ -22,6 +22,9 @@ export type LiveHighlight = {
   title: string | null;
   audio_url: string;
   cover_url: string | null;
+  /** All the photos of a voice clip, in order, 2 to 10 (0186); cover_url is
+   *  the first. Null for a clip with one picture. */
+  photo_urls?: string[] | null;
   /** How the cover is shown (0173); missing before it is applied = square. */
   cover_fit?: 'square' | 'tall' | 'wide' | 'full';
   duration_ms: number;
@@ -223,11 +226,13 @@ export type PostVoiceClipInput = {
   /** A background photo; none = the person's profile photo (server). */
   cover?: LocalMedia | null;
   coverFit?: CoverFitValue;
+  /** More photos after the cover, 10 in all: they change as it plays (0186). */
+  more?: LocalMedia[];
 };
 
 /** A voice clip recorded in the app, up to 5 minutes (0170). Shown with
  *  highlights in Explore, Home and on the profile. */
-export async function postVoiceClip({ audio, durationMs, title, cover, coverFit }: PostVoiceClipInput, onProgress?: (p: number) => void) {
+export async function postVoiceClip({ audio, durationMs, title, cover, coverFit, more = [] }: PostVoiceClipInput, onProgress?: (p: number) => void) {
   const clean = title?.trim() || null;
   if (clean) {
     const verdict = await checkText('live_title', clean);
@@ -239,8 +244,18 @@ export async function postVoiceClip({ audio, durationMs, title, cover, coverFit 
     if (verdict.blocked) throw new ApiError('content_blocked', verdict.message ?? undefined);
     coverUrl = await uploadToR2({ ...cover, mimeType: cover.mimeType || 'image/jpeg' });
   }
+  // Photos first, one after the other (the server allows only a few uploads
+  // at once); they are the first half of the progress when there are any.
+  const photos: string[] = coverUrl ? [coverUrl] : [];
+  const half = more.length ? 0.5 : 0;
+  for (const [i, m] of more.slice(0, 10 - photos.length).entries()) {
+    const verdict = await checkImage('live_cover', m);
+    if (verdict.blocked) throw new ApiError('content_blocked', verdict.message ?? undefined);
+    photos.push(await uploadToR2({ ...m, mimeType: 'image/jpeg' }));
+    onProgress?.(((i + 1) / more.length) * half);
+  }
   const url = await uploadToR2({ ...audio, mimeType: 'audio/mp4', name: 'voice.m4a' }, (sent, total) =>
-    onProgress?.(total > 0 ? Math.min(1, sent / total) : 0),
+    onProgress?.(half + (total > 0 ? Math.min(1, sent / total) : 0) * (1 - half)),
   );
   try {
     const { data, error } = await supabase.rpc('create_voice_clip', {
@@ -248,6 +263,7 @@ export async function postVoiceClip({ audio, durationMs, title, cover, coverFit 
       p_title: clean,
       p_duration_ms: Math.round(durationMs),
       p_cover_url: coverUrl,
+      ...(photos.length > 1 || (photos.length && !coverUrl) ? { p_photos: photos } : null),
     });
     if (error) throw asHighlightError(error);
     return await applyCoverFit(data as unknown as LiveHighlight, coverFit);

@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -15,12 +15,14 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { adKeys, type FeedAd, fetchFeedAds } from '@/api/ads';
 import { fetchFollowingHighlights, fetchHighlight, fetchRecentHighlights, highlightKeys, type LiveHighlight } from '@/api/highlights';
 import { fetchLiveStreams, liveKeys } from '@/api/live';
 import { fetchFollowingIds, fetchProfile, profileKeys } from '@/api/profiles';
 import { fetchFollowingReposts, type FollowingRepost, type RepostedBy, repostKeys } from '@/api/reposts';
 import type { Video } from '@/api/types';
 import { type FeedTab, fetchVideo } from '@/api/videos';
+import { AdPage } from '@/features/ads/AdPage';
 import { NotFoundState } from '@/components/NotFoundState';
 import { HighlightFeedCard, highlightDeletedHere } from '@/features/highlights/HighlightFeedCard';
 import { Button } from '@/components/ui';
@@ -47,6 +49,9 @@ type ViewToken = { isViewable: boolean; index?: number | null };
 type FeedItem =
   | { kind: 'video'; id: string; at: number; v: Video }
   | { kind: 'highlight'; id: string; at: number; h: LiveHighlight; by?: RepostedBy };
+// What the pager draws: a clip, or an ad between two clips (0187). Repeated
+// rounds reuse ids, so each page has a key of its own.
+type FeedPage = { key: string; item: FeedItem } | { key: string; ad: FeedAd };
 const asVideo = (v: Video): FeedItem => ({ kind: 'video', id: v.id, at: Date.parse(v.created_at) || 0, v });
 const asHighlight = (h: LiveHighlight, by?: RepostedBy): FeedItem => ({ kind: 'highlight', id: h.id, at: Date.parse(h.created_at) || 0, h, by });
 const asRepost = (r: FollowingRepost): FeedItem => ({ kind: 'highlight', id: r.highlight.id, at: Date.parse(r.at) || 0, h: r.highlight, by: r.by });
@@ -91,7 +96,7 @@ export function FeedList({
     pinProp && !(pinProp.kind === 'video' ? wasDeletedHere(pinProp.id) : highlightDeletedHere(pinProp.id)) ? pinProp : undefined;
   const forYou = tab === 'foryou';
   const [index, setIndex] = useState(0);
-  const list = useRef<FlatList<FeedItem>>(null);
+  const list = useRef<FlatList<FeedPage>>(null);
   // Both under highlightKeys, so a like / save / repost on a card patches the
   // counters here too (features/highlights/cache).
   const hl = useQuery({
@@ -101,6 +106,20 @@ export function FeedList({
     // For You stays as it was dealt; Following catches up on return (below).
     refetchOnWindowFocus: false,
   });
+  // Ads (0187), For You only: one after every few clips, how many is set in
+  // the admin panel; none while ads are off or when this fails.
+  const { i18n } = useTranslation();
+  const adsKey = adKeys.feed(i18n.language);
+  const ads = useQuery({
+    queryKey: adsKey,
+    queryFn: () => fetchFeedAds(i18n.language),
+    enabled: forYou,
+    staleTime: 10 * 60_000,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    retry: false,
+  });
+  const queryClient = useQueryClient();
   // Reposts by the people you follow (0176): their own pages on Following,
   // and a "<name> reposted" line on the same clip in For You. null before
   // the migration: nothing changes.
@@ -197,12 +216,27 @@ export function FeedList({
   // instead of the "all caught up" card. Following still ends.
   const looping = forYou && hl.isSuccess && videos.length > 0;
   const [rounds, setRounds] = useState(1);
-  const items = useMemo(() => {
-    if (!looping) return videos;
-    const out = [...videos];
-    for (let r = 0; r < rounds; r++) out.push(...videos);
+  // Ads that arrive late only go in after the clip on screen, so nothing
+  // moves under the viewer.
+  const [adsFrom, setAdsFrom] = useState<number | null>(null);
+  if (adsFrom === null && ads.data) setAdsFrom(index);
+  const items = useMemo<FeedPage[]>(() => {
+    const every = forYou ? (ads.data?.every_n ?? 0) : 0;
+    const pool = ads.data?.ads ?? [];
+    const out: FeedPage[] = [];
+    const total = videos.length * (looping ? rounds + 1 : 1);
+    let shown = 0;
+    for (let i = 0; i < total; i++) {
+      const item = videos[i % videos.length];
+      const round = Math.floor(i / videos.length);
+      out.push({ key: `${item.kind}:${item.id}${round ? `:${round}` : ''}`, item });
+      if (every > 0 && pool.length && adsFrom !== null && i >= adsFrom && (i + 1) % every === 0) {
+        out.push({ key: `ad:${i}`, ad: pool[shown % pool.length] });
+        shown++;
+      }
+    }
     return out;
-  }, [looping, videos, rounds]);
+  }, [forYou, looping, videos, rounds, ads.data, adsFrom]);
 
   // Back to the top whenever a video is pinned, so it is the one playing.
   const pinKey = pin ? `${pin.id}:${pin.at}` : '';
@@ -230,8 +264,10 @@ export function FeedList({
   );
 
   const renderItem = useCallback(
-    ({ item, index: i }: { item: FeedItem; index: number }) =>
-      item.kind === 'video' ? (
+    ({ item: page, index: i }: { item: FeedPage; index: number }) => {
+      if ('ad' in page) return <AdPage ad={page.ad} height={height} active={focused && i === index} />;
+      const { item } = page;
+      return item.kind === 'video' ? (
         <VideoCard
           video={item.v}
           height={height}
@@ -250,7 +286,8 @@ export function FeedList({
           onToggleMute={onToggleMute}
           repostedBy={item.by}
         />
-      ),
+      );
+    },
     [height, focused, index, muted, onToggleMute],
   );
 
@@ -319,8 +356,7 @@ export function FeedList({
       <FlatList
         ref={list}
         data={items}
-        // Repeated rounds reuse ids, so the round goes into the key.
-        keyExtractor={(v, i) => (i < videos.length ? `${v.kind}:${v.id}` : `${v.kind}:${v.id}:${Math.floor(i / videos.length)}`)}
+        keyExtractor={(p) => p.key}
         renderItem={renderItem}
         snapToInterval={height}
         snapToAlignment="start"
@@ -363,6 +399,8 @@ export function FeedList({
             onRefresh={() => {
               setIndex(0);
               setRounds(1);
+              setAdsFrom(0);
+              if (forYou) void queryClient.invalidateQueries({ queryKey: adsKey });
               void hl.refetch();
               void reposts.refetch();
               if (following) void lives.refetch();

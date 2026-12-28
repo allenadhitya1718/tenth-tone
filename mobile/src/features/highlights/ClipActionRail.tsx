@@ -249,6 +249,7 @@ export function ClipActionRail({ item }: { item: LiveHighlight }) {
       {/* Report (App Review 1.2), as on video posts. The reports table has no
           clip type yet, so it is filed on the creator with the clip's id. */}
       {!isMine && me ? <RailButton icon="flag-outline" a11y={t('ugc.report')} onPress={() => setReportOpen(true)} /> : null}
+      {isMine ? <RailButton icon="megaphone-outline" a11y={t('ads.promote')} onPress={() => router.push(`/ads/edit?clip=${item.id}` as never)} /> : null}
       {isMine ? <RailButton icon="trash-outline" a11y={t('live.highlight.delete')} busy={deleting} onPress={remove} /> : null}
       {/* Use this clip's sound in your story (client item 6), as TikTok's disc. */}
       {isMine || !item.host?.is_private ? (

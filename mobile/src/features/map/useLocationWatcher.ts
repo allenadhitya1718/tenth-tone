@@ -13,6 +13,7 @@ export type PermissionState = 'unknown' | 'granted' | 'denied';
 const SEND_EVERY_MS = 20_000;
 const SEND_MIN_GAP_MS = 5_000;
 const SEND_MOVED_M = 50;
+const PRECISE_MOVED_M = 5;
 
 type Options = {
   // Watch only while this is true: the map is focused, the app is in the
@@ -20,6 +21,9 @@ type Options = {
   active: boolean;
   // Push fixes to the server. False shows your own position locally only.
   share: boolean;
+  // Sharing live: a precise fix every few seconds, so your own pin moves as
+  // you do. Otherwise the battery-friendly pace below.
+  precise?: boolean;
   // update_my_location stored nothing: sharing is off on the server.
   onRejected?: () => void;
 };
@@ -27,7 +31,7 @@ type Options = {
 // Foreground location while the friends map is open. The subscription is
 // removed whenever `active` turns false and on unmount, so the GPS is never
 // left running behind a closed or backgrounded screen.
-export function useLocationWatcher({ active, share, onRejected }: Options) {
+export function useLocationWatcher({ active, share, precise = false, onRejected }: Options) {
   const [position, setPosition] = useState<(LatLng & { accuracy: number | null }) | null>(null);
   const [permission, setPermission] = useState<PermissionState>('unknown');
   const lastSent = useRef<{ at: number; p: LatLng } | null>(null);
@@ -78,7 +82,9 @@ export function useLocationWatcher({ active, share, onRejected }: Options) {
         const last = await Location.getLastKnownPositionAsync({ maxAge: 5 * 60_000 }).catch(() => null);
         if (last) handle(last);
         const s = await Location.watchPositionAsync(
-          { accuracy: Location.Accuracy.Balanced, timeInterval: SEND_EVERY_MS, distanceInterval: SEND_MOVED_M },
+          precise
+            ? { accuracy: Location.Accuracy.High, timeInterval: SEND_MIN_GAP_MS, distanceInterval: PRECISE_MOVED_M }
+            : { accuracy: Location.Accuracy.Balanced, timeInterval: SEND_EVERY_MS, distanceInterval: SEND_MOVED_M },
           handle,
           (reason) => console.warn('location watch:', reason),
         );
@@ -94,7 +100,7 @@ export function useLocationWatcher({ active, share, onRejected }: Options) {
       sub?.remove();
       sub = null;
     };
-  }, [active]);
+  }, [active, precise]);
 
   // Re-arm the throttle when sharing restarts, so the first fix goes at once.
   useEffect(() => {

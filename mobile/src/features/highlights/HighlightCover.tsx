@@ -20,6 +20,7 @@ export function HighlightCover({
   recyclingKey,
   blurRadius,
   compact,
+  fadeMs,
   style,
 }: {
   uri: string | null | undefined;
@@ -28,6 +29,8 @@ export function HighlightCover({
   blurRadius?: number;
   // Small tiles (grids, the trim screen's thumbnail): no name, smaller logo.
   compact?: boolean;
+  // Crossfade when the picture changes (a clip with several photos).
+  fadeMs?: number;
   style?: StyleProp<ViewStyle>;
 }) {
   // A photo just picked on the phone (file://) shows too, before upload.
@@ -35,7 +38,7 @@ export function HighlightCover({
   if (src) {
     return (
       <View style={[StyleSheet.absoluteFill, style]} pointerEvents="none">
-        <Image source={{ uri: src }} style={StyleSheet.absoluteFill} contentFit="cover" recyclingKey={recyclingKey} blurRadius={blurRadius} />
+        <Image source={{ uri: src }} style={StyleSheet.absoluteFill} contentFit="cover" recyclingKey={recyclingKey} blurRadius={blurRadius} transition={fadeMs} />
       </View>
     );
   }

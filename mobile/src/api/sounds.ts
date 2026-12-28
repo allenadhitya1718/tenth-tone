@@ -9,6 +9,7 @@
 // (the clip sound functions at the end; see there).
 import { ApiError, requireUid, supabase, uid } from './client';
 import type { Iso, UserSummary, Uuid } from './types';
+import { type LocalMedia, type Progress, uploadToR2 } from './upload';
 import type { VideoTile } from './videos';
 
 export const soundKeys = {
@@ -18,6 +19,7 @@ export const soundKeys = {
   list: () => ['sounds'] as const,
   byUser: (userId: Uuid) => ['sounds', 'by', userId] as const,
   clips: () => ['sounds', 'clips'] as const,
+  mine: () => ['sounds', 'mine'] as const,
   hashtag: (tag: string) => ['hashtag', normalizeTag(tag)] as const,
   hashtagVideos: (tag: string) => ['hashtagVideos', normalizeTag(tag)] as const,
 };
@@ -35,6 +37,8 @@ export type Sound = {
   /** The clip (live_highlights) this sound was taken from (0184). */
   origin_highlight_id?: Uuid | null;
   is_original?: boolean | null;
+  /** Audio the person added from their own phone (0186): theirs only. */
+  is_upload?: boolean | null;
   created_at?: Iso;
   creator?: Pick<UserSummary, 'id' | 'name' | 'handle' | 'avatar_url'> | null;
   [column: string]: unknown;
@@ -133,7 +137,7 @@ export async function unfavoriteSound(soundId: Uuid): Promise<void> {
 
 // The most used sounds. Never throws: an error gives an empty list.
 export async function fetchSounds(): Promise<Sound[]> {
-  const { data, error } = await supabase.from('sounds').select('*').order('usage_count', { ascending: false }).limit(50);
+  const { data, error } = await supabase.from('sounds').select('*').eq('is_upload', false).order('usage_count', { ascending: false }).limit(50);
   if (error && error.code !== 'PGRST116') return [];
   return (data ?? []) as Sound[];
 }
@@ -146,6 +150,7 @@ export async function fetchUserSounds(userId: Uuid, limit = 60): Promise<Sound[]
     .from('sounds')
     .select('*')
     .eq('created_by', userId)
+    .eq('is_upload', false)
     .order('created_at', { ascending: false })
     .limit(limit);
   if (error) throw error;
@@ -246,4 +251,50 @@ export async function fetchClipSounds(limit = 40): Promise<ClipSound[]> {
     .limit(limit);
   if (error) return [];
   return ((data ?? []) as unknown as ClipSound[]).filter((c) => !!c.audio_url && (c.host_id === me || !c.host?.is_private));
+}
+
+// ---------- Your own audio (0186) ----------
+// Audio added from the phone for a story (client item 5, 28 Dec 2026): an
+// MP3 / M4A file, or a video whose sound is used (its audio_url is then the
+// video file; players play just the sound, as for original sounds). Private:
+// others hear it only on a story of yours they can see.
+//
+// ApiError codes: sound_limit, bad_duration, audio_not_uploaded, plus the
+// upload's own (file_too_large, quota_exceeded, network, ...).
+
+const MY_SOUND_ERRORS = new Set(['sound_limit', 'bad_duration', 'audio_not_uploaded', 'not_signed_in']);
+
+export async function fetchMySounds(): Promise<Sound[]> {
+  const me = await uid();
+  if (!me) return [];
+  const { data, error } = await supabase
+    .from('sounds')
+    .select('*')
+    .eq('created_by', me)
+    .eq('is_upload', true)
+    .order('created_at', { ascending: false })
+    .limit(100);
+  if (error) throw error;
+  return (data ?? []) as Sound[];
+}
+
+export async function addMySound(media: LocalMedia, title: string, durationS: number, onProgress?: Progress): Promise<Sound> {
+  await requireUid();
+  const url = await uploadToR2(media, onProgress);
+  const { data, error } = await supabase.rpc('add_my_sound', {
+    p_audio_url: url,
+    p_title: title,
+    p_duration: Math.max(1, Math.ceil(durationS)),
+  });
+  if (error) {
+    if (MY_SOUND_ERRORS.has(error.message)) throw new ApiError(error.message, error.message, error);
+    throw error;
+  }
+  return (Array.isArray(data) ? data[0] : data) as Sound;
+}
+
+export async function removeMySound(id: Uuid): Promise<void> {
+  const me = await requireUid();
+  const { error } = await supabase.from('sounds').delete().eq('id', id).eq('created_by', me).eq('is_upload', true);
+  if (error) throw error;
 }

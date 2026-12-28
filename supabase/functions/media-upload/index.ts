@@ -126,9 +126,10 @@ const BUCKETS: Record<string, { exts: string[]; types: string[]; max: number }> 
   videos: {
     // jpg: poster, live and highlight covers. aac: a live highlight (0167),
     // trimmed on the host's phone. m4a: a voice clip recorded in the app
-    // (0170, up to 5 minutes at speech bitrate, about 2.4 MB).
-    exts: ['mp4', 'webm', 'mov', 'jpg', 'jpeg', 'aac', 'm4a'],
-    types: ['video/mp4', 'video/webm', 'video/quicktime', 'image/jpeg', 'audio/aac', 'audio/mp4', 'audio/m4a'],
+    // (0170, up to 5 minutes at speech bitrate, about 2.4 MB). mp3 / m4a /
+    // aac: a person's own audio on their story (0186).
+    exts: ['mp4', 'webm', 'mov', 'jpg', 'jpeg', 'aac', 'm4a', 'mp3'],
+    types: ['video/mp4', 'video/webm', 'video/quicktime', 'image/jpeg', 'audio/aac', 'audio/mp4', 'audio/m4a', 'audio/mpeg'],
     max: 62914560,                                  // 60 MB, matches app_limits
   },
 };
@@ -193,6 +194,9 @@ const REFERENCED_BY: { table: string; column: string }[] = [
   // the live.
   { table: 'live_highlights', column: 'audio_url' },
   { table: 'live_highlights', column: 'cover_url' },
+  // The photos of a voice clip and the host's photos in a live chat (0186).
+  { table: 'highlight_photos', column: 'url' },
+  { table: 'live_comments',    column: 'media_url' },
 ];
 
 Deno.serve(async (req) => {
@@ -255,10 +259,9 @@ Deno.serve(async (req) => {
     if (!Number.isFinite(size) || size <= 0) return json({ error: 'bad_size' }, 400);
     if (!rules.exts.includes(ext)) return json({ error: 'bad_extension' }, 400);
     if (!rules.types.includes(contentType)) return json({ error: 'bad_content_type' }, 400);
-    // Audio is only ever a one-minute highlight (about half a megabyte):
-    // nothing bigger is a highlight.
-    // A 5-minute voice clip at 64 kbps is ~2.4 MB; 4 MB leaves room.
-    const AUDIO_MAX = 4 * 1024 * 1024;
+    // A 5-minute voice clip is about 2.4 MB; a song picked from the phone for
+    // a story (0186) is up to about 12 MB at 320 kbps. 15 MB leaves room.
+    const AUDIO_MAX = 15 * 1024 * 1024;
     if (contentType.startsWith('audio/') && size > AUDIO_MAX) {
       return json({ error: 'file_too_large', max_bytes: AUDIO_MAX }, 413);
     }

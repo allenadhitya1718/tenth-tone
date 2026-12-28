@@ -1,26 +1,40 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { Image } from 'expo-image';
-import { memo, useCallback, useMemo, useState } from 'react';
+import { type ComponentProps, memo, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, I18nManager, Modal, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { type ClipSound, fetchClipSounds, fetchSounds, soundFromHighlight, soundKeys, type Sound } from '@/api/sounds';
+import { ApiError } from '@/api/client';
+import {
+  addMySound,
+  type ClipSound,
+  fetchClipSounds,
+  fetchMySounds,
+  fetchSounds,
+  removeMySound,
+  soundFromHighlight,
+  soundKeys,
+  type Sound,
+} from '@/api/sounds';
+import { showAlert } from '@/components/Dialog';
 import { showToast } from '@/components/Toast';
 import { AppText } from '@/components/ui';
 import { pauseIfPlaying, voiceSessionActive } from '@/lib/audioSession';
+import { reportError } from '@/lib/errorReport';
 import { useTheme } from '@/providers/ThemeProvider';
 
 import { showClipSoundError, soundTitle } from './clipSound';
+import { type OwnAudio, pickAudioFile, pickVideoSound } from './pickOwnAudio';
 
 export const formatClock = (sec: number) => {
   const s = Math.max(0, Math.round(sec));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
-type Tab = 'clips' | 'sounds';
+type Tab = 'clips' | 'sounds' | 'mine';
 // One list for both kinds of row: a clip (its sound is made on first use)
 // or a sound from the library.
 type Row = { key: string; clip?: ClipSound; sound?: Sound; title: string; author: string; cover: string | null; seconds: number | null; audio: string };
@@ -28,7 +42,8 @@ type Row = { key: string; clip?: ClipSound; sound?: Sound; title: string; author
 // Client notes 22 / item 6: a sound for a story. "From clips" lists the
 // sounds of people's clips (live highlights and voice clips), most played
 // first, as Snapchat / TikTok let you use a sound you heard; "Sounds" is the
-// library, shown only when it has any. Each row can be previewed first.
+// library, shown only when it has any; "My audio" is audio from the person's
+// own phone (client, 28 Dec 2026). Each row can be previewed first.
 export function SoundPicker({
   visible,
   onClose,
@@ -48,6 +63,11 @@ export function SoundPicker({
   const [pickingId, setPickingId] = useState<string | null>(null);
   const sounds = useQuery({ queryKey: soundKeys.list(), queryFn: fetchSounds, enabled: visible });
   const clips = useQuery({ queryKey: soundKeys.clips(), queryFn: () => fetchClipSounds(), enabled: visible, staleTime: 60_000 });
+
+  const mine = useQuery({ queryKey: soundKeys.mine(), queryFn: fetchMySounds, enabled: visible && tab === 'mine' });
+  const queryClient = useQueryClient();
+  // null = not adding; 0 to 100 while the file goes up.
+  const [adding, setAdding] = useState<number | null>(null);
 
   const player = useAudioPlayer(null);
   const status = useAudioPlayerStatus(player);
@@ -108,18 +128,26 @@ export function SoundPicker({
       }),
     [clips.data, t],
   );
-  // The tabs show only when the library has sounds; otherwise it is the
-  // clips list alone (no tab that leads to an empty page).
+  const mineRows = useMemo<Row[]>(
+    () =>
+      (mine.data ?? [])
+        .filter((s) => !!s.audio_url)
+        .map((s) => ({ key: s.id, sound: s, title: soundTitle(s, t), author: '', cover: s.cover_url, seconds: s.duration ?? null, audio: s.audio_url! })),
+    [mine.data, t],
+  );
+  // The library's tab shows only when it has sounds (no tab that leads to an
+  // empty page).
   const hasSongs = songRows.length > 0;
-  const shown: Tab = hasSongs ? tab : 'clips';
-  const loading = shown === 'clips' ? clips.isLoading : sounds.isLoading;
+  const tabs: Tab[] = hasSongs ? ['clips', 'sounds', 'mine'] : ['clips', 'mine'];
+  const shown: Tab = tabs.includes(tab) ? tab : 'clips';
+  const loading = shown === 'clips' ? clips.isLoading : shown === 'mine' ? mine.isLoading : sounds.isLoading;
 
   const list = useMemo(() => {
-    const all = shown === 'clips' ? clipRows : songRows;
+    const all = shown === 'clips' ? clipRows : shown === 'mine' ? mineRows : songRows;
     const needle = q.trim().toLowerCase();
     if (!needle) return all;
     return all.filter((r) => `${r.title} ${r.author}`.toLowerCase().includes(needle));
-  }, [shown, clipRows, songRows, q]);
+  }, [shown, clipRows, songRows, mineRows, q]);
 
   const choose = useCallback(
     async (r: Row) => {
@@ -143,6 +171,59 @@ export function SoundPicker({
     [player, onPick, pickingId, t],
   );
 
+  // From the phone: pick, upload, and it is the story's sound straight away
+  // (it also stays in "My audio" for the next one).
+  const addOwn = async (pick: () => Promise<OwnAudio | null>) => {
+    if (adding !== null) return;
+    pauseIfPlaying(player);
+    setPreviewId(null);
+    try {
+      const own = await pick();
+      if (!own) return;
+      setAdding(0);
+      const sound = await addMySound(own.media, own.title, own.seconds, (sent, total) =>
+        setAdding(total > 0 ? Math.min(99, Math.round((sent / total) * 100)) : 0),
+      );
+      void queryClient.invalidateQueries({ queryKey: soundKeys.mine() });
+      showToast(t('myAudio.added'), 'musical-notes-outline');
+      onPick(sound);
+    } catch (e) {
+      const code = e instanceof ApiError ? e.code : '';
+      if (code === 'bad_type') showAlert(t('myAudio.badType'));
+      else if (code === 'too_long' || code === 'bad_duration') showAlert(t('myAudio.tooLong'));
+      else if (code === 'sound_limit') showAlert(t('myAudio.limit'));
+      else if (code === 'file_too_large') showAlert(t('myAudio.tooBig', { mb: Number((e as ApiError).message) || 15 }));
+      else {
+        reportError('handled', e, false, 'story-own-audio');
+        showAlert(t('myAudio.failed'));
+      }
+    } finally {
+      setAdding(null);
+    }
+  };
+
+  const askRemove = useCallback(
+    (r: Row) => {
+      const id = r.sound?.id;
+      if (!id) return;
+      showAlert(t('myAudio.removeQ'), t('myAudio.removeBody'), [
+        { text: t('liveAttach.cancel'), style: 'cancel' },
+        {
+          text: t('myAudio.remove'),
+          style: 'destructive',
+          onPress: () => {
+            pauseIfPlaying(player);
+            setPreviewId(null);
+            removeMySound(id)
+              .then(() => queryClient.invalidateQueries({ queryKey: soundKeys.mine() }))
+              .catch(() => showAlert(t('myAudio.failed')));
+          },
+        },
+      ]);
+    },
+    [player, queryClient, t],
+  );
+
   const renderItem = useCallback(
     ({ item }: { item: Row }) => (
       <SoundRow
@@ -152,14 +233,16 @@ export function SoundPicker({
         picking={pickingId === item.key}
         onPreview={toggle}
         onPick={(r) => void choose(r)}
+        onRemove={shown === 'mine' ? askRemove : undefined}
       />
     ),
-    [previewId, status.isLoaded, pickingId, toggle, choose],
+    [previewId, status.isLoaded, pickingId, toggle, choose, shown, askRemove],
   );
 
   const switchTab = (next: Tab) => {
     pauseIfPlaying(player);
     setPreviewId(null);
+    setQ('');
     setTab(next);
   };
 
@@ -174,9 +257,8 @@ export function SoundPicker({
             <Ionicons name="close" size={24} color={colors.text} />
           </Pressable>
         </View>
-        {hasSongs ? (
-          <View style={[styles.tabs, { backgroundColor: colors.bg2 }]} accessibilityRole="tablist">
-            {(['clips', 'sounds'] as const).map((k) => {
+        <View style={[styles.tabs, { backgroundColor: colors.bg2 }]} accessibilityRole="tablist">
+            {tabs.map((k) => {
               const on = shown === k;
               return (
                 <Pressable
@@ -187,13 +269,34 @@ export function SoundPicker({
                   accessibilityState={{ selected: on }}
                 >
                   <AppText style={{ fontWeight: '700', color: on ? tint : colors.muted }}>
-                    {t(k === 'clips' ? 'stories.tabClips' : 'stories.tabSounds')}
+                    {t(k === 'clips' ? 'stories.tabClips' : k === 'mine' ? 'myAudio.tab' : 'stories.tabSounds')}
                   </AppText>
                 </Pressable>
               );
             })}
+        </View>
+        {shown === 'mine' ? (
+          <View style={styles.own}>
+            <AppText variant="small" muted>
+              {t('myAudio.lead')}
+            </AppText>
+            {adding !== null ? (
+              <View style={[styles.ownBusy, { backgroundColor: colors.bg2 }]} accessibilityLiveRegion="polite">
+                <ActivityIndicator color={tint} />
+                <AppText style={{ fontWeight: '700' }}>{t('myAudio.adding', { p: adding })}</AppText>
+              </View>
+            ) : (
+              <View style={styles.ownRow}>
+                <OwnButton icon="musical-notes-outline" title={t('myAudio.file')} sub={t('myAudio.fileSub')} onPress={() => void addOwn(pickAudioFile)} />
+                <OwnButton icon="videocam-outline" title={t('myAudio.video')} sub={t('myAudio.videoSub')} onPress={() => void addOwn(pickVideoSound)} />
+              </View>
+            )}
+            <AppText variant="small" muted>
+              {t('myAudio.rights')}
+            </AppText>
           </View>
         ) : null}
+        {shown === 'mine' && mineRows.length < 8 ? null : (
         <View style={[styles.search, { backgroundColor: colors.bg2, borderColor: colors.border }]}>
           <Ionicons name="search" size={18} color={colors.muted} />
           <TextInput
@@ -206,6 +309,7 @@ export function SoundPicker({
             returnKeyType="search"
           />
         </View>
+        )}
         {shown === 'clips' && !q ? (
           <AppText variant="small" muted style={styles.lead}>
             {t('stories.clipsLead')}
@@ -215,7 +319,7 @@ export function SoundPicker({
           <ActivityIndicator style={{ marginTop: 40 }} color={colors.muted} />
         ) : !list.length ? (
           <AppText muted center style={{ marginTop: 40, paddingHorizontal: 24 }}>
-            {q ? t('stories.noSongsMatch') : shown === 'clips' ? t('stories.noClipSounds') : t('stories.noSongs')}
+            {q ? t('stories.noSongsMatch') : shown === 'clips' ? t('stories.noClipSounds') : shown === 'mine' ? t('myAudio.empty') : t('stories.noSongs')}
           </AppText>
         ) : (
           <FlatList
@@ -233,6 +337,24 @@ export function SoundPicker({
   );
 }
 
+function OwnButton({ icon, title, sub, onPress }: { icon: ComponentProps<typeof Ionicons>['name']; title: string; sub: string; onPress: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [styles.ownBtn, { backgroundColor: colors.bg2, borderColor: colors.border }, pressed && { opacity: 0.7 }]}
+      accessibilityRole="button"
+      accessibilityLabel={`${title}, ${sub}`}
+    >
+      <Ionicons name={icon} size={24} color={colors.text} />
+      <AppText style={{ fontWeight: '700', textAlign: 'center' }}>{title}</AppText>
+      <AppText variant="small" muted style={{ textAlign: 'center' }}>
+        {sub}
+      </AppText>
+    </Pressable>
+  );
+}
+
 const SoundRow = memo(function SoundRow({
   row,
   playing,
@@ -240,6 +362,7 @@ const SoundRow = memo(function SoundRow({
   picking,
   onPreview,
   onPick,
+  onRemove,
 }: {
   row: Row;
   playing: boolean;
@@ -247,6 +370,8 @@ const SoundRow = memo(function SoundRow({
   picking: boolean;
   onPreview: (r: Row) => void;
   onPick: (r: Row) => void;
+  /** Only in "My audio". */
+  onRemove?: (r: Row) => void;
 }) {
   const { t } = useTranslation();
   const { colors, isDark } = useTheme();
@@ -306,6 +431,11 @@ const SoundRow = memo(function SoundRow({
           <AppText style={{ color: tint, fontWeight: '700' }}>{t('stories.use')}</AppText>
         )}
       </Pressable>
+      {onRemove ? (
+        <Pressable onPress={() => onRemove(row)} hitSlop={10} accessibilityRole="button" accessibilityLabel={`${t('myAudio.remove')}, ${title}`}>
+          <Ionicons name="trash-outline" size={20} color={colors.muted} />
+        </Pressable>
+      ) : null}
     </View>
   );
 });
@@ -341,5 +471,9 @@ const styles = StyleSheet.create({
   useBtn: { minWidth: 64, height: 34, paddingHorizontal: 12, borderRadius: 17, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   tabs: { flexDirection: 'row', marginHorizontal: 16, marginTop: 4, padding: 3, borderRadius: 12 },
   tab: { flex: 1, minHeight: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  own: { marginHorizontal: 16, marginTop: 12, marginBottom: 4, gap: 10 },
+  ownRow: { flexDirection: 'row', gap: 10 },
+  ownBtn: { flex: 1, minHeight: 96, padding: 12, gap: 3, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  ownBusy: { minHeight: 96, borderRadius: 14, flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center' },
   lead: { marginHorizontal: 16, marginBottom: 4 },
 });
