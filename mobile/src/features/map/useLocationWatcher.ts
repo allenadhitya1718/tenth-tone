@@ -90,6 +90,14 @@ export function useLocationWatcher({ active, share, precise = false, onRejected 
         );
         if (cancelled) s.remove();
         else sub = s;
+        // No recent fix on the phone: ask once for an exact one. The watch alone
+        // is battery-friendly and, away from known Wi-Fi, could take a minute or
+        // never answer, so "Sharing with friends" showed while nobody saw you.
+        if (!last && !precise && !cancelled) {
+          Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High })
+            .then(handle)
+            .catch((e: Error) => console.warn('location first fix:', e?.message));
+        }
       } catch (e) {
         console.warn('location watch:', (e as Error)?.message);
       }

@@ -50,11 +50,14 @@ export function AppText({
 export function Screen({
   children,
   header,
+  footer,
   scroll = true,
   contentStyle,
 }: {
   children: ReactNode;
   header?: ReactNode;
+  /** Stays in view below the scrolling part: for buttons people must not miss. */
+  footer?: ReactNode;
   scroll?: boolean;
   contentStyle?: StyleProp<ViewStyle>;
 }) {
@@ -75,6 +78,7 @@ export function Screen({
       {header}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         {body}
+        {footer ? <View style={[styles.screenFooter, { borderTopColor: colors.border }]}>{footer}</View> : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -211,6 +215,7 @@ const styles = StyleSheet.create({
   body: { fontSize: 15, lineHeight: 22 },
   label: { fontSize: 16, fontWeight: '700' },
   small: { fontSize: 13, lineHeight: 19 },
+  screenFooter: { paddingHorizontal: 22, paddingTop: 10, paddingBottom: 6, borderTopWidth: StyleSheet.hairlineWidth },
   screenContent: { flexGrow: 1, paddingHorizontal: 22, paddingVertical: 16 },
   topBar: {
     flexDirection: 'row',

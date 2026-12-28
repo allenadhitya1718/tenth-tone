@@ -54,7 +54,21 @@ export function LocationConsent({ onSkip }: { onSkip: () => void }) {
   }
 
   return (
-    <Screen header={<TopBar title={t('map.title')} />}>
+    <Screen
+      header={<TopBar title={t('map.title')} />}
+      // Both answers stay in view: "Not now" used to sit below the edge of the
+      // screen, so sharing looked like the only way to the map.
+      footer={
+        <>
+          <ErrorBox error={error} />
+          {blocked ? (
+            <Button title={t('map.openSettings')} variant="secondary" onPress={() => void Linking.openSettings()} />
+          ) : null}
+          <Button title={t('map.shareMyLocation')} onPress={accept} loading={busy} disabled={busy} />
+          <Button title={t('map.notNow')} variant="ghost" onPress={onSkip} disabled={busy} />
+        </>
+      }
+    >
       <View style={[styles.hero, { backgroundColor: colors.primarySoft }]}>
         <Ionicons name="location" size={40} color={tint} />
       </View>
@@ -65,15 +79,7 @@ export function LocationConsent({ onSkip }: { onSkip: () => void }) {
         {t('map.consentLead')}
       </AppText>
 
-      <View style={[styles.card, { backgroundColor: colors.bg2 }]}>
-        {POINTS.map((p) => (
-          <View key={p.key} style={styles.point}>
-            <Ionicons name={p.icon} size={20} color={tint} />
-            <AppText style={{ flex: 1 }}>{t(p.key)}</AppText>
-          </View>
-        ))}
-      </View>
-
+      {/* The choice comes first: nobody should press Share without having seen it. */}
       <AppText variant="label" style={{ marginTop: 18, marginBottom: 6 }}>
         {t('map.whoCanSee')}
       </AppText>
@@ -103,14 +109,16 @@ export function LocationConsent({ onSkip }: { onSkip: () => void }) {
         ))}
       </View>
 
-      <View style={{ height: 18 }} />
-      <ErrorBox error={error} />
-      {blocked ? (
-        <Button title={t('map.openSettings')} variant="secondary" onPress={() => void Linking.openSettings()} />
-      ) : null}
-      <Button title={t('map.shareMyLocation')} onPress={accept} loading={busy} disabled={busy} />
-      <Button title={t('map.notNow')} variant="ghost" onPress={onSkip} disabled={busy} />
-      <AppText variant="small" muted center>
+      <View style={[styles.card, { backgroundColor: colors.bg2, marginTop: 14 }]}>
+        {POINTS.map((p) => (
+          <View key={p.key} style={styles.point}>
+            <Ionicons name={p.icon} size={20} color={tint} />
+            <AppText style={{ flex: 1 }}>{t(p.key)}</AppText>
+          </View>
+        ))}
+      </View>
+
+      <AppText variant="small" muted center style={{ marginTop: 14 }}>
         {t('map.consentFooter')}
       </AppText>
     </Screen>

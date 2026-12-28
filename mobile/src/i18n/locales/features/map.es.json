@@ -5,7 +5,7 @@
     "youAreHere": "Estás aquí",
     "consentTitle": "¿Compartir tu ubicación con tus amigos?",
     "consentLead": "Tus amigos te verán en el mapa y podrán encontrarte u obtener indicaciones para llegar a ti. Puedes dejar de compartirla en cualquier momento.",
-    "consentWho": "Solo te pueden ver las personas que elijas abajo, y nunca alguien a quien hayas bloqueado.",
+    "consentWho": "Solo te pueden ver las personas que elijas, y nunca alguien a quien hayas bloqueado.",
     "consentOnlyOpen": "Tu posición solo se actualiza mientras este mapa está abierto, salvo que elijas compartir tu ubicación en tiempo real durante un tiempo limitado.",
     "consentNoHistory": "Solo se guarda tu posición actual, nunca un historial. Desaparece 8 horas después de tu última actualización.",
     "consentAdult": "Compartir la ubicación está disponible para personas de 18 años o más.",

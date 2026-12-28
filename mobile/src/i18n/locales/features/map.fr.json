@@ -5,7 +5,7 @@
     "youAreHere": "Vous êtes ici",
     "consentTitle": "Partager votre position avec vos amis ?",
     "consentLead": "Vos amis vous verront sur la carte et pourront vous retrouver ou obtenir un itinéraire jusqu'à vous. Vous pouvez arrêter à tout moment.",
-    "consentWho": "Seules les personnes que vous choisissez ci-dessous peuvent vous voir, et jamais celles que vous avez bloquées.",
+    "consentWho": "Seules les personnes que vous choisissez peuvent vous voir, et jamais celles que vous avez bloquées.",
     "consentOnlyOpen": "Votre position n'est mise à jour que lorsque cette carte est ouverte, sauf si vous choisissez de partager votre position en direct pendant une durée limitée.",
     "consentNoHistory": "Seule votre position actuelle est conservée, jamais d'historique. Elle disparaît 8 heures après votre dernière mise à jour.",
     "consentAdult": "Le partage de position est réservé aux personnes de 18 ans et plus.",

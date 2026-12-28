@@ -5,7 +5,7 @@
     "youAreHere": "Buradasın",
     "consentTitle": "Konumun arkadaşlarınla paylaşılsın mı?",
     "consentLead": "Arkadaşların seni haritada görecek, seni bulabilecek veya sana yol tarifi alabilecek. İstediğin zaman durdurabilirsin.",
-    "consentWho": "Seni yalnızca aşağıda seçtiğin kişiler görebilir; engellediğin kişiler asla göremez.",
+    "consentWho": "Seni yalnızca seçtiğin kişiler görebilir; engellediğin kişiler asla göremez.",
     "consentOnlyOpen": "Konumun yalnızca bu harita açıkken güncellenir; belirli bir süre için canlı konum paylaşmayı seçmediğin sürece arka planda güncellenmez.",
     "consentNoHistory": "Yalnızca güncel konumun saklanır, asla geçmiş tutulmaz. Son güncellemenden 8 saat sonra silinir.",
     "consentAdult": "Konum paylaşımı 18 yaş ve üzeri kişiler için kullanılabilir.",
